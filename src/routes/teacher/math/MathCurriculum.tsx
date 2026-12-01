@@ -1,3 +1,5 @@
+import AssessmentLauncher from './AssessmentLauncher';
+import { usePlacementBank } from '../../student/PlacementTask';
 import { useEffect, useMemo, useState } from 'react';
 import type { Curriculum, McData, McGrade, McLesson, McLink } from './mathCurriculumTypes';
 import { driveUrl, fileLabel, pagesLabel } from './mathCurriculumTypes';
@@ -318,10 +320,28 @@ function PublisherView({ data, cur }: { data: McData; cur: Curriculum }) {
   );
 }
 
+function LaunchDialog({ onClose }: { onClose: () => void }) {
+  const { bank, failed } = usePlacementBank();
+  return (
+    <div className="mc-modal-back">
+      <div className="mc-modal mc-launch-modal" role="dialog" aria-modal="true" aria-label="Launch math check-in">
+        <div className="mc-modal-head" style={{ borderColor: '#6d5bd0' }}>
+          <h2>Launch math check-in</h2>
+          <button className="mc-close" onClick={onClose} aria-label="Close" title="Close">×</button>
+        </div>
+        <div className="mc-modal-body">
+          {bank ? <AssessmentLauncher bank={bank} launch onClose={onClose} /> : <p className="mc-sub">{failed ? 'The questions did not load. Refresh the page to try again.' : 'Loading...'}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function MathCurriculum() {
   const [data, setData] = useState<McData | null>(null);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>('home');
+  const [launching, setLaunching] = useState(false);
   useEffect(() => {
     import('../../../lib/mathCurriculum/data.json')
       .then((m) => setData(m.default as unknown as McData))
@@ -335,7 +355,12 @@ export default function MathCurriculum() {
             {(t === 'B' || t === 'IM') && <Badge c={t} />} {label}
           </button>
         ))}
+        {/* Build Queue 802: launch the adaptive check-in from any Math Curriculum tab */}
+        <button type="button" className="btn btn-primary mc-launch-btn" onClick={() => setLaunching(true)} title="Pick the test settings, then get a join code for the student">
+          Launch math check-in
+        </button>
       </div>
+      {launching && <LaunchDialog onClose={() => setLaunching(false)} />}
       {failed && <p>The curriculum list did not load. Refresh the page to try again.</p>}
       {!data && !failed && <p className="mc-sub">Loading the curriculum...</p>}
       {data && tab === 'home' && (

@@ -21,6 +21,8 @@ export interface PlacementItem {
   diff: number;
   prompt: string;
   kind: 'mc' | 'number' | 'text';
+  /** Build Queue 801: a story (word) problem; the test keeps 1 word problem to every 8 others */
+  isWord?: boolean;
   choices?: string[];
   answer: string;
   /** other answers that are also right, e.g. "1 1/2" for "3/2" */
@@ -117,8 +119,13 @@ export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => n
   const recent = s.answers.slice(-2).map((a) => byId.get(a.id)).filter(Boolean).map((i) => domainOf(i!.std));
   const plan = new Set(s.reviews?.[s.reviews.length - 1]?.planTopics ?? []);
   // a question already asked, right or wrong, is never asked again (her rule, Build Queue 798)
-  const scored = bank.items
-    .filter((i) => !asked.has(i.id))
+  // Build Queue 801: 1 word problem to every 8 equation or model questions. A word problem
+  // may come only once 8 others have been asked for each word problem so far (plus this one).
+  const words = s.answers.filter((a) => byId.get(a.id)?.isWord).length;
+  const wordOk = s.answers.length - words >= 8 * (words + 1);
+  const open = bank.items.filter((i) => !asked.has(i.id));
+  const pool = wordOk || !open.some((i) => !i.isWord) ? open : open.filter((i) => !i.isWord);
+  const scored = pool
     .map((i) => ({
       i,
       score:

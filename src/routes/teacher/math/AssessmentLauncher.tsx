@@ -8,7 +8,10 @@ import PlacementLive from './PlacementLive';
 // the student types it in the Assessments app on their Computer, the teacher
 // sees who joined and presses Start test, and the live view (784) opens.
 
-export default function AssessmentLauncher({ bank }: { bank: PlacementBank }) {
+// Build Queue 802 (her words: "launch the adaptive assessment from a button right in the math curriculum tab that gives me
+// the settigns, after i save the settings, i need to see the code"): with `launch`, it opens on the settings with a
+// Save settings button, then shows the join code.
+export default function AssessmentLauncher({ bank, launch = false, onClose }: { bank: PlacementBank; launch?: boolean; onClose?: () => void }) {
   const [c, setC] = useState<AssessmentCode | null>(null);
   const [making, setMaking] = useState(false);
   const [err, setErr] = useState('');
@@ -49,39 +52,8 @@ export default function AssessmentLauncher({ bank }: { bank: PlacementBank }) {
     setLiveFor(started.joined!.studentId);
   };
 
-  if (liveFor) {
-    return <PlacementLive bank={bank} studentId={liveFor} code={c?.code} onClose={() => { setLiveFor(null); setC(null); }} />;
-  }
-
-  return (
-    <div className="pl-launch">
-      {!c ? (
-        <div className="pl-launch-row">
-          <div>
-            <strong>Give a test</strong>
-            <div className="mc-meta">One student at a time. They open Assessments on their Computer and type the code.</div>
-          </div>
-          <button type="button" className="btn btn-primary" onClick={make} disabled={making || !isSupabaseConfigured}>
-            {making ? 'Making a code...' : 'Start a test'}
-          </button>
-        </div>
-      ) : (
-        <div className="pl-launch-row">
-          <div className="pl-code-box">
-            <span className="mc-meta">Join code</span>
-            <span className="pl-code">{c.code}</span>
-          </div>
-          <div className="pl-join-status">
-            {c.joined ? <><strong>{c.joined.name}</strong> joined. Press Start test when they are ready.</> : <>Waiting for a student to type the code in Assessments...</>}
-          </div>
-          <div className="pl-launch-actions">
-            <button type="button" className="btn" onClick={cancel}>Cancel</button>
-            <button type="button" className="btn btn-primary" disabled={!c.joined} onClick={start} title={c.joined ? '' : 'A student has to join first'}>Start test</button>
-          </div>
-        </div>
-      )}
-      <details className="pl-settings" open={!!c}>
-        <summary>Test settings</summary>
+  const settingsBody = (
+    <>
         <div className="pl-settings-grid">
           <label title="How long the answers stay locked after each question appears, so the student reads first.">
             Answers locked while reading
@@ -119,7 +91,78 @@ export default function AssessmentLauncher({ bank }: { bank: PlacementBank }) {
             <label key={k}><input type="checkbox" checked={settings.breakChoices[k]} onChange={(e) => setSettings({ ...settings, breakChoices: { ...settings.breakChoices, [k]: e.target.checked } })} /> {l}</label>
           ))}
         </div>
-      </details>
+    </>
+  );
+
+  if (liveFor) {
+    return <PlacementLive bank={bank} studentId={liveFor} code={c?.code} onClose={() => { setLiveFor(null); setC(null); onClose?.(); }} />;
+  }
+
+  if (launch) {
+    return (
+      <div className="pl-launch pl-launch-flow">
+        {!c ? (
+          <>
+            <h3>Test settings</h3>
+            <div className="pl-settings">{settingsBody}</div>
+            <div className="pl-launch-actions">
+              <button type="button" className="btn" onClick={onClose}>Cancel</button>
+              <button type="button" className="btn btn-primary" onClick={make} disabled={making || !isSupabaseConfigured} title={isSupabaseConfigured ? '' : 'Needs the internet connection to the class data'}>
+                {making ? 'Saving...' : 'Save settings and get the code'}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="pl-code-step">
+            <span className="mc-meta">Give this code to the student. They open Assessments on their Computer and type it in.</span>
+            <span className="pl-code pl-code-big">{c.code}</span>
+            <div className="pl-join-status">
+              {c.joined ? <><strong>{c.joined.name}</strong> joined. Press Start test when they are ready.</> : <>Waiting for a student to type the code...</>}
+            </div>
+            <div className="pl-launch-actions">
+              <button type="button" className="btn" onClick={() => { cancel(); onClose?.(); }}>Cancel test</button>
+              <button type="button" className="btn btn-primary" disabled={!c.joined} onClick={start} title={c.joined ? '' : 'A student has to join first'}>Start test</button>
+            </div>
+          </div>
+        )}
+        {err && <p className="mc-sub" role="alert">{err}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="pl-launch">
+      {!c ? (
+        <div className="pl-launch-row">
+          <div>
+            <strong>Give a test</strong>
+            <div className="mc-meta">One student at a time. They open Assessments on their Computer and type the code.</div>
+          </div>
+          <button type="button" className="btn btn-primary" onClick={make} disabled={making || !isSupabaseConfigured}>
+            {making ? 'Making a code...' : 'Start a test'}
+          </button>
+        </div>
+      ) : (
+        <div className="pl-launch-row">
+          <div className="pl-code-box">
+            <span className="mc-meta">Join code</span>
+            <span className="pl-code">{c.code}</span>
+          </div>
+          <div className="pl-join-status">
+            {c.joined ? <><strong>{c.joined.name}</strong> joined. Press Start test when they are ready.</> : <>Waiting for a student to type the code in Assessments...</>}
+          </div>
+          <div className="pl-launch-actions">
+            <button type="button" className="btn" onClick={cancel}>Cancel</button>
+            <button type="button" className="btn btn-primary" disabled={!c.joined} onClick={start} title={c.joined ? '' : 'A student has to join first'}>Start test</button>
+          </div>
+        </div>
+      )}
+      {!launch && (
+        <details className="pl-settings" open={!!c}>
+          <summary>Test settings</summary>
+          {settingsBody}
+        </details>
+      )}
       {err && <p className="mc-sub" role="alert">{err}</p>}
     </div>
   );

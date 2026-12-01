@@ -166,3 +166,7 @@ json.dump(CROPS, open(os.path.join(S, 'crops.json'), 'w'))
 print('items', len(items), 'topics with <2 items', short)
 print('pictures', sum(1 for i in items if 'image' in i))
 print('\n'.join(problems) or 'no problems')
+
+# Build Queue 801: every question multiple choice, word problems tagged
+import subprocess, sys
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placement-mc.py')], check=True)

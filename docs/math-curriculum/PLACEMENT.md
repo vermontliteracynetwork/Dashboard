@@ -7,7 +7,8 @@ Build Queue 780, December 1, 2026. Teacher guide.
 The check-in looks like Quiz Mode in the Arcade: the same cream screen, white top bar with progress dots, big white card and lettered answer cards.
 
 
-- One question at a time, with a 🔊 button that reads it aloud and a big number pad (with a fraction bar, a decimal point and a space for mixed numbers like 2 1/4) or big answer buttons.
+- One question at a time, with a 🔊 button that reads it aloud and big answer buttons. Every question is multiple choice (2 to 5 choices), never a typing box or number pad. The wrong choices come from the usual mistakes (digits swapped, off by ten or one, ten times too big or small, a flipped fraction, an hour or ten minutes off), so a wrong pick still tells you something. Number choices go from smallest to largest.
+- 1 word problem for every 8 equation or model questions: a word problem can come only after 8 others have been asked for each one so far (in a 30 question test, at most 3 word problems, at questions 9, 18 and 27 at the earliest).
 - **I don't know yet** is always there, so nobody has to guess. It counts as not yet.
 - No right or wrong is shown while they work. It is a check-in, not a quiz.
 - **Take a break** pauses it. Progress saves after every answer, so a break, a closed iPad or the end of the day picks up at the same question.
@@ -15,7 +16,7 @@ The check-in looks like Quiz Mode in the Arcade: the same cream screen, white to
 
 ## Giving a test (one student at a time)
 
-1. In Academics, Math Curriculum, Placement, open **Test settings** if you want to change them, then press **Start a test**. A 4 digit join code appears.
+1. In Academics, Math Curriculum, press **Launch math check-in** (top right, on every Math Curriculum tab). Pick the test settings and press **Save settings and get the code**. A 4 digit join code appears. (The Placement tab still has Start a test with the same settings.)
 2. The student opens **Assessments** on their Computer and types the code. You see their name when they join.
 3. Press **Start test**. Their first question appears, and your **live view** opens.
 
@@ -31,7 +32,7 @@ You can still assign the check-in as the "Math check-in" activity instead; it th
 ### The live view
 
 - A bar across the top: the student's name, questions answered (for example 3/30), accuracy so far, and the grade equivalent their answers point to, with the Common Core standard at that level.
-- **Their screen**, top right: the question as they see it, what they picked or typed, whether the answers are still locked, which tools are open, and their pen drawing. It updates every 2 seconds.
+- **Their screen**, top right: the question as they see it, what they picked, whether the answers are still locked, which tools are open, and their pen drawing. It updates every 2 seconds.
 - The **answer log**: newest answer on top (tap the button to flip to oldest first), with the question number, the question, the correct answer, a check or an X, the time, and what the check-in did next (for example "Not yet, so the next question is easier: Equivalent fractions (4.NF.1), about middle of grade 4").
 
 ## During each break: reviewing the set and planning the next one
@@ -92,4 +93,4 @@ To give it to a student, make an assignment with the **Math check-in** activity.
 
 - The bank stops at grade 5. A student above late grade 5 shows as "late grade 5".
 - A few topics have only Bridges or only IM questions, because the other curriculum's pages were all drawing or explaining tasks.
-- Typed answers (an expression, a point like (9, 3), a quotient with a remainder) are matched ignoring spaces and capitals.
+- Every answer is a tap on a choice, so there is nothing to mistype.

@@ -239,3 +239,12 @@
 /* 798: long notes wrap instead of running off the page */
 .mp-detail .mc-meta, .pl-launch .mc-meta, .mp-report .mc-meta, .pl-settings .mc-meta, .mp-review .mc-meta, .pl-live .mc-meta { white-space: normal; }
 .mp-table td { overflow-wrap: anywhere; }
+
+/* Build Queue 802: Launch math check-in button and dialog */
+.mc-tabs { align-items: center; }
+.mc-launch-btn { margin-left: auto; }
+.mc-modal.mc-launch-modal { width: min(1200px, 96vw); max-width: 96vw; max-height: 94vh; }
+.pl-launch-flow h3 { margin: 0 0 8px; }
+.pl-launch-flow .pl-launch-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.pl-code-step { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 0; text-align: center; }
+.pl-code.pl-code-big { font-size: 4.2rem; }

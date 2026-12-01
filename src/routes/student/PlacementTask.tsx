@@ -37,25 +37,8 @@ export interface SavedPlacement {
   sessions?: PlacementSession[];
 }
 
-const KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', '/'];
-
-function NumberPad({ value, onChange, time = false }: { value: string; onChange: (v: string) => void; time?: boolean }) {
-  return (
-    <div className="mp-pad" role="group" aria-label="Number pad">
-      {(time ? [...KEYS.slice(0, 10), ':', '/'] : KEYS).map((k) => (
-        <button key={k} type="button" className="mp-key" onClick={() => onChange((value + k).slice(0, 14))} aria-label={k === '/' ? 'fraction bar' : k === '.' ? 'decimal point' : k === ':' ? 'colon, for a time like 4:55' : k}>
-          {k}
-        </button>
-      ))}
-      <button type="button" className="mp-key mp-key-wide" onClick={() => onChange((value.endsWith(' ') || !value ? value : value + ' ').slice(0, 14))} aria-label="space, for a mixed number like 2 1/4">
-        space
-      </button>
-      <button type="button" className="mp-key mp-key-wide" onClick={() => onChange(value.slice(0, -1))} aria-label="erase one">
-        erase
-      </button>
-    </div>
-  );
-}
+// Build Queue 801 (her words: "questions should always be multiple choice (even if its just two opens) never an input field"):
+// every question shows answer choices to tap. There is no number pad or typing box.
 
 const ic = (d: React.ReactNode) => <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>;
 const TOOL_SVG: Record<keyof CheckInSettings['supports'], React.ReactNode> = {
@@ -129,7 +112,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   const done = !!session && isFinished(bank, session);
   const tts = student?.ttsSettings;
   function readTextFor(it: PlacementItem) {
-    const choices = settings.readChoices && it.kind === 'mc' && it.choices ? ` The choices are: ${it.choices.join(', ')}.` : '';
+    const choices = settings.readChoices && it.choices ? ` The choices are: ${it.choices.join(', ')}.` : '';
     return it.prompt.replace(/(\d+)\/(\d+)/g, '$1 over $2') + choices;
   }
 
@@ -154,14 +137,14 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, breakBoard]);
 
-  // a physical keyboard works too (laptops, iPad keyboards)
+  // a physical keyboard works too (laptops, iPad keyboards): A, B, C... picks a choice, Enter goes on
   useEffect(() => {
-    if (!item || item.kind !== 'number' || paused) return;
+    if (!item?.choices || paused || breakBoard) return;
     const onKey = (e: KeyboardEvent) => {
-      if (locked) return;
-      if (/^[0-9./ :]$/.test(e.key)) setValue((v) => (v + e.key).slice(0, 14));
-      else if (e.key === 'Backspace') setValue((v) => v.slice(0, -1));
-      else if (e.key === 'Enter') submit(false);
+      if (locked || (e.target as HTMLElement)?.closest?.('input, textarea')) return;
+      const n = 'abcdefgh'.indexOf(e.key.toLowerCase());
+      if (n >= 0 && n < item.choices!.length) setValue(item.choices![n]);
+      else if (e.key === 'Enter' && value.trim()) submit(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -341,7 +324,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
             <Listen text={readText} question />
           </div>
 
-          {item.kind === 'mc' && item.choices && (
+          {item.choices && (
             <div className="mp-choices">
               {item.choices.map((c, i) => (
                 <button key={c} type="button" className={`mp-choice ${value === c ? 'picked' : ''} ${locked ? 'locked' : ''}`} aria-pressed={value === c} disabled={locked} onClick={() => { setValue(c); listen(c); }}>
@@ -351,28 +334,12 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
               ))}
             </div>
           )}
-          {item.kind === 'number' && (
-            <div className={`mp-answer ${locked ? 'locked' : ''}`}>
-              <div className="mp-answer-left">
-                <div className="mp-display" aria-live="polite" aria-label="Your answer">{value || <span className="mp-placeholder">Your answer</span>}</div>
-                {/* Build Queue 798: the buttons sit under the answer so they stay on screen next to the number pad */}
-                <button type="button" className="mp-next" disabled={locked || !value.trim()} onClick={() => submit(false)}>Next</button>
-                <button type="button" className="mp-idk" disabled={locked} onClick={() => submit(true)}>I don't know yet</button>
-              </div>
-              <NumberPad value={value} time={/\d:\d/.test(item.answer)} onChange={(v) => { if (!locked) setValue(v); }} />
-            </div>
-          )}
-          {item.kind === 'text' && (
-            <input className="mp-typed" value={value} disabled={locked} onChange={(e) => setValue(e.target.value)} placeholder="Your answer" aria-label="Your answer" />
-          )}
 
           {locked && <p className="mp-lock-note" aria-live="polite">{settings.mustListen ? 'Listen to the question first. The answers open when it is done.' : 'Read the question first. The answers open in a moment.'}</p>}
-          {item.kind !== 'number' && (
-            <div className="mp-actions">
-              <button type="button" className="mp-idk" disabled={locked} onClick={() => submit(true)}>I don't know yet</button>
-              <button type="button" className="mp-next" disabled={locked || !value.trim()} onClick={() => submit(false)}>Next</button>
-            </div>
-          )}
+          <div className="mp-actions">
+            <button type="button" className="mp-idk" disabled={locked} onClick={() => submit(true)}>I don't know yet</button>
+            <button type="button" className="mp-next" disabled={locked || !value.trim()} onClick={() => submit(false)}>Next</button>
+          </div>
           <p className="mp-source">{item.source.c === 'IM' ? 'Question from Illustrative Mathematics (CC BY-NC 4.0)' : 'Question from Bridges in Mathematics'}</p>
         </>,
         pips,
