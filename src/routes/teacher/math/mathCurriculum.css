@@ -278,3 +278,5 @@
 .pl-control .pl-mini .pl-mini-head { display: none; }
 .mp-over-time { margin: 14px 0; } .mp-over-time h3 { margin: 0 0 6px; }
 .pl-break-clock { font: 800 1.05rem "Lexend", sans-serif; background: #fff3dc; color: #8a5300; border-radius: 8px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
+.pl-away { margin: 10px 0 0; padding: 8px 14px; border-radius: 10px; background: #fde8e4; color: #8f2414; font-weight: 700; border: 2px solid #f1b4a8; }
+.pl-away.brk { background: #fff3dc; color: #8a5300; border-color: #f2d49b; }

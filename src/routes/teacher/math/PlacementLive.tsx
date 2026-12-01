@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { readCode, writeCode } from '../../../lib/assessmentCodes';
 import { useScreenFrames, type ScreenFrame } from '../../../lib/screenShare';
+import { usePresence } from '../../../lib/assessmentPresence';
 import { strokePath, useControlSender, type LiveControl, type Stroke } from '../../../lib/liveControl';
 import { CheckInSettingsForm, fullSettings } from './CheckInSettingsForm';
 import './mathCurriculum.css';
@@ -211,6 +212,14 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
     const t = window.setInterval(() => setTick((n) => n + 1), 1000);
     return () => window.clearInterval(t);
   }, [breakEnds]);
+  // Build Queue 830: where the student is, when it is not the assessment
+  const here = usePresence(studentId);
+  const hereAge = here ? Date.now() - Date.parse(here.at) : Infinity;
+  const away: string | null = !look.current ? null
+    : here && hereAge < 12000 && !here.visible ? `Left the dashboard: they are in another app or website (since ${clock(here.at)}).`
+    : here && hereAge >= 12000 ? `Not on the dashboard: nothing from their iPad since ${clock(here.at)}. They may have left the site, closed it, or lost the internet.`
+    : here && here.route !== '/student/assessments' ? (look.live?.onBreak ? `On break on the dashboard: ${here.place}.` : `On the dashboard but not in the assessment: ${here.place}.`)
+    : null;
   const breakLeft = breakEnds && breakEnds > Date.now() ? Math.ceil((breakEnds - Date.now()) / 1000) : null;
   // The session to show: the one in progress, or the one finished since this view opened.
   const session: PlacementSession | null = useMemo(() => {
@@ -271,6 +280,7 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
         </div>
       </div>
 
+      {away && <p className={`pl-away ${look.live?.onBreak && here?.visible && hereAge < 12000 ? 'brk' : ''}`} role="status">{away}</p>}
       <div className="pl-body">
       <div className="pl-main">
       {(() => {

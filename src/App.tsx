@@ -25,6 +25,7 @@ import StreakLayer from './components/StreakLayer';
 import GameReportBubble from './components/GameReportBubble';
 import MainMenu from './components/MainMenu';
 import BreakTimerRing from './components/BreakTimerRing';
+import AssessmentPresence from './components/AssessmentPresence';
 import WeekendAlert from './components/WeekendAlert';
 import AssignmentAlert from './components/AssignmentAlert';
 import PetTrainedToast from './components/PetTrainedToast';
@@ -184,6 +185,7 @@ export default function App() {
             navigation) so it survives every route change. */}
         <GlobalMusicPlayer />
         <BreakTimerRing />
+        <AssessmentPresence />
         <GameMusicStopper />
         <TrailTracker />
         <Routes>

@@ -32,7 +32,7 @@ const EXTRA: Record<string, string> = {
   '/student/pet-journal': 'Pet Journal', '/student/cinema': 'Cinema', '/world/town': 'Town Square',
   '/student/grammar-gus': 'Grammar Gus', '/student/grammar-gus/classic': 'Grammar Gus',
 };
-const placeOf = (pathname: string) => {
+export const placeOf = (pathname: string) => {
   const g = [...NATIVE_GAME_CARDS, QUIZ_MODE_CARD].find((x) => x.route.split('?')[0] === pathname)?.title ?? EXTRA[pathname];
   if (g) return g;
   if (pathname.startsWith('/world')) return 'Town Square';
