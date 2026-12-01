@@ -114,8 +114,8 @@ export default function AssessmentLauncher({ bank }: { bank: PlacementBank }) {
           <button type="button" className="btn btn-sm" onClick={() => setSettings(DEFAULT_CHECKIN_SETTINGS)}>Back to defaults</button>
         </div>
         <div className="pl-settings-sup">
-          <span className="mc-meta">Break choices (the board offers 3 different ones each time; games are in Play mode):</span>
-          {([['cinema', 'Cinema'], ['music', 'Music'], ['arcade', 'Arcade games']] as const).map(([k, l]) => (
+          <span className="mc-meta">Break choices (Arcade opens every game, in Play mode):</span>
+          {([['cinema', 'Cinema'], ['music', 'Music'], ['arcade', 'Arcade']] as const).map(([k, l]) => (
             <label key={k}><input type="checkbox" checked={settings.breakChoices[k]} onChange={(e) => setSettings({ ...settings, breakChoices: { ...settings.breakChoices, [k]: e.target.checked } })} /> {l}</label>
           ))}
         </div>

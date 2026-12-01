@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react';
 
 export type BreakChoice = 'cinema' | 'music' | 'arcade';
 
-export const BREAK_LABELS: Record<BreakChoice, string> = { cinema: 'Cinema', music: 'Music', arcade: 'Arcade games' };
+export const BREAK_LABELS: Record<BreakChoice, string> = { cinema: 'Cinema', music: 'Music', arcade: 'Arcade' };
 
 /** One choice on the break board (Build Queue 793: the choices change every break). */
 export interface BreakOption {

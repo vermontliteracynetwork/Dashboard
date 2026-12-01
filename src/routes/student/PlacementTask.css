@@ -167,3 +167,5 @@
 .mp-board-icon { font-size: 52px; line-height: 1; }
 .mp-board-cover { width: 100%; max-width: 160px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; }
 @media (max-width: 600px) { .mp-board { grid-template-columns: 1fr; } }
+.mp-tool-all { background: #FBF3E3; border-color: #F2E8D6; color: #3A342A; }
+.mp-tools-menu-left { right: calc(100% + 12px); left: auto; top: 0; }

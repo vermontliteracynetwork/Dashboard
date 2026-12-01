@@ -16,20 +16,6 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
-    id: "2026-12-01-assessments-app",
-    date: "2026-12-01",
-    icon: "🧭",
-    title: "Assessments app",
-    body: "There is a new Assessments app on your Computer. Type the join code your teacher gives you and wait for your teacher to press Start. Round tool buttons next to each question open a multiplication table, a number line, a hundreds chart, a calculator, a graph or the pen. Move them, make them bigger or smaller, fold them, or close them. When your break meter fills, pick a break, and a timer ring shows how long you have.",
-  },
-  {
-    id: "2026-12-01-math-check-in",
-    date: "2026-12-01",
-    icon: "🧭",
-    title: "Math check-in",
-    body: "A new kind of assignment. You answer about 30 math questions, one at a time, and they get easier or harder to find the right math for you. Tap Listen to hear each one. If you do not know one yet, tap I don't know yet. Nothing is graded, and you can take a break any time.",
-  },
-  {
     id: "2026-11-20-cat-chase-bigger",
     date: "2026-11-20",
     icon: "🎄",

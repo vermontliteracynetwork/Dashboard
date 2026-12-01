@@ -20,7 +20,6 @@ import {
 } from '../../lib/mathPlacement';
 import { makeId } from '../../lib/id';
 import { type BreakOption } from '../../lib/assessmentBreak';
-import { NATIVE_GAME_CARDS } from '../../lib/nativeGames';
 import { Calculator, Scratchpad } from '../../components/QuestionTools';
 import { CoordinateGraph, HundredsChart, MultiplicationTable, NumberLine } from '../../components/MathSupports';
 import './PlacementTask.css';
@@ -68,16 +67,18 @@ const TOOL_SVG: Record<keyof CheckInSettings['supports'], React.ReactNode> = {
 };
 const SHORT_LABEL: Record<keyof CheckInSettings['supports'], string> = { calculator: 'Calculator', multTable: 'Times table', hundredsChart: '100 chart', numberLine: 'Number line', graph: 'Graph', pen: 'Pen' };
 
-/** Build Queue 793: three break choices, different from the last board (Cinema, Music and single Arcade games, in Play mode). */
+/** Build Queue 795 (her words: "on the choice board, it should just say arcade"): Cinema, Music and Arcade (the ones
+ * she left on), in a new order each break. Arcade opens the whole Arcade; games are in Play mode during the break. */
 function pickBreakOptions(settings: CheckInSettings, last: string[]): BreakOption[] {
   const pool: BreakOption[] = [];
   if (settings.breakChoices.cinema) pool.push({ id: 'cinema', kind: 'cinema', title: 'Cinema', route: '/student/cinema', icon: '🎬' });
   if (settings.breakChoices.music) pool.push({ id: 'music', kind: 'music', title: 'Music', route: '/student/home', icon: '🎵' });
-  if (settings.breakChoices.arcade) NATIVE_GAME_CARDS.filter((g) => g.id !== 'quizMode').forEach((g) => pool.push({ id: g.id, kind: 'arcade', title: g.title, route: g.route, cover: g.cover }));
-  const fresh = pool.filter((o) => !last.includes(o.id));
-  const from = fresh.length >= 3 ? fresh : pool;
-  for (let i = from.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [from[i], from[j]] = [from[j], from[i]]; }
-  return from.slice(0, 3);
+  if (settings.breakChoices.arcade) pool.push({ id: 'arcade', kind: 'arcade', title: 'Arcade', route: '/student/arcade', icon: '🕹️' });
+  for (let k = 0; k < 6; k++) {
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    if (pool.length < 2 || pool.map((o) => o.id).join() !== last.join()) break;
+  }
+  return pool;
 }
 
 export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit, preview = false, autoStart = false, settings = DEFAULT_CHECKIN_SETTINGS, onLive, onBreakChoice, closeBoardSignal = 0 }: {
@@ -112,6 +113,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   // Build Queue 786: answers stay locked while the student reads (and, if set, until the question is read aloud)
   const [locked, setLocked] = useState(false);
   const [open, setOpen] = useState<Set<keyof CheckInSettings['supports']>>(new Set());
+  const [showAll, setShowAll] = useState(false);
   const [ink, setInk] = useState('');
   // Build Queue 789: the break choice board, and the break picked while the teacher sets the time
   const [breakBoard, setBreakBoard] = useState(false);
@@ -132,7 +134,8 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
 
   useEffect(() => {
     shownAt.current = Date.now();
-    if (!item) return;
+    // the next question waits behind the break board: read it and start its lock once the board closes
+    if (!item || breakBoard) return;
     const timeOk = { v: settings.lockSeconds <= 0 };
     const heardOk = { v: !settings.mustListen };
     const check = () => { if (timeOk.v && heardOk.v) { setLocked(false); shownAt.current = Date.now(); } };
@@ -148,7 +151,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     }
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item?.id]);
+  }, [item?.id, breakBoard]);
 
   // a physical keyboard works too (laptops, iPad keyboards)
   useEffect(() => {
@@ -228,8 +231,25 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   );
   // Build Queue 790: the supports this question needs, as round icons in one column to the right of the card
   const toolKeys = item && session && !done ? supportsFor(item, settings) : [];
-  const toolColumn = toolKeys.length > 0 ? (
+  // Build Queue 796: the main Tools button (every support she left on) always shows at the top of the column
+  const allTools = (Object.keys(SUPPORT_LABELS) as (keyof CheckInSettings['supports'])[]).filter((k) => settings.supports[k]);
+  const toolColumn = item && session && !done && allTools.length > 0 ? (
     <div className="mp-tool-col" role="toolbar" aria-label="Tools">
+      <div className="mp-tools-wrap">
+        <button type="button" className={`mp-tool-icon mp-tool-all ${showAll ? 'on' : ''}`} aria-expanded={showAll} aria-label="All tools" title="All tools" onClick={() => setShowAll((v) => !v)}>
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18" /></svg>
+          <span className="mp-tool-name">Tools</span>
+        </button>
+        {showAll && (
+          <div className="mp-tools-menu mp-tools-menu-left" role="menu">
+            {allTools.map((k) => (
+              <button key={k} type="button" role="menuitemcheckbox" aria-checked={open.has(k)} className={open.has(k) ? 'on' : ''} onClick={() => { toggleTool(k); setShowAll(false); }}>
+                {SUPPORT_LABELS[k]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {toolKeys.map((k) => (
         <button key={k} type="button" className={`mp-tool-icon ${open.has(k) ? 'on' : ''}`} aria-pressed={open.has(k)} aria-label={SUPPORT_LABELS[k]} title={SUPPORT_LABELS[k]} onClick={() => toggleTool(k)}>
           {TOOL_SVG[k]}
