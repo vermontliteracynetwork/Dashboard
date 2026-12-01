@@ -358,7 +358,7 @@ export default function MathCurriculum() {
           Launch assessment
         </button>
       </div>
-      {launching && <LaunchPage onClose={() => setLaunching(false)} />}
+      {launching && <LaunchPage onClose={() => { setLaunching(false); setTab('placement'); }} />}
       {failed && <p>The curriculum list did not load. Refresh the page to try again.</p>}
       {!data && !failed && <p className="mc-sub">Loading the curriculum...</p>}
       {data && tab === 'home' && (

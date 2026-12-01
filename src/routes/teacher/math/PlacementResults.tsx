@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { useStore } from '../../../store/store';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
 import { SUPPORT_LABELS, placementOwner, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
@@ -137,9 +138,24 @@ export default function PlacementResults({ data }: { data: McData }) {
   const [pick, setPick] = useState<string | null>(null);
   const [sessionIdx, setSessionIdx] = useState<number | null>(null);
   const [preview, setPreview] = useState(false);
+  // Build Queue 840: the student's iPad saves after every answer; read those rows straight from the class data every
+  // few seconds, so a test given from Launch assessment or Start a test shows here right away
+  const [fresh, setFresh] = useState<Record<string, SavedPlacement>>({});
+  const owners = students.map((x) => placementOwner(x.id)).join(',');
+  useEffect(() => {
+    if (!isSupabaseConfigured || !owners) return;
+    let alive = true;
+    const read = async () => {
+      const { data } = await supabase.from('style_looks').select('owner_id, look').in('owner_id', owners.split(','));
+      if (alive && data) setFresh(Object.fromEntries(data.map((r: { owner_id: string; look: unknown }) => [r.owner_id, r.look as SavedPlacement])));
+    };
+    read();
+    const t = window.setInterval(read, 4000);
+    return () => { alive = false; window.clearInterval(t); };
+  }, [owners]);
   if (failed) return <section className="mc-card"><p>The assessment questions did not load. Refresh the page to try again.</p></section>;
   if (!bank) return <section className="mc-card"><p className="mc-sub">Loading...</p></section>;
-  const savedFor = (id: string) => (styleLooks.find((r) => r.ownerId === placementOwner(id))?.look ?? {}) as SavedPlacement;
+  const savedFor = (id: string) => (fresh[placementOwner(id)] ?? styleLooks.find((r) => r.ownerId === placementOwner(id))?.look ?? {}) as SavedPlacement;
   const st = students.find((x) => x.id === pick) ?? null;
   const saved = st ? savedFor(st.id) : null;
   const sessions = saved ? [...(saved.sessions ?? []), ...(saved.current ? [saved.current] : [])] : [];
