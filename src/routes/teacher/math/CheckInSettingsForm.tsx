@@ -1,4 +1,4 @@
-import { DEFAULT_CHECKIN_SETTINGS, SUPPORT_LABELS, type CheckInSettings } from '../../../lib/mathPlacement';
+import { DEFAULT_CHECKIN_SETTINGS, MAX_THETA, MIN_THETA, SUPPORT_LABELS, levelLabel, type CheckInSettings } from '../../../lib/mathPlacement';
 
 export const STORE = 'mp-checkin-settings-v2'; // Build Queue 805: new defaults (no answer lock), so the old saved copy is not used
 
@@ -7,15 +7,28 @@ export function fullSettings(v?: Partial<CheckInSettings> | null): CheckInSettin
 }
 
 export function rememberSettings(n: CheckInSettings) {
-  try { localStorage.setItem(STORE, JSON.stringify(n)); } catch { /* private mode */ }
+  // the start level is picked fresh for each launch (Build Queue 828), so it is not remembered
+  try { localStorage.setItem(STORE, JSON.stringify({ ...n, startAt: null })); } catch { /* private mode */ }
 }
 
 /** Every test setting. Used before the test (launch) and during it (the live view, Build Queue 804). */
-export function CheckInSettingsForm({ settings, onChange, answered = 0 }: { settings: CheckInSettings; onChange: (n: CheckInSettings) => void; answered?: number }) {
+export function CheckInSettingsForm({ settings, onChange, answered = 0, beforeStart = false }: { settings: CheckInSettings; onChange: (n: CheckInSettings) => void; answered?: number; beforeStart?: boolean }) {
   const set = (p: Partial<CheckInSettings>) => onChange({ ...settings, ...p });
   return (
     <>
       <div className="pl-settings-grid">
+        {beforeStart && (
+          // Build Queue 828: start at a grade equivalent she picks, or where the last one ended
+          <label title="The grade equivalent the first question is pitched at. The assessment still adapts from there after every answer.">
+            Start at
+            <select value={settings.startAt ?? ''} onChange={(e) => set({ startAt: e.target.value === '' ? null : Number(e.target.value) })}>
+              <option value="">Where the last one ended (5.0 the first time)</option>
+              {Array.from({ length: Math.floor((MAX_THETA - MIN_THETA) / 0.1 + 1e-9) + 1 }, (_, i) => Math.round((MIN_THETA + i * 0.1) * 10) / 10).map((g) => (
+                <option key={g} value={g}>{g.toFixed(1)}, {levelLabel(g)}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label title="Questions read aloud by themselves when they appear. The student can always tap Listen.">
           <input type="checkbox" checked={settings.readQuestion} onChange={(e) => set({ readQuestion: e.target.checked })} /> Read each question aloud by itself
         </label>

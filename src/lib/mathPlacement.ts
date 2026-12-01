@@ -293,6 +293,8 @@ export interface CheckInSettings {
   mustListen: boolean;
   supports: { multTable: boolean; numberLine: boolean; hundredsChart: boolean; calculator: boolean; graph: boolean; pen: boolean };
   /** Build Queue 788: questions in the test, 10 to 50 */
+  /** Build Queue 828: the grade equivalent to start at; left out = where the last assessment ended (5.0 the first time) */
+  startAt?: number | null;
   maxItems: number;
   /** Build Queue 789: a break every this many questions (3 to 15); 0 means no breaks */
   breakEvery: number;

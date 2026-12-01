@@ -100,6 +100,7 @@ To give it to a student, make an assignment with the **Math assessment** activit
 
 ## Assessments over time
 
+- **Start at** (in the settings before launch): pick a grade equivalent from 3.0 to 5.9 to start this one there, or leave it on "Where the last one ended". It still adapts after every answer.
 - Give the assessment as often as you like. The first one starts near the beginning of grade 5 (5.0). Every later one starts at the level the last finished one ended on, takes a smaller first step, and adapts from there.
 - The Assessments tab in Math Curriculum shows an **Over time** table for each student: the date, where it started, where it ended, the change, the number of questions and the accuracy, and where the next one will start. Click a row to see that assessment in full.
 - Break choices: Cinema, Music, Arcade and Game Builder, each with its own checkbox.

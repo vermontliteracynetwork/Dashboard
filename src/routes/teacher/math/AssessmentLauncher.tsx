@@ -58,7 +58,7 @@ export default function AssessmentLauncher({ bank, launch = false, onClose }: { 
           <>
             <h3>Test settings</h3>
             <div className="pl-settings">
-              <CheckInSettingsForm settings={settings} onChange={setSettings} />
+              <CheckInSettingsForm settings={settings} onChange={setSettings} beforeStart />
             </div>
             <p className="mc-meta">You can change any of these during the test, from the live view.</p>
             <div className="pl-launch-actions">
@@ -115,7 +115,7 @@ export default function AssessmentLauncher({ bank, launch = false, onClose }: { 
       )}
       <details className="pl-settings" open={!!c}>
         <summary>Test settings</summary>
-        <CheckInSettingsForm settings={settings} onChange={setSettings} />
+        <CheckInSettingsForm settings={settings} onChange={setSettings} beforeStart />
       </details>
       {err && <p className="mc-sub" role="alert">{err}</p>}
     </div>

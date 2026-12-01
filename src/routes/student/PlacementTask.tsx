@@ -200,7 +200,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       if (!preview) onSave({ ...saved, current: s });
       return;
     }
-    const from = startLevelFor(bank, saved.sessions);
+    const from = settings.startAt ?? startLevelFor(bank, saved.sessions);
     const first = nextItem(bank, newSession('', settings.maxItems, from));
     const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id, code };
     setSession(s);
