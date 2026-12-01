@@ -169,3 +169,27 @@
 @media (max-width: 600px) { .mp-board { grid-template-columns: 1fr; } }
 .mp-tool-all { background: #FBF3E3; border-color: #F2E8D6; color: #3A342A; }
 .mp-tools-menu-left { right: calc(100% + 12px); left: auto; top: 0; }
+/* Build Queue 798: on a portrait iPad there is no room beside a centered card, so the card moves left and the tool
+   column always fits on screen */
+@media (max-width: 960px) {
+  .mp-main { justify-content: flex-start; padding-right: 8px; }
+  .mp-card-wrap { width: calc(100% - 88px); }
+  .mp-tool-col { left: calc(100% + 10px); }
+  .mp-tool-icon { width: 64px; height: 64px; }
+}
+/* 798: join code keys fill their cells; very long questions use smaller text so the whole card fits */
+.as-pad .mp-key { width: 100%; }
+.mp-prompt.long { font-size: clamp(20px, 2.4vw, 26px); }
+/* 798: a landscape iPad is short: keep long questions on one screen as much as possible */
+@media (max-height: 820px) {
+  .mp-key { height: 52px; font-size: 22px; }
+  .mp-key-wide { height: 44px; }
+  .mp-image { padding: 8px; }
+  .mp-image img { max-height: 24vh; }
+  .mp-card { gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+  .mp-prompt.long { font-size: 20px; }
+  .mp-display { min-height: 56px; font-size: 26px; }
+}
+.mp-answer-left { display: flex; flex-direction: column; gap: 12px; min-width: 220px; }
+.mp-answer-left .mp-next, .mp-answer-left .mp-idk { min-width: 0; width: 100%; }
+@media (max-width: 600px) { .mp-answer-left { width: 100%; } }

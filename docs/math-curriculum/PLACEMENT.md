@@ -34,6 +34,25 @@ You can still assign the check-in as the "Math check-in" activity instead; it th
 - **Their screen**, top right: the question as they see it, what they picked or typed, whether the answers are still locked, which tools are open, and their pen drawing. It updates every 2 seconds.
 - The **answer log**: newest answer on top (tap the button to flip to oldest first), with the question number, the question, the correct answer, a check or an X, the time, and what the check-in did next (for example "Not yet, so the next question is easier: Equivalent fractions (4.NF.1), about middle of grade 4").
 
+## During each break: reviewing the set and planning the next one
+
+At each break (every 8 questions when breaks are off, and at the end), the check-in reviews the set just answered:
+
+- Each answer and how long it took: right, right but slow (over 75 seconds), "I don't know yet", answered in under 6 seconds (may have guessed), or a likely small slip: close to the answer, the right digits in the wrong order, off by 10, 100 or 1,000 (place value), or a fraction with the top and bottom switched.
+- It then plans the next set: a different question on any skill that looked like a slip, grade 5 report card standards not checked yet that are close to the student's level, and topics right at the level not asked yet.
+- The plan only leans the next questions. Each next question is still chosen from the answers so far, so the student is never locked into a set.
+- A question that was answered, right or wrong, is never shown again. A missed skill can come back only as a different question.
+
+Every review shows in the results ("What each set showed") and in the skills report.
+
+## After the test: three reports (Academics, Math Curriculum, Placement, a student)
+
+- **Grade 5 report card** in last year's format: Code, Brief Description, and the November, February and May columns, with the E, M, A, B, X key and your note line at the top (edit it before printing). Each column uses the latest finished check-in in that period. A rating marked * was read from the placement level because that standard was not asked directly.
+- **Skills report (PDF):** the placement (grade equivalent and accuracy), every concept with right, accuracy and status against the Bridges and IM lessons for it, what each set showed, and every question with its answer, time and what it shows.
+- **Personal learning plan:** like your Math At A Glance, for the months left this year: gaps first, then the topics right at the student's level, then the next ones up, 2 or 3 a month, each month opening its Bridges and IM lessons. It prints too.
+
+"Print or save as PDF" opens each report as a page made for printing; choose Save as PDF in the print window.
+
 ## Where the questions come from
 
 Every question is a real problem from your Bridges and Illustrative Mathematics pages, copied word for word: Bridges student book and home connection pages (answers from the answer keys), and IM practice problems from the unit teacher guides (answers from the printed solutions). When a problem needs its diagram, number line, graph or shape, the student sees a picture cut from the student version of the page, never from the answer key. Each question in the results links back to the page it came from.

@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { readCode, writeCode } from '../../../lib/assessmentCodes';
 import { useScreenFrames, type ScreenFrame } from '../../../lib/screenShare';
+import './mathCurriculum.css';
 import { useStore } from '../../../store/store';
 import type { SavedPlacement } from '../../student/PlacementTask';
-import { MAX_ITEMS, SUPPORT_LABELS, levelLabel, placementOwner, result, topicAt, type LiveScreen, type PlacementBank, type PlacementItem, type PlacementSession } from '../../../lib/mathPlacement';
+import { MAX_ITEMS, MAX_THETA, MIN_THETA, SUPPORT_LABELS, levelLabel, placementOwner, result, topicAt, type LiveScreen, type PlacementBank, type PlacementItem, type PlacementSession } from '../../../lib/mathPlacement';
 
 // Build Queue 784: the teacher's live view while one student takes the Math
 // check-in. Top: a bar with the student's name, questions answered, accuracy
@@ -124,7 +125,13 @@ export default function PlacementLive({ bank, studentId, code, onClose }: { bank
     if (!nextItem) return session?.finishedAt && i === n - 1 ? `${a.correct ? 'Correct' : 'Not yet'}. The check-in has settled and ended here.` : `${lead}.`;
     const t = topicById.get(nextItem.topic);
     const thetaAfter = i + 1 < n ? answers[i + 1].thetaBefore : session!.theta;
-    const narrowing = Math.abs(thetaAfter - a.thetaBefore) < 0.3 ? ' (a smaller step: the level is narrowing in)' : '';
+    const edge = thetaAfter >= MAX_THETA - 0.001 ? ' (at the top of the scale)' : thetaAfter <= MIN_THETA + 0.001 ? ' (at the bottom of the scale)' : '';
+    const prevStep = i > 0 ? Math.abs(a.thetaBefore - answers[i - 1].thetaBefore) : 0.6;
+    const narrowing = edge || (Math.abs(thetaAfter - a.thetaBefore) < prevStep - 0.01 ? ' (a smaller step: the level is narrowing in)' : '');
+    if (edge && (a.correct ? thetaAfter >= MAX_THETA - 0.001 : thetaAfter <= MIN_THETA + 0.001)) {
+      const where = a.correct ? 'the top' : 'the bottom';
+      return `${a.correct ? 'Correct' : a.skipped ? 'Said "I don\'t know yet"' : 'Not yet'}. The check-in is already at ${where} of its scale, so it checks another topic there: ${t?.title ?? nextItem.topic} (${nextItem.std}), about ${levelLabel(nextItem.diff)}.`;
+    }
     return `${lead}: ${t?.title ?? nextItem.topic} (${nextItem.std}), about ${levelLabel(nextItem.diff)}${narrowing}.`;
   };
 

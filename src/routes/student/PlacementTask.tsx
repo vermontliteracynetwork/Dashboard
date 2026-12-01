@@ -20,6 +20,7 @@ import {
 } from '../../lib/mathPlacement';
 import { makeId } from '../../lib/id';
 import { type BreakOption } from '../../lib/assessmentBreak';
+import { reviewSet } from '../../lib/placementAnalysis';
 import { Calculator, Scratchpad } from '../../components/QuestionTools';
 import { CoordinateGraph, HundredsChart, MultiplicationTable, NumberLine } from '../../components/MathSupports';
 import './PlacementTask.css';
@@ -38,11 +39,11 @@ export interface SavedPlacement {
 
 const KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', '/'];
 
-function NumberPad({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function NumberPad({ value, onChange, time = false }: { value: string; onChange: (v: string) => void; time?: boolean }) {
   return (
     <div className="mp-pad" role="group" aria-label="Number pad">
-      {KEYS.map((k) => (
-        <button key={k} type="button" className="mp-key" onClick={() => onChange((value + k).slice(0, 14))} aria-label={k === '/' ? 'fraction bar' : k === '.' ? 'decimal point' : k}>
+      {(time ? [...KEYS.slice(0, 10), ':', '/'] : KEYS).map((k) => (
+        <button key={k} type="button" className="mp-key" onClick={() => onChange((value + k).slice(0, 14))} aria-label={k === '/' ? 'fraction bar' : k === '.' ? 'decimal point' : k === ':' ? 'colon, for a time like 4:55' : k}>
           {k}
         </button>
       ))}
@@ -158,7 +159,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     if (!item || item.kind !== 'number' || paused) return;
     const onKey = (e: KeyboardEvent) => {
       if (locked) return;
-      if (/^[0-9./ ]$/.test(e.key)) setValue((v) => (v + e.key).slice(0, 14));
+      if (/^[0-9./ :]$/.test(e.key)) setValue((v) => (v + e.key).slice(0, 14));
       else if (e.key === 'Backspace') setValue((v) => v.slice(0, -1));
       else if (e.key === 'Enter') submit(false);
     };
@@ -200,7 +201,16 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     const finished = isFinished(bank, next);
     const upcoming = finished ? null : nextItem(bank, next);
     let final: PlacementSession = finished ? { ...next, finishedAt: new Date().toISOString(), currentId: undefined } : { ...next, currentId: upcoming?.id };
-    if (!finished && breaksOn && final.answers.length - (final.lastBreakAt ?? 0) >= settings.breakEvery) {
+    // Build Queue 794: at each break (every 8 questions when breaks are off, and at the end) review the set just
+    // answered and plan the next one; the plan nudges the next questions without fixing them
+    const lastReviewTo = final.reviews?.[final.reviews.length - 1]?.to ?? 0;
+    const breakNow = !finished && breaksOn && final.answers.length - (final.lastBreakAt ?? 0) >= settings.breakEvery;
+    if (breakNow || finished || (!breaksOn && final.answers.length - lastReviewTo >= 8)) {
+      final = { ...final, reviews: [...(final.reviews ?? []), reviewSet(bank, final, lastReviewTo, final.answers.length)] };
+      if (!finished) final = { ...final, currentId: nextItem(bank, final)?.id };
+    }
+    const upcomingAfterPlan = finished ? null : bank.items.find((i) => i.id === final.currentId) ?? null;
+    if (breakNow) {
       final = { ...final, lastBreakAt: final.answers.length };
       const opts = pickBreakOptions(settings, lastOffered.current);
       lastOffered.current = opts.map((o) => o.id);
@@ -210,7 +220,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     }
     setSession(final);
     setValue('');
-    setItem(upcoming);
+    setItem(upcomingAfterPlan ?? upcoming);
     if (!preview) onSave(finished ? { current: undefined, sessions: [...(saved.sessions ?? []), final] } : { ...saved, current: final });
   }
 
@@ -327,7 +337,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
             </button>
           )}
           <div className="mp-prompt-row">
-            <p className="mp-prompt">{item.prompt}</p>
+            <p className={`mp-prompt ${item.prompt.length > 170 ? 'long' : ''}`}>{item.prompt}</p>
             <Listen text={readText} question />
           </div>
 
@@ -343,8 +353,13 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
           )}
           {item.kind === 'number' && (
             <div className={`mp-answer ${locked ? 'locked' : ''}`}>
-              <div className="mp-display" aria-live="polite" aria-label="Your answer">{value || <span className="mp-placeholder">Your answer</span>}</div>
-              <NumberPad value={value} onChange={(v) => { if (!locked) setValue(v); }} />
+              <div className="mp-answer-left">
+                <div className="mp-display" aria-live="polite" aria-label="Your answer">{value || <span className="mp-placeholder">Your answer</span>}</div>
+                {/* Build Queue 798: the buttons sit under the answer so they stay on screen next to the number pad */}
+                <button type="button" className="mp-next" disabled={locked || !value.trim()} onClick={() => submit(false)}>Next</button>
+                <button type="button" className="mp-idk" disabled={locked} onClick={() => submit(true)}>I don't know yet</button>
+              </div>
+              <NumberPad value={value} time={/\d:\d/.test(item.answer)} onChange={(v) => { if (!locked) setValue(v); }} />
             </div>
           )}
           {item.kind === 'text' && (
@@ -352,10 +367,12 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
           )}
 
           {locked && <p className="mp-lock-note" aria-live="polite">{settings.mustListen ? 'Listen to the question first. The answers open when it is done.' : 'Read the question first. The answers open in a moment.'}</p>}
-          <div className="mp-actions">
-            <button type="button" className="mp-idk" disabled={locked} onClick={() => submit(true)}>I don't know yet</button>
-            <button type="button" className="mp-next" disabled={locked || !value.trim()} onClick={() => submit(false)}>Next</button>
-          </div>
+          {item.kind !== 'number' && (
+            <div className="mp-actions">
+              <button type="button" className="mp-idk" disabled={locked} onClick={() => submit(true)}>I don't know yet</button>
+              <button type="button" className="mp-next" disabled={locked || !value.trim()} onClick={() => submit(false)}>Next</button>
+            </div>
+          )}
           <p className="mp-source">{item.source.c === 'IM' ? 'Question from Illustrative Mathematics (CC BY-NC 4.0)' : 'Question from Bridges in Mathematics'}</p>
         </>,
         pips,

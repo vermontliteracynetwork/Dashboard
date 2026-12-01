@@ -5,6 +5,7 @@ import { placementOwner, result, type PlacementBank, type PlacementSession, type
 import type { McData } from './mathCurriculumTypes';
 import { driveUrl } from './mathCurriculumTypes';
 import AssessmentLauncher from './AssessmentLauncher';
+import { PersonalPlanSection, ReportCardSection, ReviewsSection, SkillsReportButton } from './PlacementReports';
 
 // Academics > Math Curriculum > Placement (Build Queue 780). Each student's
 // math check-in: the level it settled on, every question with their answer,
@@ -18,7 +19,7 @@ function fmtDate(iso?: string) {
   return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }
 
-function SessionDetail({ data, bank, s }: { data: McData; bank: PlacementBank; s: PlacementSession }) {
+function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: PlacementBank; s: PlacementSession; name: string; all: PlacementSession[] }) {
   const r = useMemo(() => result(bank, s), [bank, s]);
   const byItem = useMemo(() => new Map(bank.items.map((i) => [i.id, i])), [bank]);
   const status = useMemo(() => new Map(r.topics.map((t) => [t.id, t])), [r]);
@@ -51,6 +52,10 @@ function SessionDetail({ data, bank, s }: { data: McData; bank: PlacementBank; s
           <div className="mp-level">{r.correct} of {r.total} right</div>
           <div className="mc-meta">{s.finishedAt ? `Finished ${fmtDate(s.finishedAt)}` : `Started ${fmtDate(s.startedAt)}, not finished`}</div>
         </div>
+      </div>
+
+      <div className="mp-report-actions">
+        <SkillsReportButton bank={bank} data={data} s={s} name={name} />
       </div>
 
       <h3>Does the rest of your Math At A Glance fit?</h3>
@@ -103,6 +108,10 @@ function SessionDetail({ data, bank, s }: { data: McData; bank: PlacementBank; s
           })}
         </tbody>
       </table>
+
+      <ReviewsSection bank={bank} s={s} />
+      {s.finishedAt && <PersonalPlanSection bank={bank} data={data} s={s} name={name} />}
+      <ReportCardSection bank={bank} sessions={all} name={name} />
 
       <h3>All topics</h3>
       <div className="mp-topic-grid">
@@ -177,7 +186,7 @@ export default function PlacementResults({ data }: { data: McData }) {
               ))}
             </div>
           )}
-          <SessionDetail data={data} bank={bank} s={shown} />
+          <SessionDetail data={data} bank={bank} s={shown} name={st.name} all={sessions} />
           {saved?.current && (
             <button type="button" className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => { if (window.confirm(`Clear ${st.name}'s unfinished check-in so it starts fresh next time?`)) mergeStyleRow(placementOwner(st.id), { current: null }); }}>
               Clear the unfinished check-in

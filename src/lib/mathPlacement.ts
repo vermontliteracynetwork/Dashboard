@@ -71,7 +71,24 @@ export interface PlacementSession {
   maxItems?: number;
   /** Build Queue 789: how many questions had been answered at the last break */
   lastBreakAt?: number;
+  /** Build Queue 794: the review of each set, made at each break, with the plan for the next set */
+  reviews?: SetReview[];
 }
+
+/** Build Queue 794: what one set of answers showed, and what the next set should look at. */
+export interface SetReview {
+  at: string;
+  /** answers[from..to) */
+  from: number;
+  to: number;
+  right: number;
+  avgSec: number;
+  notes: { id: string; kind: ErrorKind; text: string }[];
+  /** topics the next set leans toward (the next question is still chosen from the answers, never a fixed list) */
+  planTopics: string[];
+  planWhy: string[];
+}
+export type ErrorKind = 'right' | 'slowRight' | 'skipped' | 'rushed' | 'close' | 'digits' | 'tenTimes' | 'flipped' | 'other';
 
 export const START_THETA = 5.0;
 export const MIN_THETA = 3.0;
@@ -98,6 +115,8 @@ export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => n
     if (it) topicCount[it.topic] = (topicCount[it.topic] ?? 0) + 1;
   }
   const recent = s.answers.slice(-2).map((a) => byId.get(a.id)).filter(Boolean).map((i) => domainOf(i!.std));
+  const plan = new Set(s.reviews?.[s.reviews.length - 1]?.planTopics ?? []);
+  // a question already asked, right or wrong, is never asked again (her rule, Build Queue 798)
   const scored = bank.items
     .filter((i) => !asked.has(i.id))
     .map((i) => ({
@@ -105,7 +124,9 @@ export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => n
       score:
         Math.abs(i.diff - s.theta) +
         0.45 * (topicCount[i.topic] ?? 0) +
-        (recent.includes(domainOf(i.std)) ? 0.12 * recent.filter((d) => d === domainOf(i.std)).length : 0) +
+        (recent.includes(domainOf(i.std)) ? 0.12 * recent.filter((d) => d === domainOf(i.std)).length : 0) -
+        // Build Queue 794: lean toward the topics the last break's review planned (a nudge, not a lock)
+        (plan.has(i.topic) ? 0.22 : 0) +
         rand() * 0.05,
     }))
     .sort((a, b) => a.score - b.score);
@@ -113,7 +134,8 @@ export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => n
 }
 
 function parseNumber(raw: string): number | null {
-  const t = raw.trim().replace(/,/g, '').replace(/\s+/g, ' ');
+  // "$24", "45°", "12 cubes" and "1,300 mL" all read as their number (Build Queue 798)
+  const t = raw.trim().replace(/,/g, '').replace(/^\$/, '').replace(/°/g, '').replace(/\s*[a-zA-Z][a-zA-Z.\s\d]*$/, '').replace(/\s+/g, ' ').trim();
   if (!t) return null;
   let m = t.match(/^(-?\d+) (\d+)\/(\d+)$/); // mixed number
   if (m) return Number(m[1]) + (Number(m[1]) < 0 ? -1 : 1) * (Number(m[2]) / Number(m[3]));
@@ -124,11 +146,16 @@ function parseNumber(raw: string): number | null {
 }
 
 // typed answers: ignore spaces, capitals and punctuation; × and * both count as x (times)
-const normText = (s: string) => s.toLowerCase().replace(/[×*]/g, 'x').replace(/\bremainder\b|\brem\b/g, 'r').replace(/[^a-z0-9/.<>=()+\-]+/g, '');
+const normText = (s: string) => s.toLowerCase().replace(/[×*]/g, 'x').replace(/[−–]/g, '-').replace(/\bremainder\b|\brem\b/g, 'r').replace(/[^a-z0-9/.<>=()+\-]+/g, '');
 
 export function isCorrect(item: PlacementItem, given: string): boolean {
   const answers = [item.answer, ...(item.accept ?? [])];
   if (item.kind === 'mc') return answers.some((a) => a.trim() === given.trim());
+  if (item.kind === 'number' && /\d:\d/.test(item.answer)) {
+    // a clock time: 4:55 (am or pm ignored)
+    const t = (x: string) => (x.match(/(\d{1,2}):(\d{2})/) ?? []).slice(1).map(Number).join(':');
+    return answers.some((a) => t(a) !== '' && t(a) === t(given));
+  }
   if (item.kind === 'number') {
     const g = parseNumber(given);
     if (g === null) return false;

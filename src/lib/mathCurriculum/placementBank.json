@@ -1188,7 +1188,7 @@
    "topic": "div-multi",
    "std": "4.NBT.6",
    "diff": 4.411,
-   "prompt": "What is the value of 3,420 \u00f7 5? Use partial quotients to show your reasoning.",
+   "prompt": "What is the value of 3,420 \u00f7 5?",
    "kind": "number",
    "answer": "684",
    "source": {

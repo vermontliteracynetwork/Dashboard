@@ -107,7 +107,7 @@ export default function AssessmentLauncher({ bank }: { bank: PlacementBank }) {
           <label title="The answers stay locked until the question has been read aloud all the way through (by itself, or when the student taps Listen)."><input type="checkbox" checked={settings.mustListen} onChange={(e) => setSettings({ ...settings, mustListen: e.target.checked })} /> Answers unlock only after the question is read aloud</label>
         </div>
         <div className="pl-settings-sup">
-          <span className="mc-meta">Supports in the student's Tools menu:</span>
+          <span className="mc-meta">Supports (each question shows the ones it needs, and Tools lists them all):</span>
           {(Object.keys(SUPPORT_LABELS) as (keyof CheckInSettings['supports'])[]).map((k) => (
             <label key={k}><input type="checkbox" checked={settings.supports[k]} onChange={(e) => sup(k, e.target.checked)} /> {SUPPORT_LABELS[k]}</label>
           ))}
