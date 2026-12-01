@@ -16,6 +16,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-01-creaturemon-dodge",
+    date: "2026-12-01",
+    icon: "🐉",
+    title: "Creaturemon: dodge attacks!",
+    body: "In a battle, watch the other creature. When it pulls back and a ! flashes, tap Dodge to jump out of the way. Tackles dash in and hits knock back. Questions for your special move now show on top, so you can answer them. The world looks better too: real forests, and the mushrooms and rocks stand up straight.",
+  },
+  {
+    id: "2026-12-01-leave-arcade",
+    date: "2026-12-01",
+    icon: "🕹️",
+    title: "Leave goes back to the Arcade",
+    body: "The Leave button in Arcade games works on the first tap and takes you back to the Arcade.",
+  },
+  {
     id: "2026-11-20-cat-chase-bigger",
     date: "2026-11-20",
     icon: "🎄",

@@ -76,8 +76,9 @@ export function mergeModel(root: THREE.Object3D, height: number): THREE.BufferGe
   const same = parts.every((p) => !!p.index) || parts.every((p) => !p.index) ? parts : parts.map((p) => (p.index ? p.toNonIndexed() : p));
   const g = mergeGeometries(same, false); if (!g) return null;
   g.computeBoundingBox(); const b = g.boundingBox!; const size = new THREE.Vector3(); b.getSize(size);
-  // A model saved lying down (taller in Z than Y) is stood up.
-  if (size.z > size.y * 1.6) { g.rotateX(-Math.PI / 2); g.computeBoundingBox(); b.copy(g.boundingBox!); b.getSize(size); }
+  // Every model in her pack is already standing up once its own node turns are applied (matrixWorld above), so it is
+  // never turned again. (An old "lying down" guess here tipped the flat ones, mushrooms, snowy bushes, rocks and stumps,
+  // onto their sides; fixed 2026-12-01.)
   const c = new THREE.Vector3(); b.getCenter(c);
   g.translate(-c.x, -b.min.y, -c.z);
   const k = height / Math.max(0.001, size.y); g.scale(k, k, k);
