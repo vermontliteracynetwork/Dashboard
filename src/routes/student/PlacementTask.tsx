@@ -213,7 +213,9 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id, code, wordEvery: settings.wordEvery ?? 8 };
     setSession(s);
     setItem(first);
-    if (!preview) onSave({ ...saved, current: s });
+    // Build Queue 838 (her words: "keep all logs of prior assessment"): an unfinished one is kept as stopped early
+    const keep = left && !left.finishedAt && left.answers.length > 0 ? [{ ...left, stoppedAt: new Date().toISOString(), currentId: undefined }] : [];
+    if (!preview) onSave({ ...saved, sessions: [...(saved.sessions ?? []), ...keep], current: s });
   }
 
   // Build Queue 833, a standing RULE (her words: "in assessment mode, do not EVER allow students to click on answer and

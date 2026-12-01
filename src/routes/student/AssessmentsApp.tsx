@@ -67,7 +67,13 @@ export default function AssessmentsApp() {
     setActiveTest(null);
     // clear any old unfinished test made before join codes were kept with it
     const cur = (row?.look as SavedPlacement | undefined)?.current;
-    if (cur && !cur.code) { mergeStyleRow(placementOwner(student.id), { current: null }); writeBackup(student.id, { ...(row?.look as SavedPlacement), current: undefined }); }
+    // Build Queue 838: kept as stopped early, never deleted
+    if (cur && !cur.code) {
+      const look = (row?.look ?? {}) as SavedPlacement;
+      const sessions = cur.answers.length ? [...(look.sessions ?? []), { ...cur, stoppedAt: new Date().toISOString(), currentId: undefined }] : look.sessions ?? [];
+      mergeStyleRow(placementOwner(student.id), { current: null, sessions });
+      writeBackup(student.id, { ...look, current: undefined, sessions });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [student?.id]);
 

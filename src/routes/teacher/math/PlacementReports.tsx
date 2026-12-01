@@ -103,7 +103,7 @@ export function SkillsReportButton({ bank, data, s, name }: { bank: PlacementBan
     const reviews = (s.reviews ?? []).map((v, i) => `<div class="month"><b>Set ${i + 1} (questions ${v.from + 1} to ${v.to})</b>: ${v.right} of ${v.to - v.from} right, about ${v.avgSec} seconds each.<ul>${v.planWhy.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>`).join('');
     printPage(`${name} Math Skills Report`, `
       <h1>${esc(name)}: Math Skills Report</h1>
-      <p>Math assessment ${s.finishedAt ? 'finished ' + new Date(s.finishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'in progress'}.
+      <p>Math assessment ${s.finishedAt ? 'finished ' + new Date(s.finishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : s.stoppedAt ? 'stopped early' : 'in progress'}.
       <b>Placement:</b> ${r.level.toFixed(2)} on the grade scale (${r.levelLabel}). <b>Accuracy:</b> ${acc}% (${r.correct} of ${s.answers.length}).</p>
       <p class="small">The grade scale: 3.0 is the start of grade 3, 5.0 the start of grade 5. Every question is a real Bridges or Illustrative Mathematics problem. Topics follow the concept order of the Math Curriculum directory, with the Bridges (B) and IM lessons for each.</p>
       <h2>Every concept, against the Bridges and IM concept list</h2>

@@ -109,3 +109,4 @@ To give it to a student, make an assignment with the **Math assessment** activit
 - **Word problems** setting: none, or 1 for every 1 to 12 other questions (default 1 for every 8).
 - **Short directions:** questions that are not word problems use the fewest words (3 to 4 on average, numbers and math not counted), for example "Solve: 472 − 155 =", "What is the perimeter?" or "What fraction is shaded?".
 - **Tools used:** the answer log and results show which tools the student had open for each question.
+- **Every log is kept:** no assessment is ever deleted. An unfinished one is kept as "stopped early", with every answer, and shows in Over time; it never sets where the next one starts.

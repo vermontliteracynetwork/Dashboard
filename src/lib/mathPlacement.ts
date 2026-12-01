@@ -67,6 +67,8 @@ export interface PlacementSession {
   code?: string;
   /** Build Queue 834: other questions per word problem for this test (8 when not set); 0 = none */
   wordEvery?: number;
+  /** Build Queue 838: an unfinished assessment that was set aside (kept with every answer, never deleted) */
+  stoppedAt?: string;
   startedAt: string;
   /** Build Queue 824: the level this assessment started at (the last one's result, or 5.0) */
   startTheta?: number;

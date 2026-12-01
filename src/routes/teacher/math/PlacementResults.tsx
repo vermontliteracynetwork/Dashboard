@@ -163,7 +163,7 @@ export default function PlacementResults({ data }: { data: McData }) {
       <div className="mc-grade-cards">
         {students.map((x) => {
           const sv = savedFor(x.id);
-          const last = sv.sessions?.[sv.sessions.length - 1];
+          const last = [...(sv.sessions ?? [])].reverse().find((x) => x.finishedAt);
           const label = sv.current ? `In progress, ${sv.current.answers.length} answered` : last ? result(bank, last).levelLabel : 'Not taken yet';
           return (
             <button key={x.id} type="button" className={`mc-grade-card ${pick === x.id ? 'active im' : ''}`} onClick={() => { setPick(x.id); setSessionIdx(null); }}>
@@ -182,7 +182,7 @@ export default function PlacementResults({ data }: { data: McData }) {
             <div className="mc-book-links">
               <span className="mc-meta">Assessments:</span>
               {sessions.map((x, i) => (
-                <button key={x.id} type="button" className={`mc-chip ${shown === x ? 'active' : ''}`} onClick={() => setSessionIdx(i)}>{fmtDate(x.finishedAt ?? x.startedAt)}{x.finishedAt ? '' : ' (in progress)'}</button>
+                <button key={x.id} type="button" className={`mc-chip ${shown === x ? 'active' : ''}`} onClick={() => setSessionIdx(i)}>{fmtDate(x.finishedAt ?? x.startedAt)}{x.finishedAt ? '' : x.stoppedAt ? ' (stopped early)' : ' (in progress)'}</button>
               ))}
             </div>
           )}
@@ -198,7 +198,7 @@ export default function PlacementResults({ data }: { data: McData }) {
                   const ch = r ? r.level - from : 0;
                   return (
                     <tr key={x.id} className={shown === x ? 'pl-latest' : ''} onClick={() => setSessionIdx(i)} style={{ cursor: 'pointer' }} title="Show this assessment below">
-                      <td>{fmtDate(x.finishedAt ?? x.startedAt)}{x.finishedAt ? '' : ' (in progress)'}</td>
+                      <td>{fmtDate(x.finishedAt ?? x.startedAt)}{x.finishedAt ? '' : x.stoppedAt ? ' (stopped early)' : ' (in progress)'}</td>
                       <td>{from.toFixed(1)}</td>
                       <td>{r ? `${r.level.toFixed(1)}, ${r.levelLabel}` : 'no answers yet'}</td>
                       <td>{r ? `${ch >= 0 ? '+' : ''}${ch.toFixed(1)}` : ''}</td>
@@ -213,8 +213,8 @@ export default function PlacementResults({ data }: { data: McData }) {
           </div>
           <SessionDetail data={data} bank={bank} s={shown} name={st.name} all={sessions} />
           {saved?.current && (
-            <button type="button" className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => { if (window.confirm(`Clear ${st.name}'s unfinished assessment so it starts fresh next time?`)) mergeStyleRow(placementOwner(st.id), { current: null }); }}>
-              Clear the unfinished assessment
+            <button type="button" className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => { if (window.confirm(`Mark ${st.name}'s unfinished assessment as stopped? Every answer is kept, and the next one starts fresh.`) && saved?.current) mergeStyleRow(placementOwner(st.id), { current: null, sessions: [...(saved.sessions ?? []), { ...saved.current, stoppedAt: new Date().toISOString(), currentId: undefined }] }); }}>
+              Mark the unfinished assessment as stopped
             </button>
           )}
         </>
