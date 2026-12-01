@@ -155,6 +155,13 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     if (!preview) onSave({ ...saved, current: next });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.maxItems]);
+  useEffect(() => {
+    if (!session || session.finishedAt || (session.wordEvery ?? 8) === (settings.wordEvery ?? 8)) return;
+    const next = { ...session, wordEvery: settings.wordEvery ?? 8 };
+    setSession(next);
+    if (!preview) onSave({ ...saved, current: next });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.wordEvery]);
 
   // a physical keyboard works too (laptops, iPad keyboards): A, B, C... picks a choice, Enter goes on
   useEffect(() => {
@@ -162,8 +169,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     const onKey = (e: KeyboardEvent) => {
       if (locked || (e.target as HTMLElement)?.closest?.('input, textarea')) return;
       const n = 'abcdefgh'.indexOf(e.key.toLowerCase());
-      if (n >= 0 && n < item.choices!.length) setValue(item.choices![n]);
-      else if (e.key === 'Enter' && value.trim()) submit(false);
+      if (n >= 0 && n < item.choices!.length) pick(item.choices![n]);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -201,17 +207,35 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       return;
     }
     const from = settings.startAt ?? startLevelFor(bank, saved.sessions);
-    const first = nextItem(bank, newSession('', settings.maxItems, from));
-    const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id, code };
+    const first = nextItem(bank, { ...newSession('', settings.maxItems, from), wordEvery: settings.wordEvery ?? 8 });
+    const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id, code, wordEvery: settings.wordEvery ?? 8 };
     setSession(s);
     setItem(first);
     if (!preview) onSave({ ...saved, current: s });
   }
 
-  function submit(skipped: boolean) {
+  // Build Queue 833, a standing RULE (her words: "in assessment mode, do not EVER allow students to click on answer and
+  // if they got it incorrect, be able to click other answers. They have ONE option to select an answer"): the first
+  // tap on a choice is the answer. It is saved at once and the next question comes; no other choice can be tapped,
+  // and there is no Next button to change it first.
+  const answeredFor = useRef<string | null>(null);
+  function pick(c: string) {
+    if (!item || locked || answeredFor.current === item.id) return;
+    answeredFor.current = item.id;
+    setValue(c);
+    window.setTimeout(() => submit(false, c), 350);
+  }
+  function skip() {
+    if (!item || locked || answeredFor.current === item.id) return;
+    answeredFor.current = item.id;
+    submit(true);
+  }
+
+  function submit(skipped: boolean, given?: string) {
+    const answerText = given ?? value;
     if (!session || !item || locked) return;
-    if (!skipped && !value.trim()) return;
-    const next = recordAnswer(session, item, skipped ? '' : value, Date.now() - shownAt.current, skipped);
+    if (!skipped && !answerText.trim()) return;
+    const next = recordAnswer(session, item, skipped ? '' : answerText, Date.now() - shownAt.current, skipped);
     const finished = isFinished(bank, next);
     const upcoming = finished ? null : nextItem(bank, next);
     let final: PlacementSession = finished ? { ...next, finishedAt: new Date().toISOString(), currentId: undefined } : { ...next, currentId: upcoming?.id };
@@ -358,7 +382,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
           {item.choices && (
             <div className="mp-choices">
               {item.choices.map((c, i) => (
-                <button key={c} type="button" className={`mp-choice ${value === c ? 'picked' : ''} ${locked ? 'locked' : ''}`} aria-pressed={value === c} disabled={locked} onClick={() => { setValue(c); listen(c); }}>
+                <button key={c} type="button" className={`mp-choice ${value === c ? 'picked' : ''} ${locked ? 'locked' : ''}`} aria-pressed={value === c} disabled={locked || answeredFor.current === item.id} onClick={() => pick(c)}>
                   {!/^[A-H]$/.test(c.trim()) && <span className="mp-letter">{'ABCDEFGH'[i]}</span>}
                   <span className="mp-choice-text">{c}</span>
                 </button>
@@ -368,8 +392,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
 
           {locked && <p className="mp-lock-note" aria-live="polite">{settings.mustListen ? 'Listen to the question first. The answers open when it is done.' : 'Read the question first. The answers open in a moment.'}</p>}
           <div className="mp-actions">
-            <button type="button" className="mp-idk" disabled={locked} onClick={() => submit(true)}>I don't know yet</button>
-            <button type="button" className="mp-next" disabled={locked || !value.trim()} onClick={() => submit(false)}>Next</button>
+            <button type="button" className="mp-idk" disabled={locked || answeredFor.current === item.id} onClick={skip}>I don't know yet</button>
           </div>
           <p className="mp-source">{item.source.c === 'IM' ? 'Question from Illustrative Mathematics (CC BY-NC 4.0)' : 'Question from Bridges in Mathematics'}</p>
         </>,

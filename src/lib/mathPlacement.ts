@@ -63,6 +63,8 @@ export interface PlacementSession {
   id: string;
   /** Build Queue 827: the join code this assessment was given with; it only comes back with that code */
   code?: string;
+  /** Build Queue 834: other questions per word problem for this test (8 when not set); 0 = none */
+  wordEvery?: number;
   startedAt: string;
   /** Build Queue 824: the level this assessment started at (the last one's result, or 5.0) */
   startTheta?: number;
@@ -136,7 +138,8 @@ export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => n
   // Build Queue 801: 1 word problem to every 8 equation or model questions. A word problem
   // may come only once 8 others have been asked for each word problem so far (plus this one).
   const words = s.answers.filter((a) => byId.get(a.id)?.isWord).length;
-  const wordOk = s.answers.length - words >= 8 * (words + 1);
+  const every = s.wordEvery ?? 8; // Build Queue 834: her setting
+  const wordOk = every > 0 && s.answers.length - words >= every * (words + 1);
   const open = bank.items.filter((i) => !asked.has(i.id));
   const pool = wordOk || !open.some((i) => !i.isWord) ? open : open.filter((i) => !i.isWord);
   const scored = pool
@@ -295,6 +298,8 @@ export interface CheckInSettings {
   /** Build Queue 788: questions in the test, 10 to 50 */
   /** Build Queue 828: the grade equivalent to start at; left out = where the last assessment ended (5.0 the first time) */
   startAt?: number | null;
+  /** Build Queue 834: other questions per word problem (8 = her 1 to 8); 0 = no word problems */
+  wordEvery?: number;
   maxItems: number;
   /** Build Queue 789: a break every this many questions (3 to 15); 0 means no breaks */
   breakEvery: number;

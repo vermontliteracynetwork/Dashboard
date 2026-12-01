@@ -105,3 +105,5 @@ To give it to a student, make an assignment with the **Math assessment** activit
 - The Assessments tab in Math Curriculum shows an **Over time** table for each student: the date, where it started, where it ended, the change, the number of questions and the accuracy, and where the next one will start. Click a row to see that assessment in full.
 - Break choices: Cinema, Music, Arcade and Game Builder, each with its own checkbox.
 - **Pictures:** each picture shows only the figure, model, graph or table the question is about, and never the question's words. The words are on the screen and read aloud.
+- **One tap per question:** the first tap on a choice is the answer. It is saved and the next question comes; the student can not change it or try another choice.
+- **Word problems** setting: none, or 1 for every 1 to 12 other questions (default 1 for every 8).

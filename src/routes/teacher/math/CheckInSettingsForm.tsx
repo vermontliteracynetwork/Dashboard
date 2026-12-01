@@ -39,6 +39,13 @@ export function CheckInSettingsForm({ settings, onChange, answered = 0, beforeSt
             {Array.from({ length: 41 }, (_, i) => 10 + i).filter((n) => n > answered || n === settings.maxItems).map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
+        <label title="Build Queue 834: how often a word problem may come, compared with calculation and model questions.">
+          Word problems
+          <select value={settings.wordEvery ?? 8} onChange={(e) => set({ wordEvery: Number(e.target.value) })}>
+            <option value={0}>No word problems</option>
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>1 for every {n} other question{n === 1 ? '' : 's'}</option>)}
+          </select>
+        </label>
         <label title="A break choice board opens every this many questions.">
           Breaks
           <select value={settings.breakEvery} onChange={(e) => set({ breakEvery: Number(e.target.value) })}>

@@ -80,5 +80,8 @@ Direct, standing teacher instruction: her students use iPads. Every student-faci
 ## One main menu, no floating circles
 Direct teacher rule (2026-10-15): "there should be one menu icon (the main menu) not a million small circles. main menu should open things like report and streak. main menu should be moveable like the streak icon." Every student screen has exactly one floating button, the ☰ main menu (`src/components/MainMenu.tsx`), which students can drag anywhere. Report (Azalea), My Streak, Town Square, Computer, Arcade and Piggy Bank are in it; a screen adds its own items (Help, What now?, My Tools, Town Square's map...) with `MenuItems` from `src/lib/mainMenu.ts`. Never add a new floating corner button; add a menu item instead.
 
+## Assessments: one answer per question
+Direct teacher rule (2026-12-01, Build Queue 833): "in assessment mode, do not EVER allow students to click on answer and if they got it incorrect, be able to click other answers. They have ONE option to select an answer. FIX and ensure this is a RULE". In an assessment the first tap on a choice is the answer: it is saved at once and the next question comes, with no Next button, no changing it, and never a right or wrong signal (Build Queue 800). Every change to `src/routes/student/PlacementTask.tsx` keeps this.
+
 ## No blood, anywhere
 Direct teacher rule (2026-10-13): "NO BLOOD!! IN any supernature or otherwise." No blood, wounds or gore in any art, animation, text or sound across the whole platform. Predators "catch" and prey poofs away; nothing is ever shown hurt.
