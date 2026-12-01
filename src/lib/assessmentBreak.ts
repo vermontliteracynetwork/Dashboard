@@ -6,9 +6,9 @@
 // Play mode (no questions).
 import { useSyncExternalStore } from 'react';
 
-export type BreakChoice = 'cinema' | 'music' | 'arcade';
+export type BreakChoice = 'cinema' | 'music' | 'arcade' | 'gameBuilder';
 
-export const BREAK_LABELS: Record<BreakChoice, string> = { cinema: 'Cinema', music: 'Music', arcade: 'Arcade' };
+export const BREAK_LABELS: Record<BreakChoice, string> = { cinema: 'Cinema', music: 'Music', arcade: 'Arcade', gameBuilder: 'Game Builder' };
 
 /** One choice on the break board (Build Queue 793: the choices change every break). */
 export interface BreakOption {

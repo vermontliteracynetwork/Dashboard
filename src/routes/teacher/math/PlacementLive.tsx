@@ -10,11 +10,11 @@ import type { SavedPlacement } from '../../student/PlacementTask';
 import { MAX_ITEMS, MAX_THETA, MIN_THETA, SUPPORT_LABELS, levelLabel, placementOwner, result, topicAt, type CheckInSettings, type LiveScreen, type PlacementBank, type PlacementItem, type PlacementSession } from '../../../lib/mathPlacement';
 
 // Build Queue 784: the teacher's live view while one student takes the Math
-// check-in. Top: a bar with the student's name, questions answered, accuracy
+// assessment. Top: a bar with the student's name, questions answered, accuracy
 // so far, and the grade equivalent the answers point to (on the curriculum's
 // grade scale, with the Common Core standard at that level). Under it, a log
 // of every answer, newest first (flip to oldest first), with the question,
-// the right answer, a check or an X, the time, and what the check-in did
+// the right answer, a check or an X, the time, and what the assessment did
 // next (harder, easier, which skill). The student's device saves after every
 // answer; this view reads that row every 2 seconds.
 
@@ -220,13 +220,13 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
   const at = r ? topicAt(bank, r.level) : null;
   const current = session?.currentId ? byId.get(session.currentId) : null;
 
-  // what the check-in did after each answer
+  // what the assessment did after each answer
   const nextNote = (i: number): string => {
     const a = answers[i];
     const nextId = i + 1 < n ? answers[i + 1].id : session?.currentId;
     const nextItem = nextId ? byId.get(nextId) : null;
     const lead = a.skipped ? 'Said "I don\'t know yet", so the next question is easier' : a.correct ? 'Correct, so the next question is harder' : 'Not yet, so the next question is easier';
-    if (!nextItem) return session?.finishedAt && i === n - 1 ? `${a.correct ? 'Correct' : 'Not yet'}. The check-in has settled and ended here.` : `${lead}.`;
+    if (!nextItem) return session?.finishedAt && i === n - 1 ? `${a.correct ? 'Correct' : 'Not yet'}. The assessment has settled and ended here.` : `${lead}.`;
     const t = topicById.get(nextItem.topic);
     const thetaAfter = i + 1 < n ? answers[i + 1].thetaBefore : session!.theta;
     const edge = thetaAfter >= MAX_THETA - 0.001 ? ' (at the top of the scale)' : thetaAfter <= MIN_THETA + 0.001 ? ' (at the bottom of the scale)' : '';
@@ -234,7 +234,7 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
     const narrowing = edge || (Math.abs(thetaAfter - a.thetaBefore) < prevStep - 0.01 ? ' (a smaller step: the level is narrowing in)' : '');
     if (edge && (a.correct ? thetaAfter >= MAX_THETA - 0.001 : thetaAfter <= MIN_THETA + 0.001)) {
       const where = a.correct ? 'the top' : 'the bottom';
-      return `${a.correct ? 'Correct' : a.skipped ? 'Said "I don\'t know yet"' : 'Not yet'}. The check-in is already at ${where} of its scale, so it checks another topic there: ${t?.title ?? nextItem.topic} (${nextItem.std}), about ${levelLabel(nextItem.diff)}.`;
+      return `${a.correct ? 'Correct' : a.skipped ? 'Said "I don\'t know yet"' : 'Not yet'}. The assessment is already at ${where} of its scale, so it checks another topic there: ${t?.title ?? nextItem.topic} (${nextItem.std}), about ${levelLabel(nextItem.diff)}.`;
     }
     return `${lead}: ${t?.title ?? nextItem.topic} (${nextItem.std}), about ${levelLabel(nextItem.diff)}${narrowing}.`;
   };
@@ -250,7 +250,7 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
         <div className="pl-stat"><span className="pl-k">Accuracy</span><strong>{n ? `${Math.round((right / n) * 100)}%` : 'none yet'}</strong></div>
         <div className="pl-stat pl-grade">
           <span className="pl-k">Grade equivalent</span>
-          <strong>{r ? `${r.level.toFixed(1)}, ${r.levelLabel}` : 'starts at 5.0'}</strong>
+          <strong>{r ? `${r.level.toFixed(1)}, ${r.levelLabel}` : `starts at ${(session?.startTheta ?? 5).toFixed(1)}`}</strong>
           {at && <span className="pl-sub">Working near {at.std.slice(0, 2).join(', ')}: {at.title}</span>}
         </div>
         <div className="pl-status">

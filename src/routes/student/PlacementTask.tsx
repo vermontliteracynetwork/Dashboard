@@ -17,6 +17,7 @@ import {
   type PlacementBank,
   type PlacementItem,
   type PlacementSession,
+  startLevelFor,
 } from '../../lib/mathPlacement';
 import { makeId } from '../../lib/id';
 import { type BreakOption } from '../../lib/assessmentBreak';
@@ -28,7 +29,7 @@ import './PlacementTask.css';
 // Build Queue 780: the math placement check, an assignment task. About 30
 // real questions from her Bridges and IM pages that get easier or harder as
 // the student goes. No right or wrong is shown while they work (it is a
-// check-in, not a quiz), every question can be read aloud, and "I don't know
+// assessment, not a quiz), every question can be read aloud, and "I don't know
 // yet" is always there so nobody has to guess. Progress saves after every
 // answer, so a break or a closed iPad picks up at the same question.
 
@@ -58,6 +59,7 @@ function pickBreakOptions(settings: CheckInSettings, last: string[]): BreakOptio
   if (settings.breakChoices.cinema) pool.push({ id: 'cinema', kind: 'cinema', title: 'Cinema', route: '/student/cinema', icon: '🎬' });
   if (settings.breakChoices.music) pool.push({ id: 'music', kind: 'music', title: 'Music', route: '/student/home', icon: '🎵' });
   if (settings.breakChoices.arcade) pool.push({ id: 'arcade', kind: 'arcade', title: 'Arcade', route: '/student/arcade', icon: '🕹️' });
+  if (settings.breakChoices.gameBuilder) pool.push({ id: 'gameBuilder', kind: 'gameBuilder', title: 'Game Builder', route: '/student/game-builder', icon: '🛠️' });
   for (let k = 0; k < 6; k++) {
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     if (pool.length < 2 || pool.map((o) => o.id).join() !== last.join()) break;
@@ -73,7 +75,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   onFinish: () => void;
   /** leave without finishing (progress is already saved) */
   onExit?: () => void;
-  /** Build Queue 785: the teacher pressed Start test, so a fresh check-in begins at question 1 with no intro screen */
+  /** Build Queue 785: the teacher pressed Start test, so a fresh assessment begins at question 1 with no intro screen */
   autoStart?: boolean;
   preview?: boolean;
   /** Build Queue 786: the teacher's test settings */
@@ -195,8 +197,9 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       if (!preview) onSave({ ...saved, current: s });
       return;
     }
-    const first = nextItem(bank, newSession('', settings.maxItems));
-    const s = { ...newSession(makeId(), settings.maxItems), currentId: first?.id };
+    const from = startLevelFor(bank, saved.sessions);
+    const first = nextItem(bank, newSession('', settings.maxItems, from));
+    const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id };
     setSession(s);
     setItem(first);
     if (!preview) onSave({ ...saved, current: s });
@@ -291,7 +294,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
           onClick={() => (session && !done ? setPaused(true) : (onExit ?? onFinish)())}>✕</button>
         {top}
         {breakMeter}
-        <span className="mp-who">Math check-in</span>
+        <span className="mp-who">Math assessment</span>
       </div>
       <div className="mp-main"><div className="mp-card-wrap"><div className="mp-card">{body}</div>{toolColumn}</div></div>
       {session && !done && (
@@ -309,10 +312,10 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
 
   if (!session) {
     if (autoStart) return null;
-    const intro = 'Math check-in. You will see about 30 questions. Some will feel easy and some will feel tricky. That is how it finds the right math for you. Do your best. If you do not know one yet, tap I do not know yet. Nothing is graded.';
+    const intro = 'Math assessment. You will see about 30 questions. Some will feel easy and some will feel tricky. That is how it finds the right math for you. Do your best. If you do not know one yet, tap I do not know yet. Nothing is graded.';
     return shell(
       <>
-        <div className="mp-prompt-row"><h2 className="mp-title">Math check-in</h2><Listen text={intro} /></div>
+        <div className="mp-prompt-row"><h2 className="mp-title">Math assessment</h2><Listen text={intro} /></div>
         <p className="mp-text-lg">You will see about 30 questions. Some will feel easy and some will feel tricky. That is how it finds the right math for you.</p>
         <p className="mp-text-lg">Do your best. If you do not know one yet, tap <strong>I don't know yet</strong>. Nothing is graded.</p>
         <button type="button" className="mp-go" onClick={start}>Start</button>
@@ -321,7 +324,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   }
 
   if (done) {
-    const msg = 'You finished the math check-in. Thank you for trying your best!';
+    const msg = 'You finished the math assessment. Thank you for trying your best!';
     return shell(
       <>
         <div className="mp-prompt-row"><h2 className="mp-title">All done!</h2><Listen text={msg} /></div>
@@ -438,8 +441,8 @@ export default function PlacementTask({ student, task, onDone, onExit }: { stude
   const mergeStyleRow = useStore((s) => s.mergeStyleRow);
   const saved = (row?.look ?? {}) as SavedPlacement;
   const { bank, failed } = usePlacementBank();
-  if (failed) return <div className="content-well"><p>The math check-in did not load. Ask your teacher to refresh.</p></div>;
-  if (!bank) return <div className="content-well"><p>Getting the math check-in ready...</p></div>;
+  if (failed) return <div className="content-well"><p>The math assessment did not load. Ask your teacher to refresh.</p></div>;
+  if (!bank) return <div className="content-well"><p>Getting the math assessment ready...</p></div>;
   return (
     <PlacementRunner
       student={student}

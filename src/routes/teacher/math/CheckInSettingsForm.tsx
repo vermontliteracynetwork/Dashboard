@@ -54,7 +54,7 @@ export function CheckInSettingsForm({ settings, onChange, answered = 0 }: { sett
       </div>
       <div className="pl-settings-sup">
         <span className="mc-meta">Break choices (Arcade opens every game, in Play mode):</span>
-        {([['cinema', 'Cinema'], ['music', 'Music'], ['arcade', 'Arcade']] as const).map(([k, l]) => (
+        {([['cinema', 'Cinema'], ['music', 'Music'], ['arcade', 'Arcade'], ['gameBuilder', 'Game Builder']] as const).map(([k, l]) => (
           <label key={k}><input type="checkbox" checked={settings.breakChoices[k]} onChange={(e) => onChange({ ...settings, breakChoices: { ...settings.breakChoices, [k]: e.target.checked } })} /> {l}</label>
         ))}
         <button type="button" className="btn btn-sm" onClick={() => onChange({ ...DEFAULT_CHECKIN_SETTINGS, maxItems: Math.max(DEFAULT_CHECKIN_SETTINGS.maxItems, answered + 1) })}>Back to defaults</button>

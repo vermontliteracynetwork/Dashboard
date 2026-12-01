@@ -276,3 +276,4 @@
 .pl-live-settings { background: #fff; border: 1px solid #ece9f5; border-radius: 12px; padding: 8px 12px; margin-top: 0; }
 .pl-live-settings .pl-settings-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .pl-control .pl-mini .pl-mini-head { display: none; }
+.mp-over-time { margin: 14px 0; } .mp-over-time h3 { margin: 0 0 6px; }

@@ -4,23 +4,23 @@ Build Queue 780, December 1, 2026. Teacher guide.
 
 ## What the students see
 
-The check-in looks like Quiz Mode in the Arcade: the same cream screen, white top bar with progress dots, big white card and lettered answer cards.
+The assessment looks like Quiz Mode in the Arcade: the same cream screen, white top bar with progress dots, big white card and lettered answer cards.
 
 
 - One question at a time, with a 🔊 button that reads it aloud and big answer buttons. Every question is multiple choice (2 to 5 choices), never a typing box or number pad. The wrong choices come from the usual mistakes (digits swapped, off by ten or one, ten times too big or small, a flipped fraction, an hour or ten minutes off), so a wrong pick still tells you something. Number choices go from smallest to largest.
 - 1 word problem for every 8 equation or model questions: a word problem can come only after 8 others have been asked for each one so far (in a 30 question test, at most 3 word problems, at questions 9, 18 and 27 at the earliest).
 - **I don't know yet** is always there, so nobody has to guess. It counts as not yet.
-- No right or wrong is shown while they work. It is a check-in, not a quiz.
+- No right or wrong is shown while they work. It is a assessment, not a quiz.
 - **Take a break** pauses it. Progress saves after every answer, so a break, a closed iPad or the end of the day picks up at the same question.
 - About 30 questions. It ends early (never before 26) when the level has settled, or, after at least 12 questions, on five misses in a row at the easiest level, so a student is never left failing question after question.
 
 ## Giving a test (one student at a time)
 
-1. In Academics, Math Curriculum, press **Launch math check-in** (top right, on every Math Curriculum tab). Pick the test settings and press **Save settings and get the code**. A 4 digit join code appears. (The Placement tab still has Start a test with the same settings.)
+1. In Academics, Math Curriculum, press **Launch math assessment** (top right, on every Math Curriculum tab). Pick the test settings and press **Save settings and get the code**. A 4 digit join code appears. (The Placement tab still has Start a test with the same settings.)
 2. The student opens **Assessments** on their Computer and types the code. You see their name when they join.
 3. Press **Start test**. Their first question appears, and your **live view** opens.
 
-You can still assign the check-in as the "Math check-in" activity instead; it then starts when the student opens it.
+You can still assign the assessment as the "Math assessment" activity instead; it then starts when the student opens it.
 
 ### Test settings (remembered on your computer)
 
@@ -35,11 +35,11 @@ You can still assign the check-in as the "Math check-in" activity instead; it th
 - **Their screen**, on the right: a live picture of their iPad every 1.5 seconds. **Freeze screen** stops it taking taps and tells them to look up at you. **Draw** puts your lines on their screen as you draw (Undo, Clear). **Control** makes your click on the picture a tap on their iPad. **Bigger** fills your window. If you close the live view, the freeze and drawing lift by themselves.
 - **Test settings**, under their screen: change any setting during the test; their screen follows right away.
 - Every answer is saved right away, on the iPad and in the class data. If the test gets closed or they get locked out, give a new code: it picks up at the next question.
-- The **answer log**: newest answer on top (tap the button to flip to oldest first), with the question number, the question, the correct answer, a check or an X, the time, and what the check-in did next (for example "Not yet, so the next question is easier: Equivalent fractions (4.NF.1), about middle of grade 4").
+- The **answer log**: newest answer on top (tap the button to flip to oldest first), with the question number, the question, the correct answer, a check or an X, the time, and what the assessment did next (for example "Not yet, so the next question is easier: Equivalent fractions (4.NF.1), about middle of grade 4").
 
 ## During each break: reviewing the set and planning the next one
 
-At each break (every 8 questions when breaks are off, and at the end), the check-in reviews the set just answered:
+At each break (every 8 questions when breaks are off, and at the end), the assessment reviews the set just answered:
 
 - Each answer and how long it took: right, right but slow (over 75 seconds), "I don't know yet", answered in under 6 seconds (may have guessed), or a likely small slip: close to the answer, the right digits in the wrong order, off by 10, 100 or 1,000 (place value), or a fraction with the top and bottom switched.
 - It then plans the next set: a different question on any skill that looked like a slip, grade 5 report card standards not checked yet that are close to the student's level, and topics right at the level not asked yet.
@@ -50,7 +50,7 @@ Every review shows in the results ("What each set showed") and in the skills rep
 
 ## After the test: three reports (Academics, Math Curriculum, Placement, a student)
 
-- **Grade 5 report card** in last year's format: Code, Brief Description, and the November, February and May columns, with the E, M, A, B, X key and your note line at the top (edit it before printing). Each column uses the latest finished check-in in that period. A rating marked * was read from the placement level because that standard was not asked directly.
+- **Grade 5 report card** in last year's format: Code, Brief Description, and the November, February and May columns, with the E, M, A, B, X key and your note line at the top (edit it before printing). Each column uses the latest finished assessment in that period. A rating marked * was read from the placement level because that standard was not asked directly.
 - **Skills report (PDF):** the placement (grade equivalent and accuracy), every concept with right, accuracy and status against the Bridges and IM lessons for it, what each set showed, and every question with its answer, time and what it shows.
 - **Personal learning plan:** like your Math At A Glance, for the months left this year: gaps first, then the topics right at the student's level, then the next ones up, 2 or 3 a month, each month opening its Bridges and IM lessons. It prints too.
 
@@ -64,7 +64,7 @@ The bank has 137 questions (64 from Bridges, 73 from IM, 32 of them with a pictu
 
 ## How it adapts
 
-Each question has a difficulty on a grade scale: 3.0 is the start of grade 3, 5.0 the start of grade 5. The check-in starts at 5.0, as you asked.
+Each question has a difficulty on a grade scale: 3.0 is the start of grade 3, 5.0 the start of grade 5. The assessment starts at 5.0, as you asked.
 
 - A right answer moves the estimate up, a miss moves it down.
 - Each time the direction changes, the steps get smaller, so the estimate settles on the student's level (a "staircase", the method many adaptive tests use).
@@ -80,14 +80,14 @@ In practice runs with simulated students it landed within about a quarter of a g
 - **Learn now:** the topics right at the student's level, easiest first.
 - **Every question:** what was asked, which page it came from, their answer, the right answer and how long it took.
 - **All topics:** each topic marked Looks mastered, Learn now or Not yet. Topics that were not asked are read from the level.
-- **Try it yourself** runs the check-in for you without saving anything.
+- **Try it yourself** runs the assessment for you without saving anything.
 
-To give it to a student, make an assignment with the **Math check-in** activity.
+To give it to a student, make an assignment with the **Math assessment** activity.
 
 ## The research behind it
 
-- **IXL Diagnostic** places students with adaptive questions across strands and reports a level for each strand as a grade style number, then recommends skills to work on next. The check-in does the same with your two curricula.
-- **Renaissance Star Math** is a computer adaptive test that picks each question from the answers so far, about 34 questions, and reports a scaled score and the skills a student is ready to learn. Like Star, the check-in moves up and down with each answer and reports what to learn next.
+- **IXL Diagnostic** places students with adaptive questions across strands and reports a level for each strand as a grade style number, then recommends skills to work on next. The assessment does the same with your two curricula.
+- **Renaissance Star Math** is a computer adaptive test that picks each question from the answers so far, about 34 questions, and reports a scaled score and the skills a student is ready to learn. Like Star, the assessment moves up and down with each answer and reports what to learn next.
 - **What Works Clearinghouse, Assisting Students Struggling with Mathematics** (Fuchs et al., 2021): use number lines and visual representations, teach word problems by type, and build in short, low stress practice. The pictures from your pages, read aloud, no timer and no right or wrong flashing on screen follow that.
 - Both IXL and Star stress that a placement is a starting point to check, not a grade. The results page shows every answer so you can judge it yourself.
 
@@ -96,3 +96,10 @@ To give it to a student, make an assignment with the **Math check-in** activity.
 - The bank stops at grade 5. A student above late grade 5 shows as "late grade 5".
 - A few topics have only Bridges or only IM questions, because the other curriculum's pages were all drawing or explaining tasks.
 - Every answer is a tap on a choice, so there is nothing to mistype.
+
+
+## Assessments over time
+
+- Give the assessment as often as you like. The first one starts near the beginning of grade 5 (5.0). Every later one starts at the level the last finished one ended on, takes a smaller first step, and adapts from there.
+- The Assessments tab in Math Curriculum shows an **Over time** table for each student: the date, where it started, where it ended, the change, the number of questions and the accuracy, and where the next one will start. Click a row to see that assessment in full.
+- Break choices: Cinema, Music, Arcade and Game Builder, each with its own checkbox.

@@ -325,9 +325,9 @@ function PublisherView({ data, cur }: { data: McData; cur: Curriculum }) {
 function LaunchPage({ onClose }: { onClose: () => void }) {
   const { bank, failed } = usePlacementBank();
   return (
-    <div className="mc-fullpage" role="dialog" aria-modal="true" aria-label="Launch math check-in">
+    <div className="mc-fullpage" role="dialog" aria-modal="true" aria-label="Launch assessment">
       <div className="mc-fullpage-head">
-        <h2>Launch math check-in</h2>
+        <h2>Launch assessment</h2>
         <button type="button" className="btn" onClick={onClose}>Back to Math Curriculum</button>
       </div>
       {bank ? <AssessmentLauncher bank={bank} launch onClose={onClose} /> : <p className="mc-sub">{failed ? 'The questions did not load. Refresh the page to try again.' : 'Loading...'}</p>}
@@ -348,14 +348,14 @@ export default function MathCurriculum() {
   return (
     <div className="mc-root">
       <div className="lp-tabs mc-tabs" role="tablist">
-        {([['home', 'Home'], ['B', 'Bridges'], ['IM', 'Illustrative'], ['placement', 'Placement']] as [Tab, string][]).map(([t, label]) => (
+        {([['home', 'Home'], ['B', 'Bridges'], ['IM', 'Illustrative'], ['placement', 'Assessments']] as [Tab, string][]).map(([t, label]) => (
           <button key={t} role="tab" aria-selected={tab === t} className={`lp-tab-btn ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
             {(t === 'B' || t === 'IM') && <Badge c={t} />} {label}
           </button>
         ))}
-        {/* Build Queue 802: launch the adaptive check-in from any Math Curriculum tab */}
+        {/* Build Queue 802: launch the adaptive assessment from any Math Curriculum tab */}
         <button type="button" className="btn btn-primary mc-launch-btn" onClick={() => setLaunching(true)} title="Pick the test settings, then get a join code for the student">
-          Launch math check-in
+          Launch assessment
         </button>
       </div>
       {launching && <LaunchPage onClose={() => setLaunching(false)} />}

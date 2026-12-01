@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../../../store/store';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
-import { placementOwner, result, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
+import { placementOwner, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
 import { driveUrl } from './mathCurriculumTypes';
 import AssessmentLauncher from './AssessmentLauncher';
 import { PersonalPlanSection, ReportCardSection, ReviewsSection, SkillsReportButton } from './PlacementReports';
 
 // Academics > Math Curriculum > Placement (Build Queue 780). Each student's
-// math check-in: the level it settled on, every question with their answer,
+// math assessment: the level it settled on, every question with their answer,
 // which topics look mastered, ready to learn now, or not yet, and whether
 // the rest of her Math At A Glance fits that student.
 
@@ -137,7 +137,7 @@ export default function PlacementResults({ data }: { data: McData }) {
   const [pick, setPick] = useState<string | null>(null);
   const [sessionIdx, setSessionIdx] = useState<number | null>(null);
   const [preview, setPreview] = useState(false);
-  if (failed) return <section className="mc-card"><p>The check-in questions did not load. Refresh the page to try again.</p></section>;
+  if (failed) return <section className="mc-card"><p>The assessment questions did not load. Refresh the page to try again.</p></section>;
   if (!bank) return <section className="mc-card"><p className="mc-sub">Loading...</p></section>;
   const savedFor = (id: string) => (styleLooks.find((r) => r.ownerId === placementOwner(id))?.look ?? {}) as SavedPlacement;
   const st = students.find((x) => x.id === pick) ?? null;
@@ -149,13 +149,13 @@ export default function PlacementResults({ data }: { data: McData }) {
     <section className="mc-card">
       <div className="mc-card-head mp-head">
         <div>
-          <h2>Placement check-in</h2>
+          <h2>Assessments</h2>
           <p className="mc-sub">
-            {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each student sees about 30, starting near the beginning of grade 5,
-            easier after a miss and harder after a right answer. Give it here with a join code (students open Assessments on their Computer), or assign the "Math check-in" activity.
+            {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each assessment is about 30 questions. The first one starts near the beginning of grade 5; every later one starts at the level the last one ended on,
+            easier after a miss and harder after a right answer. Give it here with a join code (students open Assessments on their Computer), or assign the "Math assessment" activity.
           </p>
         </div>
-        <button type="button" className="btn" onClick={() => setPreview(true)} title="Take the check-in yourself. Nothing is saved.">Try it yourself</button>
+        <button type="button" className="btn" onClick={() => setPreview(true)} title="Take the assessment yourself. Nothing is saved.">Try it yourself</button>
       </div>
 
       <AssessmentLauncher bank={bank} />
@@ -175,21 +175,46 @@ export default function PlacementResults({ data }: { data: McData }) {
         })}
       </div>
 
-      {st && !shown && <p className="mc-sub" style={{ marginTop: 14 }}>{st.name} has not started the check-in. Assign "Math check-in" from Assignments.</p>}
+      {st && !shown && <p className="mc-sub" style={{ marginTop: 14 }}>{st.name} has not started the assessment. Assign "Math assessment" from Assignments.</p>}
       {st && shown && (
         <>
           {sessions.length > 1 && (
             <div className="mc-book-links">
-              <span className="mc-meta">Check-ins:</span>
+              <span className="mc-meta">Assessments:</span>
               {sessions.map((x, i) => (
                 <button key={x.id} type="button" className={`mc-chip ${shown === x ? 'active' : ''}`} onClick={() => setSessionIdx(i)}>{fmtDate(x.finishedAt ?? x.startedAt)}{x.finishedAt ? '' : ' (in progress)'}</button>
               ))}
             </div>
           )}
+          {/* Build Queue 824: every assessment over time, with where it started and where it ended */}
+          <div className="mp-over-time">
+            <h3>Over time</h3>
+            <table className="mp-table">
+              <thead><tr><th>Date</th><th>Started at</th><th>Ended at</th><th>Change</th><th>Questions</th><th>Accuracy</th></tr></thead>
+              <tbody>
+                {sessions.map((x, i) => {
+                  const r = x.answers.length ? result(bank, x) : null;
+                  const from = x.startTheta ?? 5;
+                  const ch = r ? r.level - from : 0;
+                  return (
+                    <tr key={x.id} className={shown === x ? 'pl-latest' : ''} onClick={() => setSessionIdx(i)} style={{ cursor: 'pointer' }} title="Show this assessment below">
+                      <td>{fmtDate(x.finishedAt ?? x.startedAt)}{x.finishedAt ? '' : ' (in progress)'}</td>
+                      <td>{from.toFixed(1)}</td>
+                      <td>{r ? `${r.level.toFixed(1)}, ${r.levelLabel}` : 'no answers yet'}</td>
+                      <td>{r ? `${ch >= 0 ? '+' : ''}${ch.toFixed(1)}` : ''}</td>
+                      <td>{x.answers.length}</td>
+                      <td>{x.answers.length ? `${Math.round((x.answers.filter((a) => a.correct).length / x.answers.length) * 100)}%` : ''}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="mc-meta">The next assessment starts at {(startLevelFor(bank, saved?.sessions) ?? 5).toFixed(1)}.</p>
+          </div>
           <SessionDetail data={data} bank={bank} s={shown} name={st.name} all={sessions} />
           {saved?.current && (
-            <button type="button" className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => { if (window.confirm(`Clear ${st.name}'s unfinished check-in so it starts fresh next time?`)) mergeStyleRow(placementOwner(st.id), { current: null }); }}>
-              Clear the unfinished check-in
+            <button type="button" className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => { if (window.confirm(`Clear ${st.name}'s unfinished assessment so it starts fresh next time?`)) mergeStyleRow(placementOwner(st.id), { current: null }); }}>
+              Clear the unfinished assessment
             </button>
           )}
         </>
@@ -197,9 +222,9 @@ export default function PlacementResults({ data }: { data: McData }) {
 
       {preview && (
         <div className="mc-modal-back" onClick={() => setPreview(false)}>
-          <div className="mc-modal mp-preview" role="dialog" aria-modal="true" aria-label="Try the check-in" onClick={(e) => e.stopPropagation()}>
+          <div className="mc-modal mp-preview" role="dialog" aria-modal="true" aria-label="Try the assessment" onClick={(e) => e.stopPropagation()}>
             <div className="mc-modal-head" style={{ borderColor: '#6d5bd0' }}>
-              <h2>Try the check-in</h2>
+              <h2>Try the assessment</h2>
               <button className="mc-close" onClick={() => setPreview(false)} aria-label="Close" title="Close">×</button>
             </div>
             <div className="mc-modal-body">

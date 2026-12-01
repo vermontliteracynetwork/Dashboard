@@ -62,6 +62,8 @@ export interface PlacementAnswer {
 export interface PlacementSession {
   id: string;
   startedAt: string;
+  /** Build Queue 824: the level this assessment started at (the last one's result, or 5.0) */
+  startTheta?: number;
   finishedAt?: string;
   theta: number;
   step: number;
@@ -93,6 +95,7 @@ export interface SetReview {
 export type ErrorKind = 'right' | 'slowRight' | 'skipped' | 'rushed' | 'close' | 'digits' | 'tenTimes' | 'flipped' | 'other';
 
 export const START_THETA = 5.0;
+const PRIOR_STEP = 0.4;
 export const MIN_THETA = 3.0;
 export const MAX_THETA = 5.95;
 const FIRST_STEP = 0.6;
@@ -100,8 +103,17 @@ const MIN_STEP = 0.15;
 export const MAX_ITEMS = 30;
 const MIN_ITEMS = 26;
 
-export function newSession(id: string, maxItems = MAX_ITEMS): PlacementSession {
-  return { id, startedAt: new Date().toISOString(), theta: START_THETA, step: FIRST_STEP, lastDir: 0, answers: [], maxItems, lastBreakAt: 0 };
+export function newSession(id: string, maxItems = MAX_ITEMS, startTheta?: number): PlacementSession {
+  // Build Queue 824: a new assessment starts at the level the last one ended on, with a smaller first step
+  // (the level is already roughly known), and works adaptively from there
+  const from = startTheta === undefined ? START_THETA : Math.min(MAX_THETA, Math.max(MIN_THETA, Math.round(startTheta * 100) / 100));
+  return { id, startedAt: new Date().toISOString(), theta: from, startTheta: from, step: startTheta === undefined ? FIRST_STEP : PRIOR_STEP, lastDir: 0, answers: [], maxItems, lastBreakAt: 0 };
+}
+
+/** Build Queue 824: where the next assessment starts: the level of the last finished one, or the start of grade 5. */
+export function startLevelFor(bank: PlacementBank, sessions: PlacementSession[] | undefined): number | undefined {
+  const last = [...(sessions ?? [])].reverse().find((x) => x.finishedAt && x.answers.length > 0);
+  return last ? result(bank, last).level : undefined;
 }
 export const maxOf = (s: PlacementSession) => s.maxItems ?? MAX_ITEMS;
 
@@ -283,13 +295,13 @@ export interface CheckInSettings {
   /** Build Queue 789: a break every this many questions (3 to 15); 0 means no breaks */
   breakEvery: number;
   /** which breaks the choice board offers */
-  breakChoices: { cinema: boolean; music: boolean; arcade: boolean };
+  breakChoices: { cinema: boolean; music: boolean; arcade: boolean; gameBuilder: boolean };
 }
 
 export const DEFAULT_CHECKIN_SETTINGS: CheckInSettings = {
   maxItems: 30,
   breakEvery: 0,
-  breakChoices: { cinema: true, music: true, arcade: true },
+  breakChoices: { cinema: true, music: true, arcade: true, gameBuilder: true }, // Build Queue 826: Game Builder too
   // Build Queue 805 (her words: "tts should be automatic but dont lock asnwers without that specific setting on"):
   // every question reads aloud by itself; answers lock only when she turns a lock on
   lockSeconds: 0,

@@ -5,7 +5,7 @@ import { DEFAULT_CHECKIN_SETTINGS, type CheckInSettings, type PlacementBank } fr
 import { CheckInSettingsForm, STORE, fullSettings, rememberSettings } from './CheckInSettingsForm';
 import PlacementLive from './PlacementLive';
 
-// Build Queue 785: launch a Math check-in with one student. Make a join code,
+// Build Queue 785: launch a Math assessment with one student. Make a join code,
 // the student types it in the Assessments app on their Computer, the teacher
 // sees who joined and presses Start test, and the live view (784) opens.
 // Build Queue 802: with `launch`, it opens on the settings with a Save settings button, then shows the join code.
