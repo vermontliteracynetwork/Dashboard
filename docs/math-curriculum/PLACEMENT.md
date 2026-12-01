@@ -107,5 +107,5 @@ To give it to a student, make an assignment with the **Math assessment** activit
 - **Pictures:** each picture shows only the figure, model, graph or table the question is about, and never the question's words. The words are on the screen and read aloud.
 - **One tap per question:** the first tap on a choice is the answer. It is saved and the next question comes; the student can not change it or try another choice.
 - **Word problems** setting: none, or 1 for every 1 to 12 other questions (default 1 for every 8).
-- **Short directions:** questions that are not word problems use the fewest words (3 to 4 on average, numbers and math not counted), for example "Solve: 472 − 155" or "What fraction is shaded?".
+- **Short directions:** questions that are not word problems use the fewest words (3 to 4 on average, numbers and math not counted), for example "Solve: 472 − 155 =", "What is the perimeter?" or "What fraction is shaded?".
 - **Tools used:** the answer log and results show which tools the student had open for each question.
