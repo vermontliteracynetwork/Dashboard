@@ -38,6 +38,18 @@ HAND = {
 }
 
 
+# Build Queue 831: each picture now shows only the one figure, so the words point to it by name, not by its label
+PROMPTS = {
+    'symmetry-1': 'Look at the square. How many lines of symmetry does a square have?',
+    'symmetry-2': 'Look at the equilateral triangle. How many lines of symmetry does it have?',
+    'lines-angles-1': 'Look at the lines. Which words describe them?',
+    'perimeter-2': 'Find the perimeter of the figure. Each space between two dots is 1 unit.',
+    'perimeter-3': 'Perimeter is the distance around a rectangle. What is the perimeter of the rectangle?',
+    'lines-angles-2': 'Look at the square. What kind of angles does it have? Use the words zero, acute, right, obtuse, or straight.',
+    'volume-formulas-2': 'Look at the box. Find the volume of the box, in cubic centimeters.',
+}
+
+
 def val(s):
     t = s.strip().replace(',', '').lstrip('$').replace('°', '')
     t = re.sub(r'\s*[a-zA-Z][a-zA-Z.\s\d]*$', '', t).strip()
@@ -148,6 +160,8 @@ def main():
         if it['kind'] != 'mc':
             convert(it)
         it['isWord'] = it['id'] in WORD
+        if it['id'] in PROMPTS:
+            it['prompt'] = PROMPTS[it['id']]
         assert it['answer'] in it['choices'] and len(it['choices']) >= 2, it['id']
     json.dump(b, open(BANK, 'w'), indent=1)
     words = sum(1 for i in b['items'] if i['isWord'])

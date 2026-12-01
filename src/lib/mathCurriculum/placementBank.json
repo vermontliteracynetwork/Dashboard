@@ -916,7 +916,7 @@
    "topic": "perimeter",
    "std": "3.MD.8",
    "diff": 3.872,
-   "prompt": "Find the perimeter of figure a. Each space between two dots is 1 unit.",
+   "prompt": "Find the perimeter of the figure. Each space between two dots is 1 unit.",
    "kind": "mc",
    "answer": "20",
    "source": {
@@ -944,7 +944,7 @@
    "topic": "perimeter",
    "std": "3.MD.8",
    "diff": 3.872,
-   "prompt": "Perimeter is the distance around a rectangle. What is the perimeter of rectangle b?",
+   "prompt": "Perimeter is the distance around a rectangle. What is the perimeter of the rectangle?",
    "kind": "mc",
    "answer": "18",
    "source": {
@@ -1802,7 +1802,7 @@
    "topic": "lines-angles",
    "std": "4.G.1",
    "diff": 4.646,
-   "prompt": "Look at the lines in box a. Which words describe them?",
+   "prompt": "Look at the lines. Which words describe them?",
    "kind": "mc",
    "answer": "parallel lines",
    "source": {
@@ -1826,7 +1826,7 @@
    "topic": "lines-angles",
    "std": "4.G.1",
    "diff": 4.646,
-   "prompt": "Look at shape 4, the square. What kind of angles does it have? Use the words zero, acute, right, obtuse, or straight.",
+   "prompt": "Look at the square. What kind of angles does it have? Use the words zero, acute, right, obtuse, or straight.",
    "kind": "mc",
    "answer": "right",
    "source": {
@@ -1852,7 +1852,7 @@
    "topic": "symmetry",
    "std": "4.G.3",
    "diff": 4.685,
-   "prompt": "Look at shape 5, the square. How many lines of symmetry does a square have?",
+   "prompt": "Look at the square. How many lines of symmetry does a square have?",
    "kind": "mc",
    "answer": "4",
    "source": {
@@ -1877,7 +1877,7 @@
    "topic": "symmetry",
    "std": "4.G.3",
    "diff": 4.685,
-   "prompt": "Look at shape 2, the equilateral triangle. How many lines of symmetry does it have?",
+   "prompt": "Look at the equilateral triangle. How many lines of symmetry does it have?",
    "kind": "mc",
    "answer": "3",
    "source": {
@@ -2418,7 +2418,7 @@
    "topic": "volume-formulas",
    "std": "5.MD.5",
    "diff": 5.075,
-   "prompt": "Look at box b. Find the volume of box b, in cubic centimeters.",
+   "prompt": "Look at the box. Find the volume of the box, in cubic centimeters.",
    "kind": "mc",
    "answer": "459",
    "source": {

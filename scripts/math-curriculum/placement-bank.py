@@ -170,3 +170,4 @@ print('\n'.join(problems) or 'no problems')
 # Build Queue 801: every question multiple choice, word problems tagged
 import subprocess, sys
 subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placement-mc.py')], check=True)
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placement-figures.py')], check=True)
