@@ -277,3 +277,4 @@
 .pl-live-settings .pl-settings-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .pl-control .pl-mini .pl-mini-head { display: none; }
 .mp-over-time { margin: 14px 0; } .mp-over-time h3 { margin: 0 0 6px; }
+.pl-break-clock { font: 800 1.05rem "Lexend", sans-serif; background: #fff3dc; color: #8a5300; border-radius: 8px; padding: 2px 10px; font-variant-numeric: tabular-nums; }

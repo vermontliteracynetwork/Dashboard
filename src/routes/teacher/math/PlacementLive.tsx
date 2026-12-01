@@ -204,6 +204,14 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
   }, [owner]);
 
   const look = (polled ?? storeLook ?? {}) as SavedPlacement & { live?: LiveScreen };
+  const [, setTick] = useState(0);
+  const breakEnds = look.live?.onBreak ? Date.parse(look.live.onBreak.endsAt) : 0;
+  useEffect(() => {
+    if (!breakEnds) return;
+    const t = window.setInterval(() => setTick((n) => n + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [breakEnds]);
+  const breakLeft = breakEnds && breakEnds > Date.now() ? Math.ceil((breakEnds - Date.now()) / 1000) : null;
   // The session to show: the one in progress, or the one finished since this view opened.
   const session: PlacementSession | null = useMemo(() => {
     if (look.current) return look.current;
@@ -256,6 +264,8 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
         <div className="pl-status">
           <span className={`pl-dot ${session && !session.finishedAt ? 'on' : ''}`} aria-hidden />
           {session?.finishedAt ? 'Finished' : session ? 'Live' : 'Waiting for the student to start'}
+          {/* Build Queue 829: the break countdown, beside Live */}
+          {breakLeft !== null && <span className="pl-break-clock" aria-live="off" title="Break time left">Break {Math.floor(breakLeft / 60)}:{String(breakLeft % 60).padStart(2, '0')}</span>}
           {lastSeen && <span className="pl-sub">Updated {clock(lastSeen.toISOString())}</span>}
           <button type="button" className="btn btn-sm" onClick={onClose}>Close live view</button>
         </div>
@@ -268,7 +278,7 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
         const live = look.live;
         if (live?.onBreak) {
           const left = Math.max(0, Date.parse(live.onBreak.endsAt) - Date.now());
-          return <p className="pl-break on">On a break: <strong>{live.onBreak.choice}</strong>, about {Math.ceil(left / 60000)} min left. The test picks up at the next question when the timer rings.</p>;
+          return <p className="pl-break on">On a break: <strong>{live.onBreak.choice}</strong>, {Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, '0')} left. The test picks up at the next question when the timer rings.</p>;
         }
         if (!live?.breakChoice) return null;
         if (live.breakChoice === 'choosing') return <p className="pl-break">Break time: {student?.name ?? 'The student'} is choosing a break...</p>;
@@ -281,8 +291,8 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
           <div className="pl-break ask">
             <span><strong>{student?.name ?? 'The student'}</strong> picked <strong>{live.breakChoice}</strong> for a break. How long?</span>
             <div className="pl-break-btns">
-              {[3, 4, 5, 6, 7, 8, 9, 10].map((m) => <button key={m} type="button" className="btn btn-sm" onClick={() => setTimer(m)}>{m} min</button>)}
-              <button type="button" className="btn btn-sm" onClick={() => setTimer(0)} title="Close the break board and keep going">No break now</button>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((m) => <button key={m} type="button" className="btn btn-sm" onClick={() => setTimer(m)}>{m} min</button>)}
+              <button type="button" className="btn btn-sm" onClick={() => setTimer(0)} title="Close the break board and keep going">0 min (no break)</button>
             </div>
           </div>
         );
