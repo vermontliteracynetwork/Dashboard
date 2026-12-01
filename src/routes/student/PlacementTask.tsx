@@ -67,7 +67,7 @@ function pickBreakOptions(settings: CheckInSettings, last: string[]): BreakOptio
   return pool;
 }
 
-export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit, preview = false, autoStart = false, settings = DEFAULT_CHECKIN_SETTINGS, onLive, onBreakChoice, closeBoardSignal = 0 }: {
+export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit, preview = false, autoStart = false, settings = DEFAULT_CHECKIN_SETTINGS, onLive, onBreakChoice, closeBoardSignal = 0, code }: {
   student: Student | null;
   bank: PlacementBank;
   saved: SavedPlacement;
@@ -86,6 +86,8 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   onBreakChoice?: (c: BreakOption | null) => void;
   /** changes when the teacher answers "no break now": close the choice board */
   closeBoardSignal?: number;
+  /** Build Queue 827: the join code this test runs under */
+  code?: string;
 }) {
   const [session, setSession] = useState<PlacementSession | null>(autoStart ? null : saved.current ?? null);
   const [item, setItem] = useState<PlacementItem | null>(() => {
@@ -189,8 +191,9 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   function start() {
     // Build Queue 808 (her words: "always save student progress for each question just in case it gets closed or
     // locked out"): a test that was closed partway through (in the last 7 days) picks up where it stopped
+    // Build Queue 827: only with the same join code (she gives that code again); never by itself
     const left = saved.current;
-    if (left && !left.finishedAt && left.answers.length > 0 && Date.now() - Date.parse(left.startedAt) < 7 * 864e5) {
+    if (left && code && left.code === code && !left.finishedAt && left.answers.length > 0) {
       const s = { ...left, maxItems: Math.max(settings.maxItems, left.answers.length + 1) };
       setSession(s);
       setItem(bank.items.find((i) => i.id === s.currentId && !s.answers.some((a) => a.id === i.id)) ?? nextItem(bank, s));
@@ -199,7 +202,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     }
     const from = startLevelFor(bank, saved.sessions);
     const first = nextItem(bank, newSession('', settings.maxItems, from));
-    const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id };
+    const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id, code };
     setSession(s);
     setItem(first);
     if (!preview) onSave({ ...saved, current: s });

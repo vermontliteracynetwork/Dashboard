@@ -39,7 +39,7 @@ export async function newCode(settings?: CheckInSettings): Promise<AssessmentCod
   for (let i = 0; i < 8; i++) {
     const code = String(1000 + Math.floor(Math.random() * 9000));
     const old = await readCode(code);
-    if (!old || old.status === 'closed' || Date.now() - Date.parse(old.createdAt) > 12 * 3600 * 1000) {
+    if (!old || old.status === 'closed' || !isFresh(old)) {
       const c: AssessmentCode = { code, status: 'open', createdAt: new Date().toISOString(), settings };
       writeCode(c);
       return c;
@@ -49,4 +49,5 @@ export async function newCode(settings?: CheckInSettings): Promise<AssessmentCod
 }
 
 /** Codes expire after 12 hours so an old one can never start a test. */
-export const isFresh = (c: AssessmentCode) => Date.now() - Date.parse(c.createdAt) < 12 * 3600 * 1000;
+// Build Queue 827: a code nobody has started lasts 12 hours; a started test can be picked back up with its code for 30 days
+export const isFresh = (c: AssessmentCode) => Date.now() - Date.parse(c.createdAt) < (c.status === 'started' ? 30 * 24 : 12) * 3600 * 1000;

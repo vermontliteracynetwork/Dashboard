@@ -48,7 +48,19 @@ const emit = () => subs.forEach((f) => f());
 
 export const getBreak = () => current;
 export function startBreak(b: ActiveBreak) { current = b; write(KEY, b); emit(); }
-export function endBreak() { current = null; write(KEY, null); emit(); }
+export function endBreak() {
+  // Build Queue 827: the only way back into a test without typing the code is the end of its break
+  try { sessionStorage.setItem('mp-break-return', String(Date.now())); } catch { /* private mode */ }
+  current = null; write(KEY, null); emit();
+}
+/** True once, right after a break ended (within 2 minutes). */
+export function takeBreakReturn(): boolean {
+  try {
+    const t = Number(sessionStorage.getItem('mp-break-return') ?? 0);
+    sessionStorage.removeItem('mp-break-return');
+    return Date.now() - t < 120000;
+  } catch { return false; }
+}
 export function useActiveBreak(): ActiveBreak | null {
   return useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => current, () => current);
 }

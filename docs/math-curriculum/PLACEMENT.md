@@ -34,7 +34,7 @@ You can still assign the assessment as the "Math assessment" activity instead; i
 - A bar across the top: the student's name, questions answered (for example 3/30), accuracy so far, and the grade equivalent their answers point to, with the Common Core standard at that level.
 - **Their screen**, on the right: a live picture of their iPad every 1.5 seconds. **Freeze screen** stops it taking taps and tells them to look up at you. **Draw** puts your lines on their screen as you draw (Undo, Clear). **Control** makes your click on the picture a tap on their iPad. **Bigger** fills your window. If you close the live view, the freeze and drawing lift by themselves.
 - **Test settings**, under their screen: change any setting during the test; their screen follows right away.
-- Every answer is saved right away, on the iPad and in the class data. If the test gets closed or they get locked out, give a new code: it picks up at the next question.
+- Every answer is saved right away, on the iPad and in the class data. If the test gets closed or they get locked out, they type the same code again and it picks up at the next question (a started code works for 30 days). A new code always starts a new assessment. The Assessments app always opens on the join screen, and leaving asks the student first.
 - The **answer log**: newest answer on top (tap the button to flip to oldest first), with the question number, the question, the correct answer, a check or an X, the time, and what the assessment did next (for example "Not yet, so the next question is easier: Equivalent fractions (4.NF.1), about middle of grade 4").
 
 ## During each break: reviewing the set and planning the next one

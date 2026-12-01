@@ -5,7 +5,7 @@ import { speak } from '../../components/ReadAloud';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from './PlacementTask';
 import { DEFAULT_CHECKIN_SETTINGS, placementOwner } from '../../lib/mathPlacement';
 import { isFresh, readCode, writeCode, type AssessmentCode } from '../../lib/assessmentCodes';
-import { getActiveTest, setActiveTest, startBreak, type BreakOption } from '../../lib/assessmentBreak';
+import { getActiveTest, setActiveTest, startBreak, takeBreakReturn, type BreakOption } from '../../lib/assessmentBreak';
 import { startScreenShare } from '../../lib/screenShare';
 import { useControlReceiver } from '../../lib/liveControl';
 import TeacherOverlay from '../../components/TeacherOverlay';
@@ -50,14 +50,24 @@ export default function AssessmentsApp() {
   const [pending, setPending] = useState<{ option: BreakOption; at: number } | null>(null);
   const [closeBoard, setCloseBoard] = useState(0);
 
-  // back from a break (or the app reopened mid test): pick the same test back up at the next question
+  // Build Queue 827 (her words: "student should always go to join screen ... it should never load the old assessment"):
+  // the app opens on the join screen. The one exception is coming straight back from a break in the same test.
+  // An old test left on this iPad is cleared; it comes back only when the student types its code again.
   useEffect(() => {
+    if (!student) return;
     const active = getActiveTest();
-    if (!active || !student || active.studentId !== student.id) return;
-    readCode(active.code).then((c) => {
-      if (c?.status === 'started' && c.joined?.studentId === student.id) { joined.current = c; setStage('resume'); }
-      else setActiveTest(null);
-    });
+    const fromBreak = takeBreakReturn();
+    if (active && fromBreak && active.studentId === student.id) {
+      readCode(active.code).then((c) => {
+        if (c?.status === 'started' && c.joined?.studentId === student.id) { joined.current = c; setStage('resume'); }
+        else setActiveTest(null);
+      });
+      return;
+    }
+    setActiveTest(null);
+    // clear any old unfinished test made before join codes were kept with it
+    const cur = (row?.look as SavedPlacement | undefined)?.current;
+    if (cur && !cur.code) { mergeStyleRow(placementOwner(student.id), { current: null }); writeBackup(student.id, { ...(row?.look as SavedPlacement), current: undefined }); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [student?.id]);
 
@@ -117,7 +127,7 @@ export default function AssessmentsApp() {
     const next = { ...c, joined: { studentId: student.id, name: student.name, at: new Date().toISOString() } };
     writeCode(next);
     joined.current = next;
-    setStage(c.status === 'started' ? 'test' : 'waiting');
+    setStage(c.status === 'started' ? 'resume' : 'waiting');
     speak('You are in! Wait for your teacher to press start.', tts);
   };
 
@@ -149,7 +159,8 @@ export default function AssessmentsApp() {
         student={student}
         bank={bank}
         saved={saved}
-        autoStart={stage === 'test'}
+        autoStart
+        code={joined.current?.code}
         closeBoardSignal={closeBoard}
         onBreakChoice={(o) => setPending(o ? { option: o, at: Date.now() } : null)}
         settings={{ ...DEFAULT_CHECKIN_SETTINGS, ...base, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...base?.supports }, breakChoices: { ...DEFAULT_CHECKIN_SETTINGS.breakChoices, ...base?.breakChoices } }}
@@ -164,7 +175,12 @@ export default function AssessmentsApp() {
           setActiveTest(null);
           close();
         }}
-        onExit={close}
+        onExit={() => {
+          // Build Queue 827: leaving asks first; coming back needs the code again
+          if (!window.confirm('Leave the assessment? To come back, you will type the code again.')) return;
+          setActiveTest(null);
+          close();
+        }}
       />
       </>
     );

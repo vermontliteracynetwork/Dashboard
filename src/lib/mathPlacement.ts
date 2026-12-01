@@ -61,6 +61,8 @@ export interface PlacementAnswer {
 
 export interface PlacementSession {
   id: string;
+  /** Build Queue 827: the join code this assessment was given with; it only comes back with that code */
+  code?: string;
   startedAt: string;
   /** Build Queue 824: the level this assessment started at (the last one's result, or 5.0) */
   startTheta?: number;
