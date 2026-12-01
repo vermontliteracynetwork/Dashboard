@@ -280,3 +280,11 @@
 .pl-break-clock { font: 800 1.05rem "Lexend", sans-serif; background: #fff3dc; color: #8a5300; border-radius: 8px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
 .pl-away { margin: 10px 0 0; padding: 8px 14px; border-radius: 10px; background: #fde8e4; color: #8f2414; font-weight: 700; border: 2px solid #f1b4a8; }
 .pl-away.brk { background: #fff3dc; color: #8a5300; border-color: #f2d49b; }
+/* Build Queue 839: growth chart */
+.mp-growth { border: 1px solid #ece9f5; border-radius: 12px; padding: 10px 14px; margin: 6px 0 12px; background: #fff; }
+.mp-growth-head { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-end; margin-bottom: 6px; }
+.mp-growth-head > div { display: flex; flex-direction: column; }
+.mp-growth-head strong { font: 800 1.25rem 'Lexend', sans-serif; }
+.mp-growth-head .btn { margin-left: auto; }
+.mp-growth-chart { width: 100%; max-width: 900px; }
+.mp-growth-legend { margin-top: 4px; }

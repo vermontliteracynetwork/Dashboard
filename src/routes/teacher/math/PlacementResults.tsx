@@ -6,6 +6,7 @@ import { SUPPORT_LABELS, placementOwner, result, startLevelFor, type PlacementBa
 import type { McData } from './mathCurriculumTypes';
 import { driveUrl } from './mathCurriculumTypes';
 import AssessmentLauncher from './AssessmentLauncher';
+import { GrowthChart, openLog } from './AssessmentGrowth';
 import { PersonalPlanSection, ReportCardSection, ReviewsSection, SkillsReportButton } from './PlacementReports';
 
 // Academics > Math Curriculum > Placement (Build Queue 780). Each student's
@@ -205,8 +206,10 @@ export default function PlacementResults({ data }: { data: McData }) {
           {/* Build Queue 824: every assessment over time, with where it started and where it ended */}
           <div className="mp-over-time">
             <h3>Over time</h3>
+            {/* Build Queue 839: Star 360 style growth chart */}
+            <GrowthChart bank={bank} sessions={sessions} name={st.name} />
             <table className="mp-table">
-              <thead><tr><th>Date</th><th>Started at</th><th>Ended at</th><th>Change</th><th>Questions</th><th>Accuracy</th></tr></thead>
+              <thead><tr><th>Date</th><th>Started at</th><th>Ended at</th><th>Change</th><th>Questions</th><th>Accuracy</th><th>Log</th></tr></thead>
               <tbody>
                 {sessions.map((x, i) => {
                   const r = x.answers.length ? result(bank, x) : null;
@@ -220,7 +223,7 @@ export default function PlacementResults({ data }: { data: McData }) {
                       <td>{r ? `${ch >= 0 ? '+' : ''}${ch.toFixed(1)}` : ''}</td>
                       <td>{x.answers.length}</td>
                       <td>{x.answers.length ? `${Math.round((x.answers.filter((a) => a.correct).length / x.answers.length) * 100)}%` : ''}</td>
-                    </tr>
+                    <td><button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openLog(bank, x, st.name); }} title="Open the full log in a new window to print, save as PDF or download">Open log</button></td></tr>
                   );
                 })}
               </tbody>

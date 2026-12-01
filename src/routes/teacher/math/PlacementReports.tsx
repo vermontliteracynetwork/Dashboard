@@ -9,9 +9,9 @@ import { GRADE5_STANDARDS, PERIODS, periodOf, personalPlan, rateGrade5, schoolYe
 // year shaped like her Math At A Glance. Each report opens as a page made for printing; "Save as PDF" in the print
 // window makes the PDF.
 
-const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+export const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-function printPage(title: string, body: string, landscape = false) {
+export function printPage(title: string, body: string, landscape = false, autoPrint = true) {
   const w = window.open('', '_blank');
   if (!w) { alert('Allow pop ups for this site to open the report.'); return; }
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
@@ -23,7 +23,7 @@ function printPage(title: string, body: string, landscape = false) {
     th { background: #e8e8e8; font-weight: bold; } td.c, th.c { text-align: center; } .band { background: #d9d9d9; text-align: center; font-weight: bold; font-size: 11pt; }
     .small { font-size: 8.5pt; color: #444; } ul { margin: 2pt 0 6pt 16pt; padding: 0; } li { margin: 1pt 0; }
     .month { page-break-inside: avoid; border: 1px solid #ccc; border-radius: 6pt; padding: 6pt 8pt; margin: 6pt 0; }
-  </style></head><body>${body}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+  </style></head><body>${body}${autoPrint ? "<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script>" : ""}</body></html>`);
   w.document.close();
 }
 
