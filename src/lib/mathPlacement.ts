@@ -53,6 +53,8 @@ export interface PlacementAnswer {
   skipped?: boolean;
   ms: number;
   thetaBefore: number;
+  /** when it was answered (Build Queue 784: the live view's time column) */
+  at?: string;
 }
 
 export interface PlacementSession {
@@ -63,6 +65,8 @@ export interface PlacementSession {
   step: number;
   lastDir: 0 | 1 | -1;
   answers: PlacementAnswer[];
+  /** the question on the student's screen now, so a resume and the teacher's live view show the same one */
+  currentId?: string;
 }
 
 export const START_THETA = 5.0;
@@ -143,7 +147,7 @@ export function answer(s: PlacementSession, item: PlacementItem, given: string, 
     theta,
     step,
     lastDir: dir,
-    answers: [...s.answers, { id: item.id, given, correct, skipped: skipped || undefined, ms, thetaBefore: s.theta }],
+    answers: [...s.answers, { id: item.id, given, correct, skipped: skipped || undefined, ms, thetaBefore: s.theta, at: new Date().toISOString() }],
   };
 }
 
@@ -214,3 +218,51 @@ export function result(bank: PlacementBank, s: PlacementSession): PlacementResul
 
 /** Where a student's saved placement sessions live (a style_looks row, like World Box). */
 export const placementOwner = (studentId: string) => `mp:${studentId}`;
+
+/** The topic nearest a level, for "working at" in the live view. */
+export function topicAt(bank: PlacementBank, level: number): PlacementTopicInfo | null {
+  let best: PlacementTopicInfo | null = null;
+  for (const t of bank.topics) if (!best || Math.abs(t.diff - level) < Math.abs(best.diff - level)) best = t;
+  return best;
+}
+
+/** Build Queue 786: how a check-in runs, set by the teacher when she starts a test. */
+export interface CheckInSettings {
+  /** seconds the answers stay locked after a question appears, so the student reads first */
+  lockSeconds: number;
+  /** read each question aloud by itself */
+  readQuestion: boolean;
+  /** read the answer choices aloud too */
+  readChoices: boolean;
+  /** answers stay locked until the question has been read aloud all the way through */
+  mustListen: boolean;
+  supports: { multTable: boolean; numberLine: boolean; hundredsChart: boolean; calculator: boolean; graph: boolean; pen: boolean };
+}
+
+export const DEFAULT_CHECKIN_SETTINGS: CheckInSettings = {
+  lockSeconds: 3,
+  readQuestion: true,
+  readChoices: true,
+  mustListen: true,
+  supports: { multTable: true, numberLine: true, hundredsChart: true, calculator: true, graph: true, pen: true },
+};
+
+export const SUPPORT_LABELS: Record<keyof CheckInSettings['supports'], string> = {
+  multTable: 'Multiplication table',
+  numberLine: 'Number line',
+  hundredsChart: 'Hundreds chart',
+  calculator: 'Calculator',
+  graph: 'Graph (x, y)',
+  pen: 'Pen (scratchpad)',
+};
+
+/** Build Queue 787: what is on the student's screen right now, for the teacher's live view. */
+export interface LiveScreen {
+  currentId?: string;
+  value: string;
+  locked: boolean;
+  tools: string[];
+  ink?: string;
+  paused?: boolean;
+  at: string;
+}

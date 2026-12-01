@@ -5,6 +5,7 @@
   font-family: 'Lexend', system-ui, sans-serif; display: flex; flex-direction: column;
 }
 .mp-topbar {
+  position: relative; z-index: 220;
   height: 76px; min-height: 76px; background: #fff; border-bottom: 2px solid #F2E8D6;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 0 max(20px, env(safe-area-inset-left)) 0 max(20px, env(safe-area-inset-right));
@@ -100,3 +101,39 @@
 @media (max-width: 560px) {
   .mp-choices { grid-template-columns: 1fr; }
 }
+
+/* Assessments app join screen (Build Queue 785) */
+.as-card { max-width: 520px; align-items: center; text-align: center; }
+.as-card .mp-prompt-row { width: 100%; }
+.as-code { display: flex; gap: 12px; justify-content: center; }
+.as-code span {
+  width: 64px; height: 76px; border-radius: 18px; border: 3px solid #F2E8D6; background: #fff;
+  display: flex; align-items: center; justify-content: center; font: 800 38px 'Baloo 2', sans-serif; color: #3A342A;
+}
+.as-code span.on { border-color: #FF8A4C; }
+.as-err { margin: 0; color: #9C3A35; background: #FDEBEA; border-radius: 14px; padding: 10px 14px; font-weight: 700; }
+.as-pad { display: grid; grid-template-columns: repeat(3, 84px); gap: 10px; }
+.as-pad .mp-key { height: 64px; font-size: 24px; }
+.as-pad .as-join { background: #3E8FD0; color: #fff; border-color: #3E8FD0; font-size: 19px; }
+.as-pad .as-join:disabled { background: #BFD8EC; border-color: #BFD8EC; }
+.as-wait { display: flex; gap: 10px; justify-content: center; padding: 10px 0; }
+.as-wait span { width: 16px; height: 16px; border-radius: 50%; background: #FF8A4C; animation: as-bounce 1.2s infinite ease-in-out; }
+.as-wait span:nth-child(2) { animation-delay: 0.15s; }
+.as-wait span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes as-bounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .as-wait span { animation: none; } }
+
+/* Build Queue 786: read first lock and the Tools menu */
+.mp-choice.locked, .mp-answer.locked .mp-key, .mp-answer.locked .mp-display { opacity: 0.45; cursor: default; }
+.mp-choice:disabled { cursor: default; }
+.mp-idk:disabled { opacity: 0.5; cursor: default; }
+.mp-lock-note { margin: 0; text-align: center; font-weight: 700; color: #2E7BB8; background: #F2F9FF; border-radius: 14px; padding: 10px 14px; }
+.mp-tools-wrap { position: relative; flex: 0 0 auto; }
+.mp-tools-btn { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid #F2E8D6; background: #FBF3E3; color: #3A342A; font-weight: 800; font-size: 15px; cursor: pointer; font-family: inherit; }
+.mp-tools-btn.on { border-color: #2E7BB8; background: #E3F0FB; }
+.mp-tools-menu {
+  position: absolute; right: 0; top: 52px; z-index: 210; background: #fff; border: 2px solid #F2E8D6; border-radius: 18px;
+  box-shadow: 0 14px 34px rgba(46, 42, 36, 0.2); padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 230px;
+}
+.mp-tools-menu button { min-height: 48px; text-align: left; padding: 0 14px; border-radius: 12px; border: 1px solid #F2E8D6; background: #FBF3E3; font-weight: 700; font-size: 15px; color: #3A342A; cursor: pointer; font-family: inherit; }
+.mp-tools-menu button.on { border: 2px solid #2E7BB8; background: #E3F0FB; }

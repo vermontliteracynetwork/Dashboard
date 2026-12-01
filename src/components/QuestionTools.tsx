@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 // (see QuestionScreen.tsx). Everything is touch-first for iPad: big keys,
 // finger or Apple Pencil drawing, no hover or keyboard needed.
 
-const PANEL: React.CSSProperties = {
+export const PANEL: React.CSSProperties = {
   position: 'fixed',
   zIndex: 205,
   background: '#fff',
@@ -23,7 +23,7 @@ const PANEL: React.CSSProperties = {
 
 // Panels can be dragged by their title bar (finger or mouse) so they never
 // have to sit on top of the answer choices.
-function useDraggable() {
+export function useDraggable() {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const start = useRef<{ px: number; py: number; ox: number; oy: number } | null>(null);
   const handle = {
@@ -43,7 +43,7 @@ function useDraggable() {
   return { transform: `translate(${offset.x}px, ${offset.y}px)`, handle };
 }
 
-function PanelHeader({ title, onClose, handle }: { title: string; onClose: () => void; handle: ReturnType<typeof useDraggable>['handle'] }) {
+export function PanelHeader({ title, onClose, handle }: { title: string; onClose: () => void; handle: ReturnType<typeof useDraggable>['handle'] }) {
   return (
     <div {...handle} style={{ ...handle.style, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <strong style={{ color: '#3A342A', fontSize: 15 }}>{title} <span aria-hidden="true" style={{ opacity: 0.4, fontSize: 13 }}>⠿ drag</span></strong>
@@ -143,7 +143,8 @@ export function Calculator({ onClose }: { onClose: () => void }) {
 
 const INKS = ['#3A342A', '#2E7BB8', '#D9480F', '#2B8A3E'];
 
-export function Scratchpad({ onClose }: { onClose: () => void }) {
+// onInk (Build Queue 787): a small picture of the drawing after each stroke, for the teacher's live view.
+export function Scratchpad({ onClose, onInk }: { onClose: () => void; onInk?: (png: string) => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawing = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
@@ -185,10 +186,19 @@ export function Scratchpad({ onClose }: { onClose: () => void }) {
     ctx.stroke();
     last.current = p;
   };
-  const up = () => { drawing.current = false; last.current = null; };
+  const snap = () => {
+    const c = canvasRef.current;
+    if (!onInk || !c) return;
+    const t = document.createElement('canvas');
+    t.width = 220; t.height = Math.round((220 * c.height) / Math.max(1, c.width));
+    t.getContext('2d')?.drawImage(c, 0, 0, t.width, t.height);
+    onInk(t.toDataURL('image/png'));
+  };
+  const up = () => { if (drawing.current) snap(); drawing.current = false; last.current = null; };
   const clear = () => {
     const c = canvasRef.current;
     c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+    onInk?.('');
   };
 
   const chip = (active: boolean): React.CSSProperties => ({

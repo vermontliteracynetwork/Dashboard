@@ -443,6 +443,11 @@ export default function StudentHome() {
           <span className="widget-icon">⚗️</span>
           <span className="widget-label">Alchemy</span>
         </button>
+        {/* Assessments (Build Queue 785, her words 2026-12-01: "test mode, for students should be called "Assessments" and it should be an app on their computer"). */}
+        <button className="widget-card widget-icon-card widget-grammar-gus" onClick={() => navigate('/student/assessments')} aria-label="Assessments">
+          <span className="widget-icon">🧭</span>
+          <span className="widget-label">Assessments</span>
+        </button>
         {/* Creaturemon (Build Queue 712, her words 2026-11-19: "Tbis should be called Creaturemon in the app on the computer"). */}
         <button className="widget-card widget-icon-card widget-grammar-gus" onClick={() => navigate('/student/creaturemon')} aria-label="Creaturemon">
           <span className="widget-icon"><img src="/games/creaturemon/forms/kindlit.png" alt="" className="widget-icon-img" style={{ imageRendering: 'pixelated' }} /></span>

@@ -4,6 +4,7 @@ import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../st
 import { placementOwner, result, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
 import { driveUrl } from './mathCurriculumTypes';
+import AssessmentLauncher from './AssessmentLauncher';
 
 // Academics > Math Curriculum > Placement (Build Queue 780). Each student's
 // math check-in: the level it settled on, every question with their answer,
@@ -142,11 +143,13 @@ export default function PlacementResults({ data }: { data: McData }) {
           <h2>Placement check-in</h2>
           <p className="mc-sub">
             {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each student sees about 30, starting near the beginning of grade 5,
-            easier after a miss and harder after a right answer. Assign it as the "Math check-in" activity.
+            easier after a miss and harder after a right answer. Give it here with a join code (students open Assessments on their Computer), or assign the "Math check-in" activity.
           </p>
         </div>
         <button type="button" className="btn" onClick={() => setPreview(true)} title="Take the check-in yourself. Nothing is saved.">Try it yourself</button>
       </div>
+
+      <AssessmentLauncher bank={bank} />
 
       <div className="mc-grade-cards">
         {students.map((x) => {

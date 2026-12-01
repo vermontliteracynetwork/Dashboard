@@ -13,6 +13,27 @@ The check-in looks like Quiz Mode in the Arcade: the same cream screen, white to
 - **Take a break** pauses it. Progress saves after every answer, so a break, a closed iPad or the end of the day picks up at the same question.
 - About 30 questions. It ends early (never before 26) when the level has settled, or, after at least 12 questions, on five misses in a row at the easiest level, so a student is never left failing question after question.
 
+## Giving a test (one student at a time)
+
+1. In Academics, Math Curriculum, Placement, open **Test settings** if you want to change them, then press **Start a test**. A 4 digit join code appears.
+2. The student opens **Assessments** on their Computer and types the code. You see their name when they join.
+3. Press **Start test**. Their first question appears, and your **live view** opens.
+
+You can still assign the check-in as the "Math check-in" activity instead; it then starts when the student opens it.
+
+### Test settings (remembered on your computer)
+
+- **Answers locked while reading:** how long the answers stay locked after each question appears (default 3 seconds; 0 turns it off).
+- **Read each question aloud by itself** and **read the answer choices aloud too** (both on by default).
+- **Answers unlock only after the question is read aloud** (on by default). If the voice cannot play, the answers unlock after 40 seconds so nobody gets stuck.
+- **Supports in the student's Tools menu**, all on by default: multiplication table (tap a square to see the fact), number line (0 to 20, 0 to 100, or fractions), hundreds chart (tap to shade), calculator, graph (tap to plot an x, y point), and the pen (scratchpad).
+
+### The live view
+
+- A bar across the top: the student's name, questions answered (for example 3/30), accuracy so far, and the grade equivalent their answers point to, with the Common Core standard at that level.
+- **Their screen**, top right: the question as they see it, what they picked or typed, whether the answers are still locked, which tools are open, and their pen drawing. It updates every 2 seconds.
+- The **answer log**: newest answer on top (tap the button to flip to oldest first), with the question number, the question, the correct answer, a check or an X, the time, and what the check-in did next (for example "Not yet, so the next question is easier: Equivalent fractions (4.NF.1), about middle of grade 4").
+
 ## Where the questions come from
 
 Every question is a real problem from your Bridges and Illustrative Mathematics pages, copied word for word: Bridges student book and home connection pages (answers from the answer keys), and IM practice problems from the unit teacher guides (answers from the printed solutions). When a problem needs its diagram, number line, graph or shape, the student sees a picture cut from the student version of the page, never from the answer key. Each question in the results links back to the page it came from.

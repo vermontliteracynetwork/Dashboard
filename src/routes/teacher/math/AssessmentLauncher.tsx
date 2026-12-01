@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react';
+import { isSupabaseConfigured } from '../../../lib/supabaseClient';
+import { newCode, readCode, writeCode, type AssessmentCode } from '../../../lib/assessmentCodes';
+import { DEFAULT_CHECKIN_SETTINGS, SUPPORT_LABELS, type CheckInSettings, type PlacementBank } from '../../../lib/mathPlacement';
+import PlacementLive from './PlacementLive';
+
+// Build Queue 785: launch a Math check-in with one student. Make a join code,
+// the student types it in the Assessments app on their Computer, the teacher
+// sees who joined and presses Start test, and the live view (784) opens.
+
+export default function AssessmentLauncher({ bank }: { bank: PlacementBank }) {
+  const [c, setC] = useState<AssessmentCode | null>(null);
+  const [making, setMaking] = useState(false);
+  const [err, setErr] = useState('');
+  const [liveFor, setLiveFor] = useState<string | null>(null);
+  // Build Queue 786: test settings, remembered on this computer for next time
+  const [settings, setSettingsState] = useState<CheckInSettings>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('mp-checkin-settings') ?? 'null');
+      if (v) return { ...DEFAULT_CHECKIN_SETTINGS, ...v, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...v.supports } };
+    } catch { /* private mode */ }
+    return DEFAULT_CHECKIN_SETTINGS;
+  });
+  const setSettings = (n: CheckInSettings) => { setSettingsState(n); try { localStorage.setItem('mp-checkin-settings', JSON.stringify(n)); } catch { /* private mode */ } };
+  const sup = (k: keyof CheckInSettings['supports'], v: boolean) => setSettings({ ...settings, supports: { ...settings.supports, [k]: v } });
+
+  useEffect(() => {
+    if (!c || c.status !== 'open') return;
+    const t = window.setInterval(async () => {
+      const now = await readCode(c.code);
+      if (now) setC(now);
+    }, 1500);
+    return () => window.clearInterval(t);
+  }, [c]);
+
+  const make = async () => {
+    setMaking(true);
+    setErr('');
+    try { setC(await newCode(settings)); } catch { setErr('Could not make a code. Check the internet connection and try again.'); }
+    setMaking(false);
+  };
+  const cancel = () => { if (c) writeCode({ ...c, status: 'closed' }); setC(null); };
+  const start = async () => {
+    if (!c?.joined) return;
+    const latest = (await readCode(c.code)) ?? c;
+    const started: AssessmentCode = { ...latest, status: 'started', startedAt: new Date().toISOString(), settings };
+    writeCode(started);
+    setC(started);
+    setLiveFor(started.joined!.studentId);
+  };
+
+  if (liveFor) {
+    return <PlacementLive bank={bank} studentId={liveFor} onClose={() => { setLiveFor(null); setC(null); }} />;
+  }
+
+  return (
+    <div className="pl-launch">
+      {!c ? (
+        <div className="pl-launch-row">
+          <div>
+            <strong>Give a test</strong>
+            <div className="mc-meta">One student at a time. They open Assessments on their Computer and type the code.</div>
+          </div>
+          <button type="button" className="btn btn-primary" onClick={make} disabled={making || !isSupabaseConfigured}>
+            {making ? 'Making a code...' : 'Start a test'}
+          </button>
+        </div>
+      ) : (
+        <div className="pl-launch-row">
+          <div className="pl-code-box">
+            <span className="mc-meta">Join code</span>
+            <span className="pl-code">{c.code}</span>
+          </div>
+          <div className="pl-join-status">
+            {c.joined ? <><strong>{c.joined.name}</strong> joined. Press Start test when they are ready.</> : <>Waiting for a student to type the code in Assessments...</>}
+          </div>
+          <div className="pl-launch-actions">
+            <button type="button" className="btn" onClick={cancel}>Cancel</button>
+            <button type="button" className="btn btn-primary" disabled={!c.joined} onClick={start} title={c.joined ? '' : 'A student has to join first'}>Start test</button>
+          </div>
+        </div>
+      )}
+      <details className="pl-settings" open={!!c}>
+        <summary>Test settings</summary>
+        <div className="pl-settings-grid">
+          <label title="How long the answers stay locked after each question appears, so the student reads first.">
+            Answers locked while reading
+            <select value={settings.lockSeconds} onChange={(e) => setSettings({ ...settings, lockSeconds: Number(e.target.value) })}>
+              {[0, 2, 3, 5, 8, 10, 15].map((n) => <option key={n} value={n}>{n === 0 ? 'No lock' : `${n} seconds`}</option>)}
+            </select>
+          </label>
+          <label><input type="checkbox" checked={settings.readQuestion} onChange={(e) => setSettings({ ...settings, readQuestion: e.target.checked })} /> Read each question aloud by itself</label>
+          <label><input type="checkbox" checked={settings.readChoices} onChange={(e) => setSettings({ ...settings, readChoices: e.target.checked })} /> Read the answer choices aloud too</label>
+          <label title="The answers stay locked until the question has been read aloud all the way through (by itself, or when the student taps Listen)."><input type="checkbox" checked={settings.mustListen} onChange={(e) => setSettings({ ...settings, mustListen: e.target.checked })} /> Answers unlock only after the question is read aloud</label>
+        </div>
+        <div className="pl-settings-sup">
+          <span className="mc-meta">Supports in the student's Tools menu:</span>
+          {(Object.keys(SUPPORT_LABELS) as (keyof CheckInSettings['supports'])[]).map((k) => (
+            <label key={k}><input type="checkbox" checked={settings.supports[k]} onChange={(e) => sup(k, e.target.checked)} /> {SUPPORT_LABELS[k]}</label>
+          ))}
+          <button type="button" className="btn btn-sm" onClick={() => setSettings(DEFAULT_CHECKIN_SETTINGS)}>Back to defaults</button>
+        </div>
+      </details>
+      {err && <p className="mc-sub" role="alert">{err}</p>}
+    </div>
+  );
+}

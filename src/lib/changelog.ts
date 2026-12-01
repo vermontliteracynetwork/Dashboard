@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-01-assessments-app",
+    date: "2026-12-01",
+    icon: "🧭",
+    title: "Assessments app",
+    body: "There is a new Assessments app on your Computer. Type the join code your teacher gives you and wait for your teacher to press Start. Tap Tools to use a multiplication table, a number line, a hundreds chart, a calculator, a graph or the pen.",
+  },
+  {
     id: "2026-12-01-math-check-in",
     date: "2026-12-01",
     icon: "🧭",
