@@ -1,0 +1,12 @@
+/* Build Queue 789: the movable break timer ring */
+.btr {
+  position: fixed; right: 24px; top: 96px; z-index: 5000; width: 76px; height: 76px; border-radius: 50%;
+  touch-action: none; cursor: grab; filter: drop-shadow(0 6px 14px rgba(46, 42, 36, 0.3));
+  display: grid; place-items: center;
+}
+.btr svg { position: absolute; inset: 0; }
+.btr-digit { position: relative; font: 800 28px 'Lexend', system-ui, sans-serif; color: #3A342A; }
+.btr-bell { position: relative; font-size: 34px; }
+.btr.ringing { animation: btr-wiggle 0.12s infinite alternate ease-in-out; }
+@keyframes btr-wiggle { from { rotate: -14deg; } to { rotate: 14deg; } }
+@media (prefers-reduced-motion: reduce) { .btr.ringing { animation: none; } }

@@ -216,3 +216,12 @@
 .pl-mini-tools { padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 0.82rem; border-top: 1px solid #eeedf6; }
 .pl-mini-ink { display: block; width: 100%; border-top: 1px solid #eeedf6; background: #FFFDF8; }
 @media (max-width: 1100px) { .pl-body { grid-template-columns: 1fr; } .pl-mini { position: static; } }
+.pl-break { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #fff3dc; color: #6b4300; }
+.pl-break.on { background: #e6effd; color: #1d4f9e; }
+.pl-break.ask { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border: 2px solid #f0b44c; }
+.pl-break-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 791: a real picture of the student's screen */
+.pl-body { grid-template-columns: minmax(0, 1fr) 400px; }
+.pl-shot-btn { display: block; width: 100%; padding: 0; border: 0; background: #000; cursor: zoom-in; }
+.pl-shot-btn img { display: block; width: 100%; height: auto; }
+.pl-shot-big { max-width: 96vw; max-height: 92vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }

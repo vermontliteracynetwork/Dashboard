@@ -67,6 +67,10 @@ export interface PlacementSession {
   answers: PlacementAnswer[];
   /** the question on the student's screen now, so a resume and the teacher's live view show the same one */
   currentId?: string;
+  /** Build Queue 788: how many questions this test has (default 30) */
+  maxItems?: number;
+  /** Build Queue 789: how many questions had been answered at the last break */
+  lastBreakAt?: number;
 }
 
 export const START_THETA = 5.0;
@@ -77,9 +81,10 @@ const MIN_STEP = 0.15;
 export const MAX_ITEMS = 30;
 const MIN_ITEMS = 26;
 
-export function newSession(id: string): PlacementSession {
-  return { id, startedAt: new Date().toISOString(), theta: START_THETA, step: FIRST_STEP, lastDir: 0, answers: [] };
+export function newSession(id: string, maxItems = MAX_ITEMS): PlacementSession {
+  return { id, startedAt: new Date().toISOString(), theta: START_THETA, step: FIRST_STEP, lastDir: 0, answers: [], maxItems, lastBreakAt: 0 };
 }
+export const maxOf = (s: PlacementSession) => s.maxItems ?? MAX_ITEMS;
 
 const domainOf = (std: string) => std.split('.')[1] ?? '';
 
@@ -153,11 +158,13 @@ export function answer(s: PlacementSession, item: PlacementItem, given: string, 
 
 export function isFinished(bank: PlacementBank, s: PlacementSession): boolean {
   const n = s.answers.length;
-  if (n >= MAX_ITEMS) return true;
+  const max = maxOf(s);
+  if (n >= max) return true;
   if (!nextItem(bank, s, () => 0)) return true;
   const last5 = s.answers.slice(-5);
-  if (n >= 12 && last5.every((a) => !a.correct) && s.theta <= MIN_THETA + 0.01) return true;
-  if (n >= MIN_ITEMS && s.step <= MIN_STEP + 1e-9) {
+  if (n >= Math.min(12, max) && last5.every((a) => !a.correct) && s.theta <= MIN_THETA + 0.01) return true;
+  // settles early only near the end: never before max minus 4 (26 of 30)
+  if (n >= Math.max(MIN_ITEMS - MAX_ITEMS + max, Math.ceil(max * 0.85)) && s.step <= MIN_STEP + 1e-9) {
     const trail = [...s.answers.slice(-6).map((a) => a.thetaBefore), s.theta];
     if (Math.max(...trail) - Math.min(...trail) < 0.4) return true;
   }
@@ -237,9 +244,18 @@ export interface CheckInSettings {
   /** answers stay locked until the question has been read aloud all the way through */
   mustListen: boolean;
   supports: { multTable: boolean; numberLine: boolean; hundredsChart: boolean; calculator: boolean; graph: boolean; pen: boolean };
+  /** Build Queue 788: questions in the test, 10 to 50 */
+  maxItems: number;
+  /** Build Queue 789: a break every this many questions (3 to 15); 0 means no breaks */
+  breakEvery: number;
+  /** which breaks the choice board offers */
+  breakChoices: { cinema: boolean; music: boolean; arcade: boolean };
 }
 
 export const DEFAULT_CHECKIN_SETTINGS: CheckInSettings = {
+  maxItems: 30,
+  breakEvery: 0,
+  breakChoices: { cinema: true, music: true, arcade: true },
   lockSeconds: 3,
   readQuestion: true,
   readChoices: true,
@@ -264,5 +280,40 @@ export interface LiveScreen {
   tools: string[];
   ink?: string;
   paused?: boolean;
+  /** Build Queue 789: the break the student picked, waiting for the teacher's timer */
+  breakChoice?: string;
+  /** a break is running (the student is away from the check-in) */
+  onBreak?: { choice: string; endsAt: string };
   at: string;
+}
+
+type SupportKey = keyof CheckInSettings['supports'];
+/**
+ * Build Queue 790: the supports each kind of question needs, offered as round
+ * icons beside the question (her example: the volume question shows the
+ * calculator and the hundreds chart). Chosen to scaffold the skill, not to
+ * give the answer away: the pen is offered on every question.
+ */
+const TOPIC_SUPPORTS: Record<string, SupportKey[]> = {
+  'addsub-1000': ['hundredsChart', 'numberLine'], round: ['numberLine', 'hundredsChart'], 'two-step': ['hundredsChart', 'multTable'],
+  time: ['numberLine'], 'mult-meaning': ['multTable', 'hundredsChart'], 'div-meaning': ['multTable', 'hundredsChart'],
+  'md-story-100': ['multTable', 'hundredsChart'], 'unit-fractions': ['numberLine'], 'frac-numberline': ['numberLine'],
+  'frac-equiv-3': ['numberLine'], 'frac-compare-3': ['numberLine'], graphs: ['calculator', 'hundredsChart'], 'mass-volume': ['numberLine'],
+  'area-meaning': ['multTable', 'hundredsChart'], 'area-mult': ['multTable', 'hundredsChart'], perimeter: ['calculator', 'hundredsChart'],
+  'addsub-million': ['calculator'], 'pv-million': ['numberLine'], 'pv-ten-times': ['multTable'], 'round-big': ['numberLine'],
+  'mult-compare': ['multTable'], 'md-story': ['multTable', 'calculator'], factors: ['multTable', 'hundredsChart'], patterns: ['hundredsChart', 'multTable'],
+  'mult-multi': ['multTable'], 'div-multi': ['multTable'], 'frac-equiv': ['numberLine', 'multTable'], 'frac-compare': ['numberLine', 'multTable'],
+  'frac-addsub-like': ['numberLine'], 'frac-times-whole': ['multTable', 'numberLine'], 'lines-angles': [], symmetry: [], 'angle-measure': ['calculator'],
+  'frac-tenths': ['numberLine', 'hundredsChart'], 'dec-notation': ['numberLine', 'hundredsChart'], 'convert-units': ['multTable', 'calculator'],
+  'measure-story': ['calculator', 'numberLine'], 'area-perim-formulas': ['multTable', 'calculator'], 'line-plots-frac': ['numberLine'],
+  'volume-meaning': ['calculator', 'hundredsChart'], 'volume-formulas': ['calculator', 'hundredsChart'], 'mult-standard': ['multTable'],
+  'div-2digit': ['multTable'], 'order-ops': ['multTable'], 'write-expr': ['multTable'], 'patterns-5': ['graph', 'hundredsChart'],
+  'frac-addsub-unlike': ['numberLine', 'multTable'], 'frac-story': ['numberLine', 'multTable'], 'classify-shapes': [], 'coord-1': ['graph'],
+  'dec-powers': ['multTable'], 'dec-pv': ['numberLine'], 'dec-ops': ['numberLine', 'hundredsChart'], 'frac-as-division': ['numberLine', 'multTable'],
+  'frac-mult': ['multTable', 'numberLine'], 'frac-scaling': ['numberLine'], 'frac-div-unit': ['numberLine', 'multTable'],
+};
+/** The supports offered on one question: what it needs, plus the pen, that the teacher left on. */
+export function supportsFor(item: PlacementItem, s: CheckInSettings): SupportKey[] {
+  const want = new Set<SupportKey>([...(TOPIC_SUPPORTS[item.topic] ?? ['numberLine', 'multTable']), 'pen']);
+  return (['calculator', 'multTable', 'hundredsChart', 'numberLine', 'graph', 'pen'] as SupportKey[]).filter((k) => want.has(k) && s.supports[k]);
 }

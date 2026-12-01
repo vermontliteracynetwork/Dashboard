@@ -59,6 +59,62 @@ export function PanelHeader({ title, onClose, handle }: { title: string; onClose
   );
 }
 
+// Build Queue 792 (her words: "allow reszing, moving, and collapsing/closing of all acessibility tools"): one frame for
+// every tool. Drag it by its title bar, resize it from the corner (finger or mouse), fold it down to its title, or
+// close it. The panel you touch comes to the front.
+let topZ = 206;
+export function ToolPanel({ label, title, pos, width, children, onClose, minW = 220, minH = 140 }: {
+  label: string;
+  title: string;
+  pos: React.CSSProperties;
+  width: string;
+  children: React.ReactNode;
+  onClose: () => void;
+  minW?: number;
+  minH?: number;
+}) {
+  const drag = useDraggable();
+  const [z, setZ] = useState(() => ++topZ);
+  const [folded, setFolded] = useState(false);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const box = useRef<HTMLDivElement | null>(null);
+  const rs = useRef<{ px: number; py: number; w: number; h: number } | null>(null);
+  const btn: React.CSSProperties = { width: 44, height: 44, borderRadius: '50%', border: 'none', background: '#F5EFE3', color: '#6B6355', fontSize: 16, fontWeight: 700, cursor: 'pointer', flex: '0 0 auto' };
+  return (
+    <div ref={box} role="dialog" aria-label={label} onPointerDownCapture={() => setZ(++topZ)}
+      style={{ ...PANEL, ...pos, zIndex: z, width: size ? size.w : width, height: folded ? 'auto' : size ? size.h : undefined, transform: drag.transform, overflow: 'hidden' }}>
+      <div {...drag.handle} style={{ ...drag.handle.style, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <strong style={{ color: '#3A342A', fontSize: 15, flex: 1, minWidth: 0 }}>{title} <span aria-hidden="true" style={{ opacity: 0.4, fontSize: 13 }}>⠿ drag</span></strong>
+        <button type="button" aria-label={folded ? `Open ${label}` : `Fold ${label}`} title={folded ? 'Open' : 'Fold'} aria-expanded={!folded} onClick={() => setFolded((f) => !f)} style={btn}>{folded ? '▢' : '–'}</button>
+        <button type="button" aria-label={`Close ${label}`} title="Close" onClick={onClose} style={btn}>✕</button>
+      </div>
+      {!folded && <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>{children}</div>}
+      {!folded && (
+        <div
+          role="separator"
+          aria-label={`Resize ${label}`}
+          title="Drag to resize"
+          onPointerDown={(e) => {
+            const r = box.current!.getBoundingClientRect();
+            rs.current = { px: e.clientX, py: e.clientY, w: r.width, h: r.height };
+            try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* fine */ }
+            e.stopPropagation();
+          }}
+          onPointerMove={(e) => {
+            if (!rs.current) return;
+            setSize({ w: Math.max(minW, Math.min(window.innerWidth - 16, rs.current.w + e.clientX - rs.current.px)), h: Math.max(minH, Math.min(window.innerHeight - 16, rs.current.h + e.clientY - rs.current.py)) });
+          }}
+          onPointerUp={() => { rs.current = null; }}
+          onPointerCancel={() => { rs.current = null; }}
+          style={{ position: 'absolute', right: 0, bottom: 0, width: 32, height: 32, cursor: 'nwse-resize', touchAction: 'none', display: 'grid', placeItems: 'end', padding: 6 }}
+        >
+          <svg viewBox="0 0 12 12" width="14" height="14" aria-hidden><path d="M11 3L3 11M11 7L7 11" stroke="#B9AE98" strokeWidth="2" strokeLinecap="round" /></svg>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // --- Calculator -------------------------------------------------------------
 
 type Op = '+' | '−' | '×' | '÷';
@@ -70,7 +126,6 @@ export function Calculator({ onClose }: { onClose: () => void }) {
   const [stored, setStored] = useState<number | null>(null);
   const [op, setOp] = useState<Op | null>(null);
   const [fresh, setFresh] = useState(true);
-  const drag = useDraggable();
 
   const digit = (d: string) => {
     if (display === 'Oops' || fresh) { setDisplay(d === '.' ? '0.' : d); setFresh(false); return; }
@@ -123,8 +178,7 @@ export function Calculator({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <div role="dialog" aria-label="Calculator" style={{ ...PANEL, right: 16, bottom: 16, width: 'min(280px, calc(100vw - 32px))', transform: drag.transform }}>
-      <PanelHeader title="🧮 Calculator" onClose={onClose} handle={drag.handle} />
+    <ToolPanel label="Calculator" title="🧮 Calculator" pos={{ right: 104, bottom: 16 }} width="min(280px, calc(100vw - 32px))" onClose={onClose}>
       <div aria-live="polite" style={{ background: '#FBF3E3', borderRadius: 12, padding: '10px 14px', textAlign: 'right', fontSize: 30, fontWeight: 700, color: '#3A342A', fontVariantNumeric: 'tabular-nums', overflow: 'hidden' }}>
         {display}
       </div>
@@ -135,7 +189,7 @@ export function Calculator({ onClose }: { onClose: () => void }) {
         {key('1', () => digit('1'))}{key('2', () => digit('2'))}{key('3', () => digit('3'))}{key('=', equals, 'eq')}
         {key('0', () => digit('0'))}{key('.', () => digit('.'))}
       </div>
-    </div>
+    </ToolPanel>
   );
 }
 
@@ -150,17 +204,27 @@ export function Scratchpad({ onClose, onInk }: { onClose: () => void; onInk?: (p
   const last = useRef<{ x: number; y: number } | null>(null);
   const [ink, setInk] = useState(INKS[0]);
   const [eraser, setEraser] = useState(false);
-  const drag = useDraggable();
 
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
-    const dpr = window.devicePixelRatio || 1;
-    const rect = c.getBoundingClientRect();
-    c.width = rect.width * dpr;
-    c.height = rect.height * dpr;
-    const ctx = c.getContext('2d');
-    if (ctx) { ctx.scale(dpr, dpr); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; }
+    // fit the drawing surface to its box, and again when the panel is resized (Build Queue 792), keeping what is drawn
+    const fit = () => {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const keep = document.createElement('canvas');
+      keep.width = c.width; keep.height = c.height;
+      if (c.width && c.height) keep.getContext('2d')?.drawImage(c, 0, 0);
+      c.width = rect.width * dpr;
+      c.height = rect.height * dpr;
+      const ctx = c.getContext('2d');
+      if (ctx) { ctx.drawImage(keep, 0, 0); ctx.scale(dpr, dpr); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; }
+    };
+    fit();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    ro?.observe(c);
+    return () => ro?.disconnect();
   }, []);
 
   const point = (e: React.PointerEvent) => {
@@ -206,8 +270,7 @@ export function Scratchpad({ onClose, onInk }: { onClose: () => void; onInk?: (p
   });
 
   return (
-    <div role="dialog" aria-label="Scratchpad" style={{ ...PANEL, left: 16, bottom: 16, width: 'min(440px, calc(100vw - 32px))', transform: drag.transform }}>
-      <PanelHeader title="📝 Scratchpad" onClose={onClose} handle={drag.handle} />
+    <ToolPanel label="Scratchpad" title="📝 Scratchpad" pos={{ left: 16, bottom: 16 }} width="min(440px, calc(100vw - 32px))" onClose={onClose} minH={220}>
       <canvas
         ref={canvasRef}
         aria-label="Drawing space for working out the problem"
@@ -215,7 +278,7 @@ export function Scratchpad({ onClose, onInk }: { onClose: () => void; onInk?: (p
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
-        style={{ width: '100%', height: 260, borderRadius: 12, border: '2px dashed #E6D9BF', background: '#FFFDF8', touchAction: 'none', cursor: 'crosshair' }}
+        style={{ width: '100%', height: 260, flex: '1 1 260px', minHeight: 120, borderRadius: 12, border: '2px dashed #E6D9BF', background: '#FFFDF8', touchAction: 'none', cursor: 'crosshair' }}
       />
       <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
         {INKS.map((c) => (
@@ -226,7 +289,7 @@ export function Scratchpad({ onClose, onInk }: { onClose: () => void; onInk?: (p
         <button type="button" onClick={() => setEraser((v) => !v)} aria-pressed={eraser} style={{ ...chip(eraser), padding: '0 10px' }}>Eraser</button>
         <button type="button" onClick={clear} style={{ ...chip(false), padding: '0 10px', marginLeft: 'auto' }}>Clear</button>
       </div>
-    </div>
+    </ToolPanel>
   );
 }
 

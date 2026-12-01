@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
+import { readCode, writeCode } from '../../../lib/assessmentCodes';
+import { useScreenFrames, type ScreenFrame } from '../../../lib/screenShare';
 import { useStore } from '../../../store/store';
 import type { SavedPlacement } from '../../student/PlacementTask';
 import { MAX_ITEMS, SUPPORT_LABELS, levelLabel, placementOwner, result, topicAt, type LiveScreen, type PlacementBank, type PlacementItem, type PlacementSession } from '../../../lib/mathPlacement';
@@ -22,8 +24,25 @@ function clock(iso?: string) {
 // Build Queue 787: a small copy of the student's screen, top right: the
 // question as they see it, what they picked or typed, whether the answers are
 // still locked, which tools are open, and their pen drawing.
-function MiniScreen({ live, item, finished }: { live?: LiveScreen; item?: PlacementItem | null; finished: boolean }) {
+function MiniScreen({ live, item, finished, frame }: { live?: LiveScreen; item?: PlacementItem | null; finished: boolean; frame: ScreenFrame | null }) {
   const stale = live ? Date.now() - Date.parse(live.at) > 20000 : true;
+  const [big, setBig] = useState(false);
+  // Build Queue 791: a real picture of their screen when it is coming in; the rebuilt copy below only while it is not
+  const fresh = frame && Date.now() - Date.parse(frame.at) < 12000;
+  if (fresh && !finished) {
+    return (
+      <aside className="pl-mini pl-mini-shot" aria-label="The student's screen">
+        <div className="pl-mini-head"><strong>Their screen</strong><span className="mc-meta">live picture, {new Date(frame.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span></div>
+        <button type="button" className="pl-shot-btn" onClick={() => setBig(true)} title="Make it bigger"><img src={frame.img} alt="A live picture of the student's screen" /></button>
+        <div className="pl-mini-tools"><span className="mc-meta">Tools open:</span> {live?.tools?.length ? live.tools.map((t) => <span key={t} className="mc-chip">{SUPPORT_LABELS[t as keyof typeof SUPPORT_LABELS] ?? t}</span>) : <span className="mc-meta">none</span>}</div>
+        {big && (
+          <div className="mc-modal-back" onClick={() => setBig(false)}>
+            <img src={frame.img} alt="A live picture of the student's screen" className="pl-shot-big" />
+          </div>
+        )}
+      </aside>
+    );
+  }
   return (
     <aside className="pl-mini" aria-label="The student's screen">
       <div className="pl-mini-head">
@@ -55,7 +74,7 @@ function MiniScreen({ live, item, finished }: { live?: LiveScreen; item?: Placem
   );
 }
 
-export default function PlacementLive({ bank, studentId, onClose }: { bank: PlacementBank; studentId: string; onClose: () => void }) {
+export default function PlacementLive({ bank, studentId, code, onClose }: { bank: PlacementBank; studentId: string; code?: string; onClose: () => void }) {
   const student = useStore((s) => s.students.find((x) => x.id === studentId));
   const owner = placementOwner(studentId);
   const storeLook = useStore((s) => s.styleLooks.find((r) => r.ownerId === owner)?.look) as SavedPlacement | undefined;
@@ -63,6 +82,7 @@ export default function PlacementLive({ bank, studentId, onClose }: { bank: Plac
   const [newestFirst, setNewestFirst] = useState(true);
   const [lastSeen, setLastSeen] = useState<Date | null>(null);
   const [launchedAt] = useState(() => new Date().toISOString());
+  const frame = useScreenFrames(studentId);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -115,7 +135,7 @@ export default function PlacementLive({ bank, studentId, onClose }: { bank: Plac
     <div className="pl-live">
       <div className="pl-bar">
         <div className="pl-stat pl-name"><span className="pl-k">Student</span><strong>{student?.name ?? 'Student'}</strong></div>
-        <div className="pl-stat"><span className="pl-k">Questions answered</span><strong>{n}/{MAX_ITEMS}</strong></div>
+        <div className="pl-stat"><span className="pl-k">Questions answered</span><strong>{n}/{session?.maxItems ?? MAX_ITEMS}</strong></div>
         <div className="pl-stat"><span className="pl-k">Accuracy</span><strong>{n ? `${Math.round((right / n) * 100)}%` : 'none yet'}</strong></div>
         <div className="pl-stat pl-grade">
           <span className="pl-k">Grade equivalent</span>
@@ -132,6 +152,30 @@ export default function PlacementLive({ bank, studentId, onClose }: { bank: Plac
 
       <div className="pl-body">
       <div className="pl-main">
+      {(() => {
+        // Build Queue 789: the break the student picked, and the timer she sets for it
+        const live = look.live;
+        if (live?.onBreak) {
+          const left = Math.max(0, Date.parse(live.onBreak.endsAt) - Date.now());
+          return <p className="pl-break on">On a break: <strong>{live.onBreak.choice}</strong>, about {Math.ceil(left / 60000)} min left. The test picks up at the next question when the timer rings.</p>;
+        }
+        if (!live?.breakChoice) return null;
+        if (live.breakChoice === 'choosing') return <p className="pl-break">Break time: {student?.name ?? 'The student'} is choosing a break...</p>;
+        const setTimer = async (minutes: number) => {
+          if (!code) return;
+          const latest = await readCode(code);
+          if (latest) writeCode({ ...latest, break: { title: live.breakChoice!, minutes, setAt: new Date().toISOString() } });
+        };
+        return (
+          <div className="pl-break ask">
+            <span><strong>{student?.name ?? 'The student'}</strong> picked <strong>{live.breakChoice}</strong> for a break. How long?</span>
+            <div className="pl-break-btns">
+              {[3, 4, 5, 6, 7, 8, 9, 10].map((m) => <button key={m} type="button" className="btn btn-sm" onClick={() => setTimer(m)}>{m} min</button>)}
+              <button type="button" className="btn btn-sm" onClick={() => setTimer(0)} title="Close the break board and keep going">No break now</button>
+            </div>
+          </div>
+        );
+      })()}
       {current && !session?.finishedAt && (
         <p className="pl-now"><strong>On screen now:</strong> {current.prompt} <span className="mc-meta">({topicById.get(current.topic)?.title}, {current.std})</span></p>
       )}
@@ -171,7 +215,7 @@ export default function PlacementLive({ bank, studentId, onClose }: { bank: Plac
         </table>
       )}
       </div>
-      <MiniScreen live={look.live} item={byId.get(look.live?.currentId ?? '') ?? current} finished={!!session?.finishedAt} />
+      <MiniScreen live={look.live} item={byId.get(look.live?.currentId ?? '') ?? current} finished={!!session?.finishedAt} frame={frame} />
       </div>
     </div>
   );

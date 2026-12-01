@@ -17,7 +17,7 @@ export default function AssessmentLauncher({ bank }: { bank: PlacementBank }) {
   const [settings, setSettingsState] = useState<CheckInSettings>(() => {
     try {
       const v = JSON.parse(localStorage.getItem('mp-checkin-settings') ?? 'null');
-      if (v) return { ...DEFAULT_CHECKIN_SETTINGS, ...v, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...v.supports } };
+      if (v) return { ...DEFAULT_CHECKIN_SETTINGS, ...v, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...v.supports }, breakChoices: { ...DEFAULT_CHECKIN_SETTINGS.breakChoices, ...v.breakChoices } };
     } catch { /* private mode */ }
     return DEFAULT_CHECKIN_SETTINGS;
   });
@@ -50,7 +50,7 @@ export default function AssessmentLauncher({ bank }: { bank: PlacementBank }) {
   };
 
   if (liveFor) {
-    return <PlacementLive bank={bank} studentId={liveFor} onClose={() => { setLiveFor(null); setC(null); }} />;
+    return <PlacementLive bank={bank} studentId={liveFor} code={c?.code} onClose={() => { setLiveFor(null); setC(null); }} />;
   }
 
   return (
@@ -89,6 +89,19 @@ export default function AssessmentLauncher({ bank }: { bank: PlacementBank }) {
               {[0, 2, 3, 5, 8, 10, 15].map((n) => <option key={n} value={n}>{n === 0 ? 'No lock' : `${n} seconds`}</option>)}
             </select>
           </label>
+          <label title="Build Queue 788: how many questions the test has.">
+            Questions in the test
+            <select value={settings.maxItems} onChange={(e) => setSettings({ ...settings, maxItems: Number(e.target.value) })}>
+              {Array.from({ length: 41 }, (_, i) => 10 + i).map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <label title="A break choice board opens every this many questions.">
+            Breaks
+            <select value={settings.breakEvery} onChange={(e) => setSettings({ ...settings, breakEvery: Number(e.target.value) })}>
+              <option value={0}>No breaks</option>
+              {Array.from({ length: 13 }, (_, i) => 3 + i).map((n) => <option key={n} value={n}>Every {n} questions</option>)}
+            </select>
+          </label>
           <label><input type="checkbox" checked={settings.readQuestion} onChange={(e) => setSettings({ ...settings, readQuestion: e.target.checked })} /> Read each question aloud by itself</label>
           <label><input type="checkbox" checked={settings.readChoices} onChange={(e) => setSettings({ ...settings, readChoices: e.target.checked })} /> Read the answer choices aloud too</label>
           <label title="The answers stay locked until the question has been read aloud all the way through (by itself, or when the student taps Listen)."><input type="checkbox" checked={settings.mustListen} onChange={(e) => setSettings({ ...settings, mustListen: e.target.checked })} /> Answers unlock only after the question is read aloud</label>
@@ -99,6 +112,12 @@ export default function AssessmentLauncher({ bank }: { bank: PlacementBank }) {
             <label key={k}><input type="checkbox" checked={settings.supports[k]} onChange={(e) => sup(k, e.target.checked)} /> {SUPPORT_LABELS[k]}</label>
           ))}
           <button type="button" className="btn btn-sm" onClick={() => setSettings(DEFAULT_CHECKIN_SETTINGS)}>Back to defaults</button>
+        </div>
+        <div className="pl-settings-sup">
+          <span className="mc-meta">Break choices (the board offers 3 different ones each time; games are in Play mode):</span>
+          {([['cinema', 'Cinema'], ['music', 'Music'], ['arcade', 'Arcade games']] as const).map(([k, l]) => (
+            <label key={k}><input type="checkbox" checked={settings.breakChoices[k]} onChange={(e) => setSettings({ ...settings, breakChoices: { ...settings.breakChoices, [k]: e.target.checked } })} /> {l}</label>
+          ))}
         </div>
       </details>
       {err && <p className="mc-sub" role="alert">{err}</p>}

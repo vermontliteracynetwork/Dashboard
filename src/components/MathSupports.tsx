@@ -1,16 +1,9 @@
 import { useState } from 'react';
-import { PANEL, PanelHeader, useDraggable } from './QuestionTools';
+import { ToolPanel } from './QuestionTools';
 
 // Build Queue 786: math supports for the Math check-in, in the same draggable
 // panel style as the Quiz Mode calculator and scratchpad. Each one is
 // interactive (tap to mark), so it is a tool to think with, not an answer.
-
-// The panel you touch comes to the front, so overlapping tools never trap each other.
-let topZ = 206;
-function useFront() {
-  const [z, setZ] = useState(() => ++topZ);
-  return { z, front: () => setZ(++topZ) };
-}
 
 const cellBase: React.CSSProperties = {
   border: '1px solid #F2E8D6', background: '#fff', color: '#3A342A', fontWeight: 700, fontFamily: "'Lexend', system-ui, sans-serif",
@@ -20,13 +13,10 @@ const smallBtn: React.CSSProperties = { minHeight: 44, minWidth: 44, borderRadiu
 
 /** 10 by 10 multiplication table: tap a square to light its row and column and see the fact. */
 export function MultiplicationTable({ onClose }: { onClose: () => void }) {
-  const drag = useDraggable();
-  const f = useFront();
   const [pick, setPick] = useState<[number, number] | null>(null);
   const N = 10;
   return (
-    <div role="dialog" aria-label="Multiplication table" onPointerDownCapture={f.front} style={{ ...PANEL, zIndex: f.z, right: 16, top: 96, width: 'min(470px, calc(100vw - 32px))', transform: drag.transform }}>
-      <PanelHeader title="Multiplication table" onClose={onClose} handle={drag.handle} />
+    <ToolPanel label="Multiplication table" title="Multiplication table" pos={{ right: 104, top: 96 }} width="min(470px, calc(100vw - 32px))" onClose={onClose}>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${N + 1}, 1fr)`, gap: 2 }}>
         {Array.from({ length: (N + 1) * (N + 1) }).map((_, k) => {
           const r = Math.floor(k / (N + 1)), c = k % (N + 1);
@@ -43,19 +33,16 @@ export function MultiplicationTable({ onClose }: { onClose: () => void }) {
         })}
       </div>
       <div style={{ minHeight: 28, textAlign: 'center', fontWeight: 800, fontSize: 20, color: '#3A342A' }}>{pick ? `${pick[0]} × ${pick[1]} = ${pick[0] * pick[1]}` : 'Tap a square'}</div>
-    </div>
+    </ToolPanel>
   );
 }
 
 /** 1 to 100: tap squares to shade them, for counting on, skip counting and place value. */
 export function HundredsChart({ onClose }: { onClose: () => void }) {
-  const drag = useDraggable();
-  const f = useFront();
   const [on, setOn] = useState<Set<number>>(new Set());
   const toggle = (n: number) => setOn((s) => { const x = new Set(s); if (x.has(n)) x.delete(n); else x.add(n); return x; });
   return (
-    <div role="dialog" aria-label="Hundreds chart" onPointerDownCapture={f.front} style={{ ...PANEL, zIndex: f.z, left: 16, top: 150, width: 'min(440px, calc(100vw - 32px))', transform: drag.transform }}>
-      <PanelHeader title="Hundreds chart" onClose={onClose} handle={drag.handle} />
+    <ToolPanel label="Hundreds chart" title="Hundreds chart" pos={{ left: 16, top: 150 }} width="min(440px, calc(100vw - 32px))" onClose={onClose}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 2 }}>
         {Array.from({ length: 100 }).map((_, i) => (
           <button key={i} type="button" onClick={() => toggle(i + 1)} aria-pressed={on.has(i + 1)}
@@ -66,14 +53,12 @@ export function HundredsChart({ onClose }: { onClose: () => void }) {
         <span style={{ fontWeight: 700, color: '#6B6355' }}>{on.size} shaded</span>
         <button type="button" style={smallBtn} onClick={() => setOn(new Set())}>Clear</button>
       </div>
-    </div>
+    </ToolPanel>
   );
 }
 
 /** A number line: whole numbers 0 to 20, 0 to 100, or fractions from 0 to 2. Tap a tick to drop a dot. */
 export function NumberLine({ onClose }: { onClose: () => void }) {
-  const drag = useDraggable();
-  const f = useFront();
   const [mode, setMode] = useState<'20' | '100' | 'frac'>('20');
   const [den, setDen] = useState(4);
   const [dots, setDots] = useState<Set<number>>(new Set());
@@ -83,8 +68,7 @@ export function NumberLine({ onClose }: { onClose: () => void }) {
   const x = (i: number) => pad + ((W - 2 * pad) * i) / (ticks - 1);
   const toggle = (i: number) => setDots((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; });
   return (
-    <div role="dialog" aria-label="Number line" onPointerDownCapture={f.front} style={{ ...PANEL, zIndex: f.z, left: 16, top: 96, width: 'min(470px, calc(100vw - 32px))', transform: drag.transform }}>
-      <PanelHeader title="Number line" onClose={onClose} handle={drag.handle} />
+    <ToolPanel label="Number line" title="Number line" pos={{ left: 16, top: 96 }} width="min(470px, calc(100vw - 32px))" onClose={onClose}>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {([['20', '0 to 20'], ['100', '0 to 100'], ['frac', 'Fractions']] as const).map(([m, l]) => (
           <button key={m} type="button" onClick={() => { setMode(m); setDots(new Set()); }} style={{ ...smallBtn, background: mode === m ? '#E3F0FB' : '#FBF3E3', borderColor: mode === m ? '#2E7BB8' : '#F2E8D6' }}>{l}</button>
@@ -105,20 +89,17 @@ export function NumberLine({ onClose }: { onClose: () => void }) {
         ))}
       </svg>
       <button type="button" style={{ ...smallBtn, alignSelf: 'flex-end' }} onClick={() => setDots(new Set())}>Clear</button>
-    </div>
+    </ToolPanel>
   );
 }
 
 /** A coordinate grid from 0 to 10: tap to plot a point and see its (x, y). */
 export function CoordinateGraph({ onClose }: { onClose: () => void }) {
-  const drag = useDraggable();
-  const f = useFront();
   const [pts, setPts] = useState<[number, number][]>([]);
   const S = 30, M = 30, N = 10;
   const toggle = (px: number, py: number) => setPts((p) => (p.some(([a, b]) => a === px && b === py) ? p.filter(([a, b]) => !(a === px && b === py)) : [...p, [px, py]]));
   return (
-    <div role="dialog" aria-label="Coordinate graph" onPointerDownCapture={f.front} style={{ ...PANEL, zIndex: f.z, right: 16, bottom: 16, width: 'min(400px, calc(100vw - 32px))', transform: drag.transform }}>
-      <PanelHeader title="Graph (x, y)" onClose={onClose} handle={drag.handle} />
+    <ToolPanel label="Coordinate graph" title="Graph (x, y)" pos={{ right: 104, bottom: 16 }} width="min(400px, calc(100vw - 32px))" onClose={onClose}>
       <svg viewBox={`0 0 ${M + S * N + 16} ${M + S * N + 16}`} style={{ width: '100%', touchAction: 'manipulation' }} role="img" aria-label="Coordinate grid, tap a corner to plot a point">
         {Array.from({ length: N + 1 }).map((_, i) => (
           <g key={i}>
@@ -140,6 +121,6 @@ export function CoordinateGraph({ onClose }: { onClose: () => void }) {
         ))}
       </svg>
       <button type="button" style={{ ...smallBtn, alignSelf: 'flex-end' }} onClick={() => setPts([])}>Clear</button>
-    </div>
+    </ToolPanel>
   );
 }

@@ -20,7 +20,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     date: "2026-12-01",
     icon: "🧭",
     title: "Assessments app",
-    body: "There is a new Assessments app on your Computer. Type the join code your teacher gives you and wait for your teacher to press Start. Tap Tools to use a multiplication table, a number line, a hundreds chart, a calculator, a graph or the pen.",
+    body: "There is a new Assessments app on your Computer. Type the join code your teacher gives you and wait for your teacher to press Start. Round tool buttons next to each question open a multiplication table, a number line, a hundreds chart, a calculator, a graph or the pen. Move them, make them bigger or smaller, fold them, or close them. When your break meter fills, pick a break, and a timer ring shows how long you have.",
   },
   {
     id: "2026-12-01-math-check-in",

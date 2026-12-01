@@ -8,7 +8,8 @@ import {
   newSession,
   nextItem,
   placementOwner,
-  MAX_ITEMS,
+
+  supportsFor,
   DEFAULT_CHECKIN_SETTINGS,
   SUPPORT_LABELS,
   type CheckInSettings,
@@ -18,6 +19,8 @@ import {
   type PlacementSession,
 } from '../../lib/mathPlacement';
 import { makeId } from '../../lib/id';
+import { type BreakOption } from '../../lib/assessmentBreak';
+import { NATIVE_GAME_CARDS } from '../../lib/nativeGames';
 import { Calculator, Scratchpad } from '../../components/QuestionTools';
 import { CoordinateGraph, HundredsChart, MultiplicationTable, NumberLine } from '../../components/MathSupports';
 import './PlacementTask.css';
@@ -54,7 +57,30 @@ function NumberPad({ value, onChange }: { value: string; onChange: (v: string) =
   );
 }
 
-export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit, preview = false, autoStart = false, settings = DEFAULT_CHECKIN_SETTINGS, onLive }: {
+const ic = (d: React.ReactNode) => <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>;
+const TOOL_SVG: Record<keyof CheckInSettings['supports'], React.ReactNode> = {
+  calculator: ic(<><rect x="5" y="2.5" width="14" height="19" rx="2.5" /><rect x="8" y="5.5" width="8" height="4" rx="1" /><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01" strokeWidth="3" /></>),
+  multTable: ic(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M3 15h18M9 3v18M15 3v18" /></>),
+  hundredsChart: ic(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 7.5h18M3 12h18M3 16.5h18M7.5 3v18M12 3v18M16.5 3v18" strokeWidth="1.3" /></>),
+  numberLine: ic(<><path d="M2 12h20M5 9v6M10 9v6M15 9v6M20 9v6" /></>),
+  graph: ic(<><path d="M4 3v17h17" /><path d="M8 15l4-5 3 3 5-6" /></>),
+  pen: ic(<><path d="M16.5 3.5l4 4L8 20l-5 1 1-5z" /><path d="M14 6l4 4" /></>),
+};
+const SHORT_LABEL: Record<keyof CheckInSettings['supports'], string> = { calculator: 'Calculator', multTable: 'Times table', hundredsChart: '100 chart', numberLine: 'Number line', graph: 'Graph', pen: 'Pen' };
+
+/** Build Queue 793: three break choices, different from the last board (Cinema, Music and single Arcade games, in Play mode). */
+function pickBreakOptions(settings: CheckInSettings, last: string[]): BreakOption[] {
+  const pool: BreakOption[] = [];
+  if (settings.breakChoices.cinema) pool.push({ id: 'cinema', kind: 'cinema', title: 'Cinema', route: '/student/cinema', icon: '🎬' });
+  if (settings.breakChoices.music) pool.push({ id: 'music', kind: 'music', title: 'Music', route: '/student/home', icon: '🎵' });
+  if (settings.breakChoices.arcade) NATIVE_GAME_CARDS.filter((g) => g.id !== 'quizMode').forEach((g) => pool.push({ id: g.id, kind: 'arcade', title: g.title, route: g.route, cover: g.cover }));
+  const fresh = pool.filter((o) => !last.includes(o.id));
+  const from = fresh.length >= 3 ? fresh : pool;
+  for (let i = from.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [from[i], from[j]] = [from[j], from[i]]; }
+  return from.slice(0, 3);
+}
+
+export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit, preview = false, autoStart = false, settings = DEFAULT_CHECKIN_SETTINGS, onLive, onBreakChoice, closeBoardSignal = 0 }: {
   student: Student | null;
   bank: PlacementBank;
   saved: SavedPlacement;
@@ -69,6 +95,10 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   settings?: CheckInSettings;
   /** Build Queue 787: what is on screen, for the teacher's live view */
   onLive?: (l: LiveScreen) => void;
+  /** Build Queue 789: the student picked a break on the choice board (the Assessments app waits for the teacher's timer) */
+  onBreakChoice?: (c: BreakOption | null) => void;
+  /** changes when the teacher answers "no break now": close the choice board */
+  closeBoardSignal?: number;
 }) {
   const [session, setSession] = useState<PlacementSession | null>(autoStart ? null : saved.current ?? null);
   const [item, setItem] = useState<PlacementItem | null>(() => {
@@ -81,9 +111,15 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   const [zoom, setZoom] = useState(false);
   // Build Queue 786: answers stay locked while the student reads (and, if set, until the question is read aloud)
   const [locked, setLocked] = useState(false);
-  const [showTools, setShowTools] = useState(false);
   const [open, setOpen] = useState<Set<keyof CheckInSettings['supports']>>(new Set());
   const [ink, setInk] = useState('');
+  // Build Queue 789: the break choice board, and the break picked while the teacher sets the time
+  const [breakBoard, setBreakBoard] = useState(false);
+  const [breakPicked, setBreakPicked] = useState<BreakOption | null>(null);
+  const [boardOptions, setBoardOptions] = useState<BreakOption[]>([]);
+  const lastOffered = useRef<string[]>([]);
+  useEffect(() => { if (closeBoardSignal) { setBreakBoard(false); setBreakPicked(null); } }, [closeBoardSignal]);
+  const breaksOn = !!onBreakChoice && settings.breakEvery >= 3;
   const toggleTool = (k: keyof CheckInSettings['supports']) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const shownAt = useRef(Date.now());
   const heardRef = useRef<() => void>(() => {});
@@ -132,13 +168,13 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   const liveTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!onLive || preview) return;
-    const send = () => { liveSent.current = Date.now(); onLive({ currentId: item?.id, value, locked, tools: [...open], ink: open.has('pen') ? ink : '', paused, at: new Date().toISOString() }); };
+    const send = () => { liveSent.current = Date.now(); onLive({ currentId: item?.id, value, locked, tools: [...open], ink: open.has('pen') ? ink : '', paused, breakChoice: breakBoard ? breakPicked?.title ?? 'choosing' : undefined, at: new Date().toISOString() }); };
     window.clearTimeout(liveTimer.current);
     const wait = Math.max(0, 1000 - (Date.now() - liveSent.current));
     liveTimer.current = window.setTimeout(send, wait);
     return () => window.clearTimeout(liveTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item?.id, value, locked, open, ink, paused]);
+  }, [item?.id, value, locked, open, ink, paused, breakBoard, breakPicked]);
 
   const started = useRef(false);
   useEffect(() => {
@@ -147,8 +183,8 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   }, [autoStart]);
 
   function start() {
-    const first = nextItem(bank, newSession(''));
-    const s = { ...newSession(makeId()), currentId: first?.id };
+    const first = nextItem(bank, newSession('', settings.maxItems));
+    const s = { ...newSession(makeId(), settings.maxItems), currentId: first?.id };
     setSession(s);
     setItem(first);
     if (!preview) onSave({ ...saved, current: s });
@@ -160,14 +196,21 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     const next = recordAnswer(session, item, skipped ? '' : value, Date.now() - shownAt.current, skipped);
     const finished = isFinished(bank, next);
     const upcoming = finished ? null : nextItem(bank, next);
-    const final = finished ? { ...next, finishedAt: new Date().toISOString(), currentId: undefined } : { ...next, currentId: upcoming?.id };
+    let final: PlacementSession = finished ? { ...next, finishedAt: new Date().toISOString(), currentId: undefined } : { ...next, currentId: upcoming?.id };
+    if (!finished && breaksOn && final.answers.length - (final.lastBreakAt ?? 0) >= settings.breakEvery) {
+      final = { ...final, lastBreakAt: final.answers.length };
+      const opts = pickBreakOptions(settings, lastOffered.current);
+      lastOffered.current = opts.map((o) => o.id);
+      setBoardOptions(opts);
+      setBreakBoard(true);
+      setBreakPicked(null);
+    }
     setSession(final);
     setValue('');
     setItem(upcoming);
     if (!preview) onSave(finished ? { current: undefined, sessions: [...(saved.sessions ?? []), final] } : { ...saved, current: final });
   }
 
-  const n = session?.answers.length ?? 0;
   const readText = useMemo(() => (item ? readTextFor(item) : ''), [item]);
 
   // Build Queue 783: the same look as Quiz Mode in the Arcade (full screen,
@@ -183,19 +226,24 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       Listen
     </button>
   );
-  const enabledTools = (Object.keys(SUPPORT_LABELS) as (keyof CheckInSettings['supports'])[]).filter((k) => settings.supports[k]);
-  const tools = session && !done && enabledTools.length > 0 ? (
-    <div className="mp-tools-wrap">
-      <button type="button" className={`mp-tools-btn ${showTools ? 'on' : ''}`} aria-expanded={showTools} onClick={() => setShowTools((v) => !v)}>Tools</button>
-      {showTools && (
-        <div className="mp-tools-menu" role="menu">
-          {enabledTools.map((k) => (
-            <button key={k} type="button" role="menuitemcheckbox" aria-checked={open.has(k)} className={open.has(k) ? 'on' : ''} onClick={() => { toggleTool(k); setShowTools(false); }}>
-              {SUPPORT_LABELS[k]}
-            </button>
-          ))}
-        </div>
-      )}
+  // Build Queue 790: the supports this question needs, as round icons in one column to the right of the card
+  const toolKeys = item && session && !done ? supportsFor(item, settings) : [];
+  const toolColumn = toolKeys.length > 0 ? (
+    <div className="mp-tool-col" role="toolbar" aria-label="Tools">
+      {toolKeys.map((k) => (
+        <button key={k} type="button" className={`mp-tool-icon ${open.has(k) ? 'on' : ''}`} aria-pressed={open.has(k)} aria-label={SUPPORT_LABELS[k]} title={SUPPORT_LABELS[k]} onClick={() => toggleTool(k)}>
+          {TOOL_SVG[k]}
+          <span className="mp-tool-name">{SHORT_LABEL[k]}</span>
+        </button>
+      ))}
+    </div>
+  ) : null;
+  // Build Queue 789: the break meter fills with the questions before the next break
+  const sinceBreak = session ? session.answers.length - (session.lastBreakAt ?? 0) : 0;
+  const breakMeter = breaksOn && session && !done ? (
+    <div className="mp-break-meter" aria-label={`Break after ${Math.max(0, settings.breakEvery - sinceBreak)} more questions`}>
+      <div className="mp-break-cells">{Array.from({ length: settings.breakEvery }).map((_, i) => <span key={i} className={i < sinceBreak ? 'on' : ''} />)}</div>
+      <span className="mp-pip-label">{settings.breakEvery - sinceBreak === 1 ? '1 more question until your break' : `${settings.breakEvery - sinceBreak} more questions until your break`}</span>
     </div>
   ) : null;
   const shell = (body: React.ReactNode, top?: React.ReactNode) => (
@@ -204,10 +252,10 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
         <button type="button" className="mp-close" aria-label={session && !done ? 'Take a break' : 'Close'} title={session && !done ? 'Take a break' : 'Close'}
           onClick={() => (session && !done ? setPaused(true) : (onExit ?? onFinish)())}>✕</button>
         {top}
-        {tools}
+        {breakMeter}
         <span className="mp-who">Math check-in</span>
       </div>
-      <div className="mp-main"><div className="mp-card">{body}</div></div>
+      <div className="mp-main"><div className="mp-card-wrap"><div className="mp-card">{body}</div>{toolColumn}</div></div>
       {session && !done && (
         <>
           {open.has('calculator') && <Calculator onClose={() => toggleTool('calculator')} />}
@@ -246,12 +294,9 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   }
 
   if (!item) return null;
-  const pips = (
-    <div className="mp-pips" aria-label={`Question ${n + 1} of about ${MAX_ITEMS}`}>
-      <div className="mp-pip-row">{Array.from({ length: MAX_ITEMS }).map((_, i) => <span key={i} className={i < n ? 'on' : ''} />)}</div>
-      <span className="mp-pip-label">Question {n + 1} of about {MAX_ITEMS}</span>
-    </div>
-  );
+  // Build Queue 793 (her words: "the top meter for students should only ever show the number of questions before a
+  // break"): no count of the whole test on the student's screen, only the break meter (and nothing when breaks are off).
+  const pips = <span aria-hidden />;
   return (
     <>
       {shell(
@@ -296,6 +341,34 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
         pips,
       )}
 
+      {breakBoard && (
+        <div className="mp-overlay">
+          <div className="mp-card mp-break-card">
+            {!breakPicked ? (
+              <>
+                <div className="mp-prompt-row"><h2 className="mp-title">Break time!</h2><Listen text="Break time! Pick your break." /></div>
+                <p className="mp-text-lg">You filled your meter. Pick your break.</p>
+                <div className="mp-board">
+                  {boardOptions.map((o) => (
+                    <button key={o.id} type="button" className="mp-board-choice" onClick={() => { setBreakPicked(o); onBreakChoice?.(o); listen(o.title); }}>
+                      {o.cover ? <img src={o.cover} alt="" className="mp-board-cover" /> : <span className="mp-board-icon" aria-hidden>{o.icon}</span>}
+                      {o.title}
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className="mp-idk" onClick={() => { setBreakBoard(false); onBreakChoice?.(null); }}>No break, keep going</button>
+              </>
+            ) : (
+              <>
+                <div className="mp-prompt-row"><h2 className="mp-title">{breakPicked.title}</h2><Listen text="Your teacher is setting your break time." /></div>
+                <p className="mp-text-lg">Your teacher is setting your break time. Your spot is saved.</p>
+                <div className="as-wait" aria-hidden><span /><span /><span /></div>
+                <button type="button" className="mp-idk" onClick={() => setBreakPicked(null)}>Pick a different break</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {paused && (
         <div className="mp-overlay">
           <div className="mp-card mp-break-card">

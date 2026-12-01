@@ -18,6 +18,8 @@ export interface AssessmentCode {
   startedAt?: string;
   /** Build Queue 786: the teacher's settings for this test */
   settings?: CheckInSettings;
+  /** Build Queue 789: the teacher's answer to a break request (0 minutes means no break now) */
+  break?: { title: string; minutes: number; setAt: string };
 }
 
 export const codeOwner = (code: string) => `mpcode:${code}`;
