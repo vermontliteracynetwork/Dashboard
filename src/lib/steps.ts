@@ -13,6 +13,11 @@ const DEFAULT_STEPS: Record<TaskType, Omit<StepDef, 'id'>[]> = {
     { icon: '🔙', text: 'Come back to this tab' },
     { icon: '✅', text: 'Tap "I did it!"' },
   ],
+  placement: [
+    { icon: '🔊', text: 'Listen to each question' },
+    { icon: '✏️', text: 'Answer, or tap I don\'t know yet' },
+    { icon: '✅', text: 'Keep going until All done!' },
+  ],
   diary: [
     { icon: '📔', text: 'Tap Open my Diary' },
     { icon: '✏️', text: 'Make a page about your day' },

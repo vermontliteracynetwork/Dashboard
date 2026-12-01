@@ -1,0 +1,216 @@
+// Math placement assessment engine (Build Queue 780).
+//
+// About 30 real questions from her Bridges and Illustrative Mathematics
+// pages, adaptive like IXL's diagnostic and Renaissance Star: each item has
+// a difficulty on a grade scale (3.0 is the start of grade 3, 5.0 the start
+// of grade 5), built from the concept order (scripts/math-curriculum). The
+// estimate starts at 5.0 (her rule: "start roughly at beginning of 5th
+// grade"), moves up after a right answer and down after a wrong one, and the
+// steps shrink each time the direction changes (a staircase that settles on
+// the student's level). Items are spread across topics and domains so one
+// shaky area does not decide the whole score. Ends at 30 questions, or
+// earlier (never before 26) once the estimate has settled, or (after at
+// least 12) on five misses in a row at the bottom of the scale, so a student
+// is never left failing question after question.
+
+export interface PlacementItem {
+  id: string;
+  topic: string;
+  std: string;
+  /** difficulty on the grade scale, e.g. 4.35 */
+  diff: number;
+  prompt: string;
+  kind: 'mc' | 'number' | 'text';
+  choices?: string[];
+  answer: string;
+  /** other answers that are also right, e.g. "1 1/2" for "3/2" */
+  accept?: string[];
+  /** a picture of the problem from her page, when it needs one */
+  image?: string;
+  imageAlt?: string;
+  source: { c: 'B' | 'IM'; label: string; file: string; page: number };
+}
+
+export interface PlacementTopicInfo {
+  id: string;
+  title: string;
+  header: string;
+  grade: number;
+  diff: number;
+  std: string[];
+}
+
+export interface PlacementBank {
+  items: PlacementItem[];
+  topics: PlacementTopicInfo[];
+}
+
+export interface PlacementAnswer {
+  id: string;
+  given: string;
+  correct: boolean;
+  /** "I don't know yet" */
+  skipped?: boolean;
+  ms: number;
+  thetaBefore: number;
+}
+
+export interface PlacementSession {
+  id: string;
+  startedAt: string;
+  finishedAt?: string;
+  theta: number;
+  step: number;
+  lastDir: 0 | 1 | -1;
+  answers: PlacementAnswer[];
+}
+
+export const START_THETA = 5.0;
+export const MIN_THETA = 3.0;
+export const MAX_THETA = 5.95;
+const FIRST_STEP = 0.6;
+const MIN_STEP = 0.15;
+export const MAX_ITEMS = 30;
+const MIN_ITEMS = 26;
+
+export function newSession(id: string): PlacementSession {
+  return { id, startedAt: new Date().toISOString(), theta: START_THETA, step: FIRST_STEP, lastDir: 0, answers: [] };
+}
+
+const domainOf = (std: string) => std.split('.')[1] ?? '';
+
+/** The next question: closest to the current estimate, spread across topics and domains. */
+export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => number = Math.random): PlacementItem | null {
+  const asked = new Set(s.answers.map((a) => a.id));
+  const byId = new Map(bank.items.map((i) => [i.id, i]));
+  const topicCount: Record<string, number> = {};
+  for (const a of s.answers) {
+    const it = byId.get(a.id);
+    if (it) topicCount[it.topic] = (topicCount[it.topic] ?? 0) + 1;
+  }
+  const recent = s.answers.slice(-2).map((a) => byId.get(a.id)).filter(Boolean).map((i) => domainOf(i!.std));
+  const scored = bank.items
+    .filter((i) => !asked.has(i.id))
+    .map((i) => ({
+      i,
+      score:
+        Math.abs(i.diff - s.theta) +
+        0.45 * (topicCount[i.topic] ?? 0) +
+        (recent.includes(domainOf(i.std)) ? 0.12 * recent.filter((d) => d === domainOf(i.std)).length : 0) +
+        rand() * 0.05,
+    }))
+    .sort((a, b) => a.score - b.score);
+  return scored[0]?.i ?? null;
+}
+
+function parseNumber(raw: string): number | null {
+  const t = raw.trim().replace(/,/g, '').replace(/\s+/g, ' ');
+  if (!t) return null;
+  let m = t.match(/^(-?\d+) (\d+)\/(\d+)$/); // mixed number
+  if (m) return Number(m[1]) + (Number(m[1]) < 0 ? -1 : 1) * (Number(m[2]) / Number(m[3]));
+  m = t.match(/^(-?\d*\.?\d+)\/(\d*\.?\d+)$/);
+  if (m) return Number(m[2]) === 0 ? null : Number(m[1]) / Number(m[2]);
+  if (/^-?\d*\.?\d+$/.test(t)) return Number(t);
+  return null;
+}
+
+// typed answers: ignore spaces, capitals and punctuation; × and * both count as x (times)
+const normText = (s: string) => s.toLowerCase().replace(/[×*]/g, 'x').replace(/\bremainder\b|\brem\b/g, 'r').replace(/[^a-z0-9/.<>=()+\-]+/g, '');
+
+export function isCorrect(item: PlacementItem, given: string): boolean {
+  const answers = [item.answer, ...(item.accept ?? [])];
+  if (item.kind === 'mc') return answers.some((a) => a.trim() === given.trim());
+  if (item.kind === 'number') {
+    const g = parseNumber(given);
+    if (g === null) return false;
+    return answers.some((a) => {
+      const v = parseNumber(a);
+      return v !== null && Math.abs(v - g) < 1e-6;
+    });
+  }
+  return answers.some((a) => normText(a) === normText(given));
+}
+
+/** Record an answer and move the estimate. */
+export function answer(s: PlacementSession, item: PlacementItem, given: string, ms: number, skipped = false): PlacementSession {
+  const correct = !skipped && isCorrect(item, given);
+  const dir: 1 | -1 = correct ? 1 : -1;
+  let step = s.step;
+  if (s.lastDir !== 0 && dir !== s.lastDir) step = Math.max(MIN_STEP, step * 0.6);
+  const theta = Math.min(MAX_THETA, Math.max(MIN_THETA, s.theta + dir * step));
+  return {
+    ...s,
+    theta,
+    step,
+    lastDir: dir,
+    answers: [...s.answers, { id: item.id, given, correct, skipped: skipped || undefined, ms, thetaBefore: s.theta }],
+  };
+}
+
+export function isFinished(bank: PlacementBank, s: PlacementSession): boolean {
+  const n = s.answers.length;
+  if (n >= MAX_ITEMS) return true;
+  if (!nextItem(bank, s, () => 0)) return true;
+  const last5 = s.answers.slice(-5);
+  if (n >= 12 && last5.every((a) => !a.correct) && s.theta <= MIN_THETA + 0.01) return true;
+  if (n >= MIN_ITEMS && s.step <= MIN_STEP + 1e-9) {
+    const trail = [...s.answers.slice(-6).map((a) => a.thetaBefore), s.theta];
+    if (Math.max(...trail) - Math.min(...trail) < 0.4) return true;
+  }
+  return false;
+}
+
+export type TopicStatus = 'mastered' | 'learning' | 'notYet';
+
+export interface PlacementResult {
+  /** the settled estimate on the grade scale */
+  level: number;
+  /** "early grade 4", "middle of grade 4"... */
+  levelLabel: string;
+  correct: number;
+  total: number;
+  topics: { id: string; status: TopicStatus; asked: number; right: number }[];
+}
+
+export function levelLabel(level: number): string {
+  const g = Math.floor(level);
+  const f = level - g;
+  const part = f < 0.34 ? 'early' : f < 0.67 ? 'middle of' : 'late';
+  return `${part} grade ${g}`;
+}
+
+/**
+ * Each topic's status from the estimate and the answers. Learn now: a topic
+ * near the level, a topic missed at or below the level (a gap), or one got
+ * right above the level. Mastered: got right, or not asked and well below
+ * the level. Not yet: well above the level.
+ */
+export function result(bank: PlacementBank, s: PlacementSession): PlacementResult {
+  // The level is the average of the estimate over the later questions
+  // (the usual way to read a staircase), not just where it stopped.
+  const trail = [...s.answers.map((a) => a.thetaBefore), s.theta];
+  const settled = trail.length > 8 ? trail.slice(-10) : trail;
+  const level = s.answers.length ? settled.reduce((a, b) => a + b, 0) / settled.length : START_THETA;
+  const byId = new Map(bank.items.map((i) => [i.id, i]));
+  const asked: Record<string, { n: number; r: number }> = {};
+  for (const a of s.answers) {
+    const it = byId.get(a.id);
+    if (!it) continue;
+    asked[it.topic] ??= { n: 0, r: 0 };
+    asked[it.topic].n += 1;
+    if (a.correct) asked[it.topic].r += 1;
+  }
+  const topics = bank.topics.map((t) => {
+    const a = asked[t.id];
+    let status: TopicStatus;
+    if (a && a.r === a.n) status = t.diff <= level + 0.4 ? 'mastered' : 'learning';
+    else if (a && a.r === 0) status = t.diff <= level + 0.6 ? 'learning' : 'notYet';
+    else if (a) status = 'learning';
+    else status = t.diff < level - 0.3 ? 'mastered' : t.diff <= level + 0.4 ? 'learning' : 'notYet';
+    return { id: t.id, status, asked: a?.n ?? 0, right: a?.r ?? 0 };
+  });
+  return { level, levelLabel: levelLabel(level), correct: s.answers.filter((a) => a.correct).length, total: s.answers.length, topics };
+}
+
+/** Where a student's saved placement sessions live (a style_looks row, like World Box). */
+export const placementOwner = (studentId: string) => `mp:${studentId}`;

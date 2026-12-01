@@ -1,0 +1,3312 @@
+{
+ "items": [
+  {
+   "id": "addsub-1000-1",
+   "topic": "addsub-1000",
+   "std": "3.NBT.2",
+   "diff": 3.141,
+   "prompt": "Find the value of 472 \u2212 155 in a way that makes sense to you.",
+   "kind": "number",
+   "answer": "317",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 3 Teacher Guide, practice problem 1",
+    "file": "im3-3-tg",
+    "page": 62,
+    "book": "im3-3"
+   }
+  },
+  {
+   "id": "addsub-1000-2",
+   "topic": "addsub-1000",
+   "std": "3.NBT.2",
+   "diff": 3.141,
+   "prompt": "Find the value of each sum in any way that makes sense to you. 372 + 165",
+   "kind": "number",
+   "answer": "537",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 3 Teacher Guide, practice problem 9b",
+    "file": "im3-3-tg",
+    "page": 13,
+    "book": "im3-3"
+   }
+  },
+  {
+   "id": "addsub-1000-3",
+   "topic": "addsub-1000",
+   "std": "3.NBT.2",
+   "diff": 3.141,
+   "prompt": "Nina and Ricardo designed robots. Nina\u2019s robot can run for 235 minutes before the batteries need to be recharged. Ricardo\u2019s robot can run for 187 minutes before the batteries need recharging. How much longer can Nina\u2019s robot run than Ricardo\u2019s?",
+   "kind": "number",
+   "answer": "48",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 105",
+    "file": "br3-sb",
+    "page": 105,
+    "book": "br3-sb"
+   }
+  },
+  {
+   "id": "round-1",
+   "topic": "round",
+   "std": "3.NBT.1",
+   "diff": 3.084,
+   "prompt": "What is 346 rounded to the nearest ten?",
+   "kind": "number",
+   "answer": "350",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 3 Teacher Guide, practice problem 4a",
+    "file": "im3-3-tg",
+    "page": 109,
+    "book": "im3-3"
+   }
+  },
+  {
+   "id": "round-2",
+   "topic": "round",
+   "std": "3.NBT.1",
+   "diff": 3.084,
+   "prompt": "Round these numbers to the nearest hundred. 452",
+   "kind": "number",
+   "answer": "500",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 87",
+    "file": "br3-sb",
+    "page": 87,
+    "book": "br3-sb"
+   }
+  },
+  {
+   "id": "round-3",
+   "topic": "round",
+   "std": "3.NBT.1",
+   "diff": 3.084,
+   "prompt": "Which is the best estimate for 78 \u2212 29?",
+   "kind": "mc",
+   "answer": "50",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 105",
+    "file": "br3-sb",
+    "page": 105,
+    "book": "br3-sb"
+   },
+   "choices": [
+    "30",
+    "40",
+    "50",
+    "60"
+   ]
+  },
+  {
+   "id": "two-step-1",
+   "topic": "two-step",
+   "std": "3.OA.8",
+   "diff": 3.197,
+   "prompt": "There are 240 connecting cubes in the box. Five students each take 9 connecting cubes from the box. How many connecting cubes are left in the box? Solve the problem.",
+   "kind": "number",
+   "answer": "195",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 3 Teacher Guide, practice problem 3b",
+    "file": "im3-3-tg",
+    "page": 146,
+    "book": "im3-3"
+   }
+  },
+  {
+   "id": "two-step-2",
+   "topic": "two-step",
+   "std": "3.OA.8",
+   "diff": 3.197,
+   "prompt": "Alfonso had $23. He spent $8 at the store during the day. That night, his dad gave him $5 for his allowance. How much money did Alfonso have at the end of the day?",
+   "kind": "number",
+   "answer": "20",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 38",
+    "file": "br3-sb",
+    "page": 38,
+    "book": "br3-sb"
+   },
+   "accept": [
+    "$20",
+    "20.00"
+   ]
+  },
+  {
+   "id": "time-1",
+   "topic": "time",
+   "std": "3.MD.1",
+   "diff": 3.253,
+   "prompt": "Mai left to walk the dog at 6:50 a.m., and she returned at 7:44 a.m. How many minutes did Mai spend walking the dog?",
+   "kind": "number",
+   "answer": "54",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 6 Teacher Guide, practice problem 2",
+    "file": "im3-6-tg",
+    "page": 87,
+    "book": "im3-6"
+   },
+   "accept": [
+    "54 minutes",
+    "54 min"
+   ]
+  },
+  {
+   "id": "time-2",
+   "topic": "time",
+   "std": "3.MD.1",
+   "diff": 3.253,
+   "prompt": "Tifani\u2019s school ended at 3:30. She went to soccer practice after school for 1 hour and 15 minutes. Then it took her 10 minutes to walk home. When did she arrive home?",
+   "kind": "number",
+   "answer": "4:55",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 113",
+    "file": "br3-sb",
+    "page": 113,
+    "book": "br3-sb"
+   },
+   "accept": [
+    "4:55 p.m.",
+    "4:55 pm"
+   ]
+  },
+  {
+   "id": "time-3",
+   "topic": "time",
+   "std": "3.MD.1",
+   "diff": 3.253,
+   "prompt": "Andre started soccer practice at 3:45 p.m. Andre was at soccer practice for 110 minutes. What time did soccer practice end?",
+   "kind": "number",
+   "answer": "5:35",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 6 Teacher Guide, practice problem 3b",
+    "file": "im3-6-tg",
+    "page": 88,
+    "book": "im3-6"
+   },
+   "accept": [
+    "5:35 p.m.",
+    "5:35 pm"
+   ]
+  },
+  {
+   "id": "mult-meaning-1",
+   "topic": "mult-meaning",
+   "std": "3.OA.1",
+   "diff": 3.309,
+   "prompt": "There are 5 rows of chairs in the room. There are 4 chairs in each row. How many chairs are in the room?",
+   "kind": "number",
+   "answer": "20",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 1 Teacher Guide, practice problem 4b",
+    "file": "im3-1-tg",
+    "page": 151,
+    "book": "im3-1"
+   }
+  },
+  {
+   "id": "mult-meaning-2",
+   "topic": "mult-meaning",
+   "std": "3.OA.1",
+   "diff": 3.309,
+   "prompt": "How many squares are there in the array below?",
+   "kind": "number",
+   "answer": "24",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 67",
+    "file": "br3-sb",
+    "page": 67,
+    "book": "br3-sb"
+   },
+   "image": "/math-placement/mult-meaning-2.png",
+   "imageAlt": "The picture for this problem from B_G3 Student Book, page 67."
+  },
+  {
+   "id": "div-meaning-1",
+   "topic": "div-meaning",
+   "std": "3.OA.2",
+   "diff": 3.366,
+   "prompt": "There are 30 oranges. They are packed into 5 bags with the same number of oranges in each bag. How many oranges are in each bag?",
+   "kind": "number",
+   "answer": "6",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 4 Teacher Guide, practice problem 7a",
+    "file": "im3-4-tg",
+    "page": 13,
+    "book": "im3-4"
+   }
+  },
+  {
+   "id": "div-meaning-2",
+   "topic": "div-meaning",
+   "std": "3.OA.2",
+   "diff": 3.366,
+   "prompt": "Mr. See has a collection of stamps. He has 45 total stamps, with 9 stamps on each page. How many pages of stamps does he have?",
+   "kind": "number",
+   "answer": "5",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 171",
+    "file": "br3-sb",
+    "page": 171,
+    "book": "br3-sb"
+   }
+  },
+  {
+   "id": "md-story-100-1",
+   "topic": "md-story-100",
+   "std": "3.OA.3",
+   "diff": 3.422,
+   "prompt": "There are 50 petals on some flowers. Each flower has 5 petals. How many flowers are there?",
+   "kind": "number",
+   "answer": "10",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 1 Teacher Guide, practice problem 7b",
+    "file": "im3-1-tg",
+    "page": 93,
+    "book": "im3-1"
+   }
+  },
+  {
+   "id": "md-story-100-2",
+   "topic": "md-story-100",
+   "std": "3.OA.3",
+   "diff": 3.422,
+   "prompt": "Wally is cleaning the windows of the grocery store. Each window has 7 rows of windowpanes. Each row has 6 windowpanes. How many windowpanes does Wally need to clean in each window?",
+   "kind": "number",
+   "answer": "42",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 64",
+    "file": "br3-sb",
+    "page": 64,
+    "book": "br3-sb"
+   }
+  },
+  {
+   "id": "unit-fractions-1",
+   "topic": "unit-fractions",
+   "std": "3.NF.1",
+   "diff": 3.478,
+   "prompt": "What fraction of the whole rectangle is shaded?",
+   "kind": "number",
+   "answer": "1/6",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 5 Teacher Guide, practice problem 6a",
+    "file": "im3-5-tg",
+    "page": 11,
+    "book": "im3-5"
+   },
+   "image": "/math-placement/unit-fractions-1.png",
+   "imageAlt": "The picture for this problem from IM_G3 Unit 5 Teacher Guide, practice problem 6a."
+  },
+  {
+   "id": "unit-fractions-2",
+   "topic": "unit-fractions",
+   "std": "3.NF.1",
+   "diff": 3.478,
+   "prompt": "What fraction of the rectangle is shaded?",
+   "kind": "number",
+   "answer": "5/8",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 5 Teacher Guide, practice problem 7a",
+    "file": "im3-5-tg",
+    "page": 12,
+    "book": "im3-5"
+   },
+   "image": "/math-placement/unit-fractions-2.png",
+   "imageAlt": "The picture for this problem from IM_G3 Unit 5 Teacher Guide, practice problem 7a."
+  },
+  {
+   "id": "frac-numberline-1",
+   "topic": "frac-numberline",
+   "std": "3.NF.2",
+   "diff": 3.534,
+   "prompt": "During P.E., teams of 3 people run a relay. Each person runs 1/4 of the way around the track. What fraction of the way around the track does the race end?",
+   "kind": "number",
+   "answer": "3/4",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 140",
+    "file": "br3-sb",
+    "page": 140,
+    "book": "br3-sb"
+   },
+   "accept": [
+    "3/4 of the way"
+   ]
+  },
+  {
+   "id": "frac-numberline-2",
+   "topic": "frac-numberline",
+   "std": "3.NF.2",
+   "diff": 3.534,
+   "prompt": "On the ranch, fences are located every 1/6 of a mile. If I stop at the fifth fence, how much of a mile did I travel?",
+   "kind": "number",
+   "answer": "5/6",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 141",
+    "file": "br3-sb",
+    "page": 141,
+    "book": "br3-sb"
+   },
+   "accept": [
+    "5/6 of a mile",
+    "5/6 mile"
+   ]
+  },
+  {
+   "id": "frac-equiv-3-1",
+   "topic": "frac-equiv-3",
+   "std": "3.NF.3",
+   "diff": 3.591,
+   "prompt": "Are 2/3 and 4/6 equivalent?",
+   "kind": "mc",
+   "answer": "Yes",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 5 Teacher Guide, practice problem 1a",
+    "file": "im3-5-tg",
+    "page": 135,
+    "book": "im3-5"
+   },
+   "choices": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "id": "frac-equiv-3-2",
+   "topic": "frac-equiv-3",
+   "std": "3.NF.3c",
+   "diff": 3.591,
+   "prompt": "Is 88/8 equivalent to a whole number?",
+   "kind": "mc",
+   "answer": "Yes",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 5 Teacher Guide, practice problem 4b",
+    "file": "im3-5-tg",
+    "page": 97,
+    "book": "im3-5"
+   },
+   "choices": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "id": "frac-equiv-3-3",
+   "topic": "frac-equiv-3",
+   "std": "3.NF.3b",
+   "diff": 3.591,
+   "prompt": "I\u2019m walking my dog 3/6 of the way to the park this morning. Another fraction name for 3/6 is _____.",
+   "kind": "number",
+   "answer": "1/2",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 141",
+    "file": "br3-sb",
+    "page": 141,
+    "book": "br3-sb"
+   },
+   "accept": [
+    "2/4",
+    "4/8"
+   ]
+  },
+  {
+   "id": "frac-compare-3-1",
+   "topic": "frac-compare-3",
+   "std": "3.NF.3d",
+   "diff": 3.647,
+   "prompt": "Use the symbol > or < to make each statement true. 5/3 _____ 5/2",
+   "kind": "mc",
+   "answer": "<",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 5 Teacher Guide, practice problem 3a",
+    "file": "im3-5-tg",
+    "page": 135,
+    "book": "im3-5"
+   },
+   "choices": [
+    ">",
+    "<"
+   ]
+  },
+  {
+   "id": "frac-compare-3-2",
+   "topic": "frac-compare-3",
+   "std": "3.NF.3d",
+   "diff": 3.647,
+   "prompt": "Use the symbol > or < to make each statement true. 3/4 _____ 5/4",
+   "kind": "mc",
+   "answer": "<",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 5 Teacher Guide, practice problem 3b",
+    "file": "im3-5-tg",
+    "page": 135,
+    "book": "im3-5"
+   },
+   "choices": [
+    ">",
+    "<"
+   ]
+  },
+  {
+   "id": "frac-compare-3-3",
+   "topic": "frac-compare-3",
+   "std": "3.NF.3d",
+   "diff": 3.647,
+   "prompt": "Tyler kicked the ball 5/8 the length of the playground. Andre kicked the ball 5/6 the length of the same playground. Andre says he kicked the ball farther. Do you agree?",
+   "kind": "mc",
+   "answer": "Yes",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 5 Teacher Guide, practice problem 4b",
+    "file": "im3-5-tg",
+    "page": 136,
+    "book": "im3-5"
+   },
+   "choices": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "id": "graphs-1",
+   "topic": "graphs",
+   "std": "3.MD.3",
+   "diff": 3.703,
+   "prompt": "The bar graph shows the numbers of different kinds of nuts in a bowl. How many more pistachios are there than walnuts?",
+   "kind": "number",
+   "answer": "27",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 1 Teacher Guide, practice problem 12a",
+    "file": "im3-1-tg",
+    "page": 21,
+    "book": "im3-1"
+   },
+   "accept": [
+    "26",
+    "28"
+   ],
+   "image": "/math-placement/graphs-1.png",
+   "imageAlt": "The picture for this problem from IM_G3 Unit 1 Teacher Guide, practice problem 12a."
+  },
+  {
+   "id": "graphs-2",
+   "topic": "graphs",
+   "std": "3.MD.3",
+   "diff": 3.703,
+   "prompt": "Look at the graphs. How many more students voted for strawberry than vanilla?",
+   "kind": "number",
+   "answer": "6",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 71",
+    "file": "br3-sb",
+    "page": 71,
+    "book": "br3-sb"
+   },
+   "image": "/math-placement/graphs-2.png",
+   "imageAlt": "The picture for this problem from B_G3 Student Book, page 71."
+  },
+  {
+   "id": "mass-volume-1",
+   "topic": "mass-volume",
+   "std": "3.MD.2",
+   "diff": 3.028,
+   "prompt": "What is the volume of liquid shown in the container?",
+   "kind": "number",
+   "answer": "2 2/4",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 6 Teacher Guide, practice problem 3a",
+    "file": "im3-6-tg",
+    "page": 58,
+    "book": "im3-6"
+   },
+   "accept": [
+    "2 1/2",
+    "10/4",
+    "5/2"
+   ],
+   "image": "/math-placement/mass-volume-1.png",
+   "imageAlt": "The picture for this problem from IM_G3 Unit 6 Teacher Guide, practice problem 3a."
+  },
+  {
+   "id": "mass-volume-2",
+   "topic": "mass-volume",
+   "std": "3.MD.2",
+   "diff": 3.028,
+   "prompt": "Mr. Measure found the mass of 2 rocks. A gray rock has a mass of 276 g. A black rock has a mass of 413 g. How much more mass does the black rock have?",
+   "kind": "number",
+   "answer": "137",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 129",
+    "file": "br3-sb",
+    "page": 129,
+    "book": "br3-sb"
+   }
+  },
+  {
+   "id": "mass-volume-3",
+   "topic": "mass-volume",
+   "std": "3.MD.2",
+   "diff": 3.028,
+   "prompt": "Decide whether the volume of each container is more than 1 liter, less than 1 liter, or about 1 liter. a cup",
+   "kind": "mc",
+   "answer": "less than 1 liter",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 6 Teacher Guide, practice problem 2b",
+    "file": "im3-6-tg",
+    "page": 57,
+    "book": "im3-6"
+   },
+   "choices": [
+    "more than 1 liter",
+    "less than 1 liter",
+    "about 1 liter"
+   ]
+  },
+  {
+   "id": "area-meaning-1",
+   "topic": "area-meaning",
+   "std": "3.MD.6",
+   "diff": 3.759,
+   "prompt": "Find the area of the rectangle.",
+   "kind": "number",
+   "answer": "40",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 2 Teacher Guide, practice problem 8",
+    "file": "im3-2-tg",
+    "page": 13,
+    "book": "im3-2"
+   },
+   "image": "/math-placement/area-meaning-1.png",
+   "imageAlt": "The picture for this problem from IM_G3 Unit 2 Teacher Guide, practice problem 8."
+  },
+  {
+   "id": "area-meaning-2",
+   "topic": "area-meaning",
+   "std": "3.MD.6",
+   "diff": 3.759,
+   "prompt": "The sides of the rectangle are marked in centimeters. What is the area of the rectangle?",
+   "kind": "number",
+   "answer": "28",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 2 Teacher Guide, practice problem 4",
+    "file": "im3-2-tg",
+    "page": 52,
+    "book": "im3-2"
+   },
+   "accept": [
+    "28 square centimeters",
+    "28 sq cm"
+   ],
+   "image": "/math-placement/area-meaning-2.png",
+   "imageAlt": "The picture for this problem from IM_G3 Unit 2 Teacher Guide, practice problem 4."
+  },
+  {
+   "id": "area-mult-1",
+   "topic": "area-mult",
+   "std": "3.MD.7",
+   "diff": 3.816,
+   "prompt": "What is the area of this figure in square units?",
+   "kind": "number",
+   "answer": "50",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 2 Teacher Guide, practice problem 1",
+    "file": "im3-2-tg",
+    "page": 113,
+    "book": "im3-2"
+   },
+   "accept": [
+    "50 square units"
+   ],
+   "image": "/math-placement/area-mult-1.png",
+   "imageAlt": "The picture for this problem from IM_G3 Unit 2 Teacher Guide, practice problem 1."
+  },
+  {
+   "id": "area-mult-2",
+   "topic": "area-mult",
+   "std": "3.MD.7",
+   "diff": 3.816,
+   "prompt": "Find the area of this shape in square units.",
+   "kind": "number",
+   "answer": "23",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 213",
+    "file": "br3-sb",
+    "page": 213,
+    "book": "br3-sb"
+   },
+   "accept": [
+    "23 sq. units",
+    "23 square units"
+   ],
+   "image": "/math-placement/area-mult-2.png",
+   "imageAlt": "The picture for this problem from B_G3 Student Book, page 213."
+  },
+  {
+   "id": "perimeter-1",
+   "topic": "perimeter",
+   "std": "3.MD.8",
+   "diff": 3.872,
+   "prompt": "A rectangular card has an area of 60 square centimeters. It is 4 centimeters longer than it is wide. What is the perimeter of the card?",
+   "kind": "number",
+   "answer": "32",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 7 Teacher Guide, practice problem 1",
+    "file": "im3-7-tg",
+    "page": 93,
+    "book": "im3-7"
+   },
+   "accept": [
+    "32 centimeters",
+    "32 cm"
+   ]
+  },
+  {
+   "id": "perimeter-2",
+   "topic": "perimeter",
+   "std": "3.MD.8",
+   "diff": 3.872,
+   "prompt": "Find the perimeter of figure a. Each space between two dots is 1 unit.",
+   "kind": "number",
+   "answer": "20",
+   "source": {
+    "c": "IM",
+    "label": "IM_G3 Unit 7 Teacher Guide, practice problem 1a",
+    "file": "im3-7-tg",
+    "page": 57,
+    "book": "im3-7"
+   },
+   "accept": [
+    "20 units"
+   ],
+   "image": "/math-placement/perimeter-2.png",
+   "imageAlt": "The picture for this problem from IM_G3 Unit 7 Teacher Guide, practice problem 1a."
+  },
+  {
+   "id": "perimeter-3",
+   "topic": "perimeter",
+   "std": "3.MD.8",
+   "diff": 3.872,
+   "prompt": "Perimeter is the distance around a rectangle. What is the perimeter of rectangle b?",
+   "kind": "number",
+   "answer": "18",
+   "source": {
+    "c": "B",
+    "label": "B_G3 Student Book, page 213",
+    "file": "br3-sb",
+    "page": 213,
+    "book": "br3-sb"
+   },
+   "accept": [
+    "18 units"
+   ],
+   "image": "/math-placement/perimeter-3.png",
+   "imageAlt": "The picture for this problem from B_G3 Student Book, page 213."
+  },
+  {
+   "id": "addsub-million-1",
+   "topic": "addsub-million",
+   "std": "4.NBT.4",
+   "diff": 4.02,
+   "prompt": "Clare walks 11,243 steps on Saturday and 12,485 steps on Sunday. How many steps does Clare take altogether on Saturday and Sunday?",
+   "kind": "number",
+   "answer": "23728",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 4 Teacher Guide, practice problem 1a",
+    "file": "im4-4-tg",
+    "page": 164,
+    "book": "im4-4"
+   },
+   "accept": [
+    "23,728"
+   ]
+  },
+  {
+   "id": "addsub-million-2",
+   "topic": "addsub-million",
+   "std": "4.NBT.4",
+   "diff": 4.02,
+   "prompt": "Solve: 2,623 \u2212 524",
+   "kind": "number",
+   "answer": "2099",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 150",
+    "file": "br4-sb",
+    "page": 150,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "2,099"
+   ]
+  },
+  {
+   "id": "addsub-million-3",
+   "topic": "addsub-million",
+   "std": "4.NBT.4",
+   "diff": 4.02,
+   "prompt": "In 2018, the population of Boston is estimated as 694,583 and the population of Seattle is estimated as 744,995. Find the difference in the populations of the 2 cities.",
+   "kind": "number",
+   "answer": "50412",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 4 Teacher Guide, practice problem 5c",
+    "file": "im4-4-tg",
+    "page": 166,
+    "book": "im4-4"
+   },
+   "accept": [
+    "50,412"
+   ]
+  },
+  {
+   "id": "pv-million-1",
+   "topic": "pv-million",
+   "std": "4.NBT.2",
+   "diff": 4.098,
+   "prompt": "What is the value of the 6 in 16,803?",
+   "kind": "number",
+   "answer": "6000",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 4 Teacher Guide, practice problem 5b",
+    "file": "im4-4-tg",
+    "page": 58,
+    "book": "im4-4"
+   },
+   "accept": [
+    "6,000"
+   ]
+  },
+  {
+   "id": "pv-million-2",
+   "topic": "pv-million",
+   "std": "4.NBT.2",
+   "diff": 4.098,
+   "prompt": "Write two hundred fifty-three thousand, eight hundred eighteen in numbers.",
+   "kind": "number",
+   "answer": "253818",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 142",
+    "file": "br4-sb",
+    "page": 142,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "253,818"
+   ]
+  },
+  {
+   "id": "pv-ten-times-1",
+   "topic": "pv-ten-times",
+   "std": "4.NBT.1",
+   "diff": 4.137,
+   "prompt": "How many hundreds are there in 8,500?",
+   "kind": "number",
+   "answer": "85",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 4 Teacher Guide, practice problem 1b",
+    "file": "im4-4-tg",
+    "page": 57,
+    "book": "im4-4"
+   },
+   "accept": [
+    "85 hundreds"
+   ]
+  },
+  {
+   "id": "pv-ten-times-2",
+   "topic": "pv-ten-times",
+   "std": "4.NBT.1",
+   "diff": 4.137,
+   "prompt": "A strip is made of 10 units. Max has 5 strips. Amelia has 10 times as many strips as Max. How many units are in Amelia's strips in all?",
+   "kind": "number",
+   "answer": "500",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 51",
+    "file": "br4-sb",
+    "page": 51,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "500 units"
+   ],
+   "image": "/math-placement/pv-ten-times-2.png",
+   "imageAlt": "The picture for this problem from B_G4 Student Book, page 51."
+  },
+  {
+   "id": "pv-ten-times-3",
+   "topic": "pv-ten-times",
+   "std": "4.NBT.1",
+   "diff": 4.137,
+   "prompt": "Complete this statement so that it is true: The value of the 6 in 675,219 is ______ times that of the 6 in 165.",
+   "kind": "number",
+   "answer": "10000",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 6 Teacher Guide, practice problem 4b",
+    "file": "im4-6-tg",
+    "page": 13,
+    "book": "im4-6"
+   },
+   "accept": [
+    "10,000"
+   ]
+  },
+  {
+   "id": "round-big-1",
+   "topic": "round-big",
+   "std": "4.NBT.3",
+   "diff": 4.176,
+   "prompt": "For the number 583,642: What is the nearest multiple of 10,000?",
+   "kind": "number",
+   "answer": "580000",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 4 Teacher Guide, practice problem 4b",
+    "file": "im4-4-tg",
+    "page": 109,
+    "book": "im4-4"
+   },
+   "accept": [
+    "580,000"
+   ]
+  },
+  {
+   "id": "round-big-2",
+   "topic": "round-big",
+   "std": "4.NBT.3",
+   "diff": 4.176,
+   "prompt": "What is 6,780 rounded to the nearest thousand?",
+   "kind": "mc",
+   "answer": "7,000",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 139",
+    "file": "br4-sb",
+    "page": 139,
+    "book": "br4-sb"
+   },
+   "choices": [
+    "5,000",
+    "6,000",
+    "7,000",
+    "8,000"
+   ]
+  },
+  {
+   "id": "mult-compare-1",
+   "topic": "mult-compare",
+   "std": "4.OA.1",
+   "diff": 4.215,
+   "prompt": "Mai exercised 3 times as many hours as Tyler last week. Mai exercised for 15 hours. How many hours did Tyler exercise last week?",
+   "kind": "number",
+   "answer": "5",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 5 Teacher Guide, practice problem 7b",
+    "file": "im4-5-tg",
+    "page": 14,
+    "book": "im4-5"
+   },
+   "accept": [
+    "5 hours"
+   ]
+  },
+  {
+   "id": "mult-compare-2",
+   "topic": "mult-compare",
+   "std": "4.OA.2",
+   "diff": 4.215,
+   "prompt": "Jenny bought a book and a DVD. The book cost $21. That was 3 times more than the DVD. How much did the DVD cost?",
+   "kind": "number",
+   "answer": "7",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 41",
+    "file": "br4-sb",
+    "page": 41,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "$7",
+    "7 dollars"
+   ]
+  },
+  {
+   "id": "md-story-1",
+   "topic": "md-story",
+   "std": "4.OA.3",
+   "diff": 4.254,
+   "prompt": "An author takes a 4-hour airplane flight. The plane flies 478 miles each hour. A photographer takes a 4-hour drive. The car travels 57 miles each hour. How many miles farther did the author travel than the photographer?",
+   "kind": "number",
+   "answer": "1684",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 6 Teacher Guide, practice problem 1c",
+    "file": "im4-6-tg",
+    "page": 192,
+    "book": "im4-6"
+   },
+   "accept": [
+    "1,684",
+    "1684 miles"
+   ]
+  },
+  {
+   "id": "md-story-2",
+   "topic": "md-story",
+   "std": "4.OA.3",
+   "diff": 4.254,
+   "prompt": "Lin scored 6 points in her basketball game on Saturday. She scored 3 times as many points in her basketball game on Sunday. How many points did Lin score altogether in the two games?",
+   "kind": "number",
+   "answer": "24",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 5 Teacher Guide, practice problem 9",
+    "file": "im4-5-tg",
+    "page": 15,
+    "book": "im4-5"
+   },
+   "accept": [
+    "24 points"
+   ]
+  },
+  {
+   "id": "factors-1",
+   "topic": "factors",
+   "std": "4.OA.4",
+   "diff": 4.293,
+   "prompt": "How many factors does 36 have? Hint: find the factor pairs of 36 first.",
+   "kind": "number",
+   "answer": "9",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 1 Teacher Guide, practice problem 2b",
+    "file": "im4-1-tg",
+    "page": 47,
+    "book": "im4-1"
+   }
+  },
+  {
+   "id": "factors-2",
+   "topic": "factors",
+   "std": "4.OA.4",
+   "diff": 4.293,
+   "prompt": "Mario saw bags of marbles for sale at the store. One bag had 49 marbles in it. Mario wondered if he could organize the 49 marbles into equal piles. Is 49 prime or composite?",
+   "kind": "mc",
+   "answer": "composite",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 74",
+    "file": "br4-sb",
+    "page": 74,
+    "book": "br4-sb"
+   },
+   "choices": [
+    "prime",
+    "composite"
+   ]
+  },
+  {
+   "id": "patterns-1",
+   "topic": "patterns",
+   "std": "4.OA.5",
+   "diff": 4.333,
+   "prompt": "Diego types the letters a, s, d, f and then repeats them in that order, over and over. What is the 20th letter Diego will type?",
+   "kind": "mc",
+   "answer": "f",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 6 Teacher Guide, practice problem 7a",
+    "file": "im4-6-tg",
+    "page": 14,
+    "book": "im4-6"
+   },
+   "choices": [
+    "a",
+    "s",
+    "d",
+    "f"
+   ]
+  },
+  {
+   "id": "patterns-2",
+   "topic": "patterns",
+   "std": "4.OA.5",
+   "diff": 4.333,
+   "prompt": "Mai follows a rule to create a pattern of square blocks. Her rule is to keep adding 1 square to the top of her L design and 1 square to the right. Will Mai's pattern ever use 20 squares?",
+   "kind": "mc",
+   "answer": "No",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 6 Teacher Guide, practice problem 6b",
+    "file": "im4-6-tg",
+    "page": 14,
+    "book": "im4-6"
+   },
+   "choices": [
+    "Yes",
+    "No"
+   ],
+   "image": "/math-placement/patterns-2.png",
+   "imageAlt": "The picture for this problem from IM_G4 Unit 6 Teacher Guide, practice problem 6b."
+  },
+  {
+   "id": "mult-multi-1",
+   "topic": "mult-multi",
+   "std": "4.NBT.5",
+   "diff": 4.372,
+   "prompt": "Find the value of 7 \u00d7 64. Use a diagram if it is helpful.",
+   "kind": "number",
+   "answer": "448",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 6 Teacher Guide, practice problem 2",
+    "file": "im4-6-tg",
+    "page": 56,
+    "book": "im4-6"
+   }
+  },
+  {
+   "id": "mult-multi-2",
+   "topic": "mult-multi",
+   "std": "4.NBT.5",
+   "diff": 4.372,
+   "prompt": "Solve: 325 \u00d7 7",
+   "kind": "number",
+   "answer": "2275",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 286",
+    "file": "br4-sb",
+    "page": 286,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "2,275"
+   ]
+  },
+  {
+   "id": "mult-multi-3",
+   "topic": "mult-multi",
+   "std": "4.NBT.5",
+   "diff": 4.372,
+   "prompt": "Solve: 15 \u00d7 21",
+   "kind": "number",
+   "answer": "315",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 58",
+    "file": "br4-sb",
+    "page": 58,
+    "book": "br4-sb"
+   }
+  },
+  {
+   "id": "div-multi-1",
+   "topic": "div-multi",
+   "std": "4.NBT.6",
+   "diff": 4.411,
+   "prompt": "Use partial quotients to find the value of 637 \u00f7 4.",
+   "kind": "text",
+   "answer": "159 R 1",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 6 Teacher Guide, practice problem 7a",
+    "file": "im4-6-tg",
+    "page": 124,
+    "book": "im4-6"
+   },
+   "accept": [
+    "159 r 1",
+    "159 R1",
+    "159r1",
+    "159 remainder 1",
+    "159 with 1 left over"
+   ]
+  },
+  {
+   "id": "div-multi-2",
+   "topic": "div-multi",
+   "std": "4.NBT.6",
+   "diff": 4.411,
+   "prompt": "Clare has 194 square tiles. Can Clare put all of her tiles in 6 rows with the same number of tiles in each row?",
+   "kind": "mc",
+   "answer": "No",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 6 Teacher Guide, practice problem 2",
+    "file": "im4-6-tg",
+    "page": 121,
+    "book": "im4-6"
+   },
+   "choices": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "id": "div-multi-3",
+   "topic": "div-multi",
+   "std": "4.NBT.6",
+   "diff": 4.411,
+   "prompt": "What is the value of 3,420 \u00f7 5? Use partial quotients to show your reasoning.",
+   "kind": "number",
+   "answer": "684",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 6 Teacher Guide, practice problem 6",
+    "file": "im4-6-tg",
+    "page": 123,
+    "book": "im4-6"
+   }
+  },
+  {
+   "id": "frac-equiv-1",
+   "topic": "frac-equiv",
+   "std": "4.NF.1",
+   "diff": 4.45,
+   "prompt": "Which of these fractions can be represented by the point on the number line?",
+   "kind": "mc",
+   "answer": "94/100",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 2 Teacher Guide, practice problem 2",
+    "file": "im4-2-tg",
+    "page": 67,
+    "book": "im4-2"
+   },
+   "choices": [
+    "86/100",
+    "90/100",
+    "94/100",
+    "101/100"
+   ],
+   "image": "/math-placement/frac-equiv-1.png",
+   "imageAlt": "The picture for this problem from IM_G4 Unit 2 Teacher Guide, practice problem 2."
+  },
+  {
+   "id": "frac-equiv-2",
+   "topic": "frac-equiv",
+   "std": "4.NF.1",
+   "diff": 4.45,
+   "prompt": "Use the number line to help. Which sign makes this true: 2/3 \u25ef 4/6?",
+   "kind": "mc",
+   "answer": "=",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 94",
+    "file": "br4-sb",
+    "page": 94,
+    "book": "br4-sb"
+   },
+   "choices": [
+    "<",
+    ">",
+    "="
+   ],
+   "image": "/math-placement/frac-equiv-2.png",
+   "imageAlt": "The picture for this problem from B_G4 Student Book, page 94."
+  },
+  {
+   "id": "frac-compare-1",
+   "topic": "frac-compare",
+   "std": "4.NF.2",
+   "diff": 4.489,
+   "prompt": "A water fountain is 7/10 mile from the start of a hiking trail. A pond is 3/5 mile from the start of the trail. A hiker begins walking at the start of the trail. Which will the hiker pass first, the water fountain or the pond?",
+   "kind": "mc",
+   "answer": "the pond",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 2 Teacher Guide, practice problem 3",
+    "file": "im4-2-tg",
+    "page": 113,
+    "book": "im4-2"
+   },
+   "choices": [
+    "the water fountain",
+    "the pond"
+   ]
+  },
+  {
+   "id": "frac-compare-2",
+   "topic": "frac-compare",
+   "std": "4.NF.2",
+   "diff": 4.489,
+   "prompt": "Which fraction is greater: 2/3 or 3/5?",
+   "kind": "mc",
+   "answer": "2/3",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 268",
+    "file": "br4-sb",
+    "page": 268,
+    "book": "br4-sb"
+   },
+   "choices": [
+    "2/3",
+    "3/5"
+   ]
+  },
+  {
+   "id": "frac-addsub-like-1",
+   "topic": "frac-addsub-like",
+   "std": "4.NF.3",
+   "diff": 4.528,
+   "prompt": "Elena is making friendship necklaces and wants the chain and clasp to be a total of 18 1/4 inches long. She is going to use a clasp that is 2 3/4 inches long. How long does her chain need to be?",
+   "kind": "number",
+   "answer": "15 2/4",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 3 Teacher Guide, practice problem 5",
+    "file": "im4-3-tg",
+    "page": 68,
+    "book": "im4-3"
+   },
+   "accept": [
+    "15 1/2",
+    "62/4",
+    "31/2",
+    "15.5",
+    "15 2/4 inches",
+    "15 1/2 inches"
+   ]
+  },
+  {
+   "id": "frac-addsub-like-2",
+   "topic": "frac-addsub-like",
+   "std": "4.NF.3",
+   "diff": 4.528,
+   "prompt": "Find each sum. 5/8 + 6/8 =",
+   "kind": "number",
+   "answer": "11/8",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 107",
+    "file": "br4-sb",
+    "page": 107,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "1 3/8"
+   ]
+  },
+  {
+   "id": "frac-addsub-like-3",
+   "topic": "frac-addsub-like",
+   "std": "4.NF.3",
+   "diff": 4.528,
+   "prompt": "Find each difference. 1 3/8 - 2/8 =",
+   "kind": "number",
+   "answer": "1 1/8",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 107",
+    "file": "br4-sb",
+    "page": 107,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "9/8"
+   ]
+  },
+  {
+   "id": "frac-times-whole-1",
+   "topic": "frac-times-whole",
+   "std": "4.NF.4",
+   "diff": 4.567,
+   "prompt": "Each bead weighs 5/8 gram. How much do 7 beads weigh?",
+   "kind": "number",
+   "answer": "35/8",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 3 Teacher Guide, practice problem 10",
+    "file": "im4-3-tg",
+    "page": 16,
+    "book": "im4-3"
+   },
+   "accept": [
+    "4 3/8"
+   ]
+  },
+  {
+   "id": "frac-times-whole-2",
+   "topic": "frac-times-whole",
+   "std": "4.NF.4",
+   "diff": 4.567,
+   "prompt": "Mrs. Wiggens is hosting her annual class picnic. She wants to give each student 3/4 of a candy bar for a dessert treat. How many candy bars will she need for two students?",
+   "kind": "number",
+   "answer": "6/4",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 114",
+    "file": "br4-sb",
+    "page": 114,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "1 2/4",
+    "1 1/2",
+    "3/2",
+    "1.5"
+   ]
+  },
+  {
+   "id": "lines-angles-1",
+   "topic": "lines-angles",
+   "std": "4.G.1",
+   "diff": 4.646,
+   "prompt": "Look at the lines in box a. Which words describe them?",
+   "kind": "mc",
+   "answer": "parallel lines",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 186",
+    "file": "br4-sb",
+    "page": 186,
+    "book": "br4-sb"
+   },
+   "choices": [
+    "intersecting lines",
+    "parallel lines",
+    "perpendicular"
+   ],
+   "image": "/math-placement/lines-angles-1.png",
+   "imageAlt": "The picture for this problem from B_G4 Student Book, page 186."
+  },
+  {
+   "id": "lines-angles-2",
+   "topic": "lines-angles",
+   "std": "4.G.1",
+   "diff": 4.646,
+   "prompt": "Look at shape 4, the square. What kind of angles does it have? Use the words zero, acute, right, obtuse, or straight.",
+   "kind": "mc",
+   "answer": "right",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 171",
+    "file": "br4-sb",
+    "page": 171,
+    "book": "br4-sb"
+   },
+   "choices": [
+    "zero",
+    "acute",
+    "right",
+    "obtuse",
+    "straight"
+   ],
+   "image": "/math-placement/lines-angles-2.png",
+   "imageAlt": "The picture for this problem from B_G4 Student Book, page 171."
+  },
+  {
+   "id": "symmetry-1",
+   "topic": "symmetry",
+   "std": "4.G.3",
+   "diff": 4.685,
+   "prompt": "Look at shape 5, the square. How many lines of symmetry does a square have?",
+   "kind": "number",
+   "answer": "4",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 192",
+    "file": "br4-sb",
+    "page": 192,
+    "book": "br4-sb"
+   },
+   "image": "/math-placement/symmetry-1.png",
+   "imageAlt": "The picture for this problem from B_G4 Student Book, page 192."
+  },
+  {
+   "id": "symmetry-2",
+   "topic": "symmetry",
+   "std": "4.G.3",
+   "diff": 4.685,
+   "prompt": "Look at shape 2, the equilateral triangle. How many lines of symmetry does it have?",
+   "kind": "number",
+   "answer": "3",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 192",
+    "file": "br4-sb",
+    "page": 192,
+    "book": "br4-sb"
+   },
+   "image": "/math-placement/symmetry-2.png",
+   "imageAlt": "The picture for this problem from B_G4 Student Book, page 192."
+  },
+  {
+   "id": "angle-measure-1",
+   "topic": "angle-measure",
+   "std": "4.MD.7",
+   "diff": 4.724,
+   "prompt": "An angle has a measure of 10\u00b0. How many of these angles can you put together, without overlaps, to make a complete circle?",
+   "kind": "number",
+   "answer": "36",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 7 Teacher Guide, practice problem 3a",
+    "file": "im4-7-tg",
+    "page": 67,
+    "book": "im4-7"
+   }
+  },
+  {
+   "id": "angle-measure-2",
+   "topic": "angle-measure",
+   "std": "4.MD.5",
+   "diff": 4.724,
+   "prompt": "A circle has been cut into eighths. How many degrees is the angle labeled M?",
+   "kind": "number",
+   "answer": "45",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 7 Teacher Guide, practice problem 3a",
+    "file": "im4-7-tg",
+    "page": 125,
+    "book": "im4-7"
+   },
+   "accept": [
+    "45\u00b0"
+   ],
+   "image": "/math-placement/angle-measure-2.png",
+   "imageAlt": "The picture for this problem from IM_G4 Unit 7 Teacher Guide, practice problem 3a."
+  },
+  {
+   "id": "angle-measure-3",
+   "topic": "angle-measure",
+   "std": "4.MD.5",
+   "diff": 4.724,
+   "prompt": "There are 360 degrees in a full turn around a circle. How many degrees is a 3/4 turn?",
+   "kind": "number",
+   "answer": "270",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 209",
+    "file": "br4-sb",
+    "page": 209,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "270\u00b0"
+   ]
+  },
+  {
+   "id": "frac-tenths-1",
+   "topic": "frac-tenths",
+   "std": "4.NF.5",
+   "diff": 4.763,
+   "prompt": "Find the sum. 24/100 + 4/10 =",
+   "kind": "number",
+   "answer": "64/100",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 3 Teacher Guide, practice problem 2b",
+    "file": "im4-3-tg",
+    "page": 144,
+    "book": "im4-3"
+   },
+   "accept": [
+    "16/25",
+    "0.64"
+   ]
+  },
+  {
+   "id": "frac-tenths-2",
+   "topic": "frac-tenths",
+   "std": "4.NF.5",
+   "diff": 4.763,
+   "prompt": "Find each sum. 3/10 + 6/100 =",
+   "kind": "number",
+   "answer": "36/100",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 284",
+    "file": "br4-sb",
+    "page": 284,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "9/25",
+    "0.36"
+   ]
+  },
+  {
+   "id": "frac-tenths-3",
+   "topic": "frac-tenths",
+   "std": "4.NF.5",
+   "diff": 4.763,
+   "prompt": "Is the value of 3/10 + 7/100 greater than, less than, or equal to 1?",
+   "kind": "mc",
+   "answer": "less than 1",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 3 Teacher Guide, practice problem 3a",
+    "file": "im4-3-tg",
+    "page": 145,
+    "book": "im4-3"
+   },
+   "choices": [
+    "greater than 1",
+    "less than 1",
+    "equal to 1"
+   ]
+  },
+  {
+   "id": "dec-notation-1",
+   "topic": "dec-notation",
+   "std": "4.NF.7",
+   "diff": 4.802,
+   "prompt": "Compare 0.6 and 0.35 using < or >. 0.6 ___ 0.35",
+   "kind": "mc",
+   "answer": ">",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 4 Teacher Guide, practice problem 7b",
+    "file": "im4-4-tg",
+    "page": 14,
+    "book": "im4-4"
+   },
+   "choices": [
+    "<",
+    ">"
+   ]
+  },
+  {
+   "id": "dec-notation-2",
+   "topic": "dec-notation",
+   "std": "4.NF.6",
+   "diff": 4.802,
+   "prompt": "Write 7/100 as a decimal.",
+   "kind": "number",
+   "answer": "0.07",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 134",
+    "file": "br4-sb",
+    "page": 134,
+    "book": "br4-sb"
+   },
+   "accept": [
+    ".07"
+   ]
+  },
+  {
+   "id": "convert-units-1",
+   "topic": "convert-units",
+   "std": "4.MD.1",
+   "diff": 4.841,
+   "prompt": "A three-toed sloth travels 30 meters in a day. What is the distance in centimeters?",
+   "kind": "number",
+   "answer": "3000",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 5 Teacher Guide, practice problem 4b",
+    "file": "im4-5-tg",
+    "page": 67,
+    "book": "im4-5"
+   },
+   "accept": [
+    "3000 centimeters",
+    "3,000",
+    "3,000 centimeters"
+   ]
+  },
+  {
+   "id": "convert-units-2",
+   "topic": "convert-units",
+   "std": "4.MD.1",
+   "diff": 4.841,
+   "prompt": "How many ounces are equivalent to 6 pounds?",
+   "kind": "number",
+   "answer": "96",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 161",
+    "file": "br4-sb",
+    "page": 161,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "96 ounces"
+   ]
+  },
+  {
+   "id": "measure-story-1",
+   "topic": "measure-story",
+   "std": "4.MD.2",
+   "diff": 4.88,
+   "prompt": "Diego sees a snake that is 9 inches long at the pet store. The world's longest snake, a python, is 10 yards long. How many times longer is the python than the snake Diego sees at the pet store?",
+   "kind": "number",
+   "answer": "40",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 5 Teacher Guide, practice problem 2",
+    "file": "im4-5-tg",
+    "page": 125,
+    "book": "im4-5"
+   },
+   "accept": [
+    "40 times"
+   ]
+  },
+  {
+   "id": "measure-story-2",
+   "topic": "measure-story",
+   "std": "4.MD.2",
+   "diff": 4.88,
+   "prompt": "Carly bought a 2-liter bottle of water on the morning of her race. She drank 450 milliliters before the race began and 250 milliliters during the race. How many milliliters were left after the race?",
+   "kind": "number",
+   "answer": "1300",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 160",
+    "file": "br4-sb",
+    "page": 160,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "1300 milliliters",
+    "1,300",
+    "1,300 milliliters",
+    "1300 ml"
+   ]
+  },
+  {
+   "id": "area-perim-formulas-1",
+   "topic": "area-perim-formulas",
+   "std": "4.MD.3",
+   "diff": 4.059,
+   "prompt": "A long, rectangular hallway is 8 feet wide and has an area of 368 square feet. How long is the hallway, in feet?",
+   "kind": "number",
+   "answer": "46",
+   "source": {
+    "c": "IM",
+    "label": "IM_G4 Unit 6 Teacher Guide, practice problem 3b",
+    "file": "im4-6-tg",
+    "page": 121,
+    "book": "im4-6"
+   },
+   "accept": [
+    "46 feet"
+   ]
+  },
+  {
+   "id": "area-perim-formulas-2",
+   "topic": "area-perim-formulas",
+   "std": "4.MD.3",
+   "diff": 4.059,
+   "prompt": "A rectangle has a perimeter of 72 feet. One side is 30 feet long. How long is the other side, in feet?",
+   "kind": "number",
+   "answer": "6",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 236",
+    "file": "br4-sb",
+    "page": 236,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "6 feet"
+   ]
+  },
+  {
+   "id": "line-plots-frac-1",
+   "topic": "line-plots-frac",
+   "std": "5.MD.2",
+   "diff": 4.607,
+   "prompt": "The line plot shows the lengths of some toothpicks, in inches. What is the difference in length between the longest toothpick and the shortest toothpick?",
+   "kind": "number",
+   "answer": "5/8",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 6 Teacher Guide, practice problem 7b",
+    "file": "im5-6-tg",
+    "page": 13,
+    "book": "im5-6"
+   },
+   "accept": [
+    "5/8 inch"
+   ],
+   "image": "/math-placement/line-plots-frac-1.png",
+   "imageAlt": "The picture for this problem from IM_G5 Unit 6 Teacher Guide, practice problem 7b."
+  },
+  {
+   "id": "line-plots-frac-2",
+   "topic": "line-plots-frac",
+   "std": "4.MD.4",
+   "diff": 4.607,
+   "prompt": "Sixteen of the kids who came to the Swimming Pool Fundraiser had a contest to see how many laps they could each swim in five minutes. How many students swam fewer than 5 laps?",
+   "kind": "number",
+   "answer": "7",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 245",
+    "file": "br4-sb",
+    "page": 245,
+    "book": "br4-sb"
+   },
+   "image": "/math-placement/line-plots-frac-2.png",
+   "imageAlt": "The picture for this problem from B_G4 Student Book, page 245."
+  },
+  {
+   "id": "volume-meaning-1",
+   "topic": "volume-meaning",
+   "std": "5.MD.3",
+   "diff": 5.025,
+   "prompt": "Which has the greater volume?",
+   "kind": "mc",
+   "answer": "B",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 1 Teacher Guide, practice problem 5",
+    "file": "im5-1-tg",
+    "page": 11,
+    "book": "im5-1"
+   },
+   "choices": [
+    "A",
+    "B"
+   ],
+   "image": "/math-placement/volume-meaning-1.png",
+   "imageAlt": "The picture for this problem from IM_G5 Unit 1 Teacher Guide, practice problem 5."
+  },
+  {
+   "id": "volume-meaning-2",
+   "topic": "volume-meaning",
+   "std": "5.MD.4",
+   "diff": 5.025,
+   "prompt": "What is the volume of the figure?",
+   "kind": "number",
+   "answer": "12",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 1 Teacher Guide, practice problem 6",
+    "file": "im5-1-tg",
+    "page": 11,
+    "book": "im5-1"
+   },
+   "accept": [
+    "12 unit cubes",
+    "12 cubes"
+   ],
+   "image": "/math-placement/volume-meaning-2.png",
+   "imageAlt": "The picture for this problem from IM_G5 Unit 1 Teacher Guide, practice problem 6."
+  },
+  {
+   "id": "volume-meaning-3",
+   "topic": "volume-meaning",
+   "std": "5.MD.3",
+   "diff": 5.025,
+   "prompt": "Which of these situations is about volume?",
+   "kind": "mc",
+   "answer": "determining how many rectangular containers of food will fit into a freezer",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 250",
+    "file": "br5-sb",
+    "page": 250,
+    "book": "br5-sb"
+   },
+   "choices": [
+    "determining the amount of fencing it takes to go around a square garden",
+    "determining how many tiles it will take to cover the kitchen floor",
+    "determining how many rectangular containers of food will fit into a freezer"
+   ]
+  },
+  {
+   "id": "volume-formulas-1",
+   "topic": "volume-formulas",
+   "std": "5.MD.5",
+   "diff": 5.075,
+   "prompt": "Find the volume of the figure.",
+   "kind": "number",
+   "answer": "72",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 1 Teacher Guide, practice problem 2",
+    "file": "im5-1-tg",
+    "page": 84,
+    "book": "im5-1"
+   },
+   "accept": [
+    "72 cubic inches"
+   ],
+   "image": "/math-placement/volume-formulas-1.png",
+   "imageAlt": "The picture for this problem from IM_G5 Unit 1 Teacher Guide, practice problem 2."
+  },
+  {
+   "id": "volume-formulas-2",
+   "topic": "volume-formulas",
+   "std": "5.MD.5",
+   "diff": 5.075,
+   "prompt": "Look at box b. Find the volume of box b, in cubic centimeters.",
+   "kind": "number",
+   "answer": "459",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 251",
+    "file": "br5-sb",
+    "page": 251,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "459 cm3",
+    "459 cubic centimeters"
+   ],
+   "image": "/math-placement/volume-formulas-2.png",
+   "imageAlt": "The picture for this problem from B_G5 Student Book, page 251."
+  },
+  {
+   "id": "mult-standard-1",
+   "topic": "mult-standard",
+   "std": "5.NBT.5",
+   "diff": 5.125,
+   "prompt": "Find the value of 562 \u00d7 34.",
+   "kind": "number",
+   "answer": "19108",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 4 Teacher Guide, practice problem 11",
+    "file": "im5-4-tg",
+    "page": 14,
+    "book": "im5-4"
+   },
+   "accept": [
+    "19,108"
+   ]
+  },
+  {
+   "id": "mult-standard-2",
+   "topic": "mult-standard",
+   "std": "5.NBT.5",
+   "diff": 5.125,
+   "prompt": "Find the product. 43 \u00d7 27 =",
+   "kind": "number",
+   "answer": "1161",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 141",
+    "file": "br5-sb",
+    "page": 141,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "1,161"
+   ]
+  },
+  {
+   "id": "div-2digit-1",
+   "topic": "div-2digit",
+   "std": "5.NBT.6",
+   "diff": 5.175,
+   "prompt": "The area of a rectangular field is 8,320 square yards. The width is 65 yards. How long is the field, in yards?",
+   "kind": "number",
+   "answer": "128",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 4 Teacher Guide, practice problem 6",
+    "file": "im5-4-tg",
+    "page": 75,
+    "book": "im5-4"
+   },
+   "accept": [
+    "128 yards"
+   ]
+  },
+  {
+   "id": "div-2digit-2",
+   "topic": "div-2digit",
+   "std": "5.NBT.6",
+   "diff": 5.175,
+   "prompt": "During a play, 744 students will sit in rows in the auditorium. If each row can seat 32 students, how many rows do they need?",
+   "kind": "number",
+   "answer": "24",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 282",
+    "file": "br5-sb",
+    "page": 282,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "24 rows"
+   ]
+  },
+  {
+   "id": "order-ops-1",
+   "topic": "order-ops",
+   "std": "5.OA.1",
+   "diff": 5.225,
+   "prompt": "Evaluate the expression. 67 \u00d7 (28 - 9) =",
+   "kind": "number",
+   "answer": "1273",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 211",
+    "file": "br5-sb",
+    "page": 211,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "1,273"
+   ]
+  },
+  {
+   "id": "order-ops-2",
+   "topic": "order-ops",
+   "std": "5.OA.1",
+   "diff": 5.225,
+   "prompt": "True or False? 9 \u00d7 13 = (10 \u00d7 13) \u2212 (1 \u00d7 9)",
+   "kind": "mc",
+   "answer": "False",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 16",
+    "file": "br5-sb",
+    "page": 16,
+    "book": "br5-sb"
+   },
+   "choices": [
+    "True",
+    "False"
+   ]
+  },
+  {
+   "id": "write-expr-1",
+   "topic": "write-expr",
+   "std": "5.OA.2",
+   "diff": 5.275,
+   "prompt": "Chris and Katie were playing The Product Game. Their factor markers were on 9 and 2. Chris decided to move the marker from 2 to 6. Write a numerical expression to represent his move.",
+   "kind": "text",
+   "answer": "9 \u00d7 6",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 9",
+    "file": "br5-sb",
+    "page": 9,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "9x6",
+    "9*6",
+    "9 x 6",
+    "9 * 6",
+    "6 \u00d7 9",
+    "6x9",
+    "6 x 9",
+    "9times6",
+    "6times9",
+    "(9x6)"
+   ]
+  },
+  {
+   "id": "write-expr-2",
+   "topic": "write-expr",
+   "std": "5.OA.2",
+   "diff": 5.275,
+   "prompt": "Rob was solving multiplication problems. Write an expression with parentheses to record his thinking. Rob solved 97 \u00d7 50 by multiplying 100 by 50 and then removing 3 groups of 50.",
+   "kind": "text",
+   "answer": "(100 \u00d7 50) \u2212 (3 \u00d7 50)",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 263",
+    "file": "br5-sb",
+    "page": 263,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "(100x50)-(3x50)",
+    "(100*50)-(3*50)",
+    "(100 \u00d7 50) - (3 \u00d7 50)",
+    "(50x100)-(3x50)",
+    "(100x50)-(50x3)",
+    "(50x100)-(50x3)",
+    "100x50-3x50"
+   ]
+  },
+  {
+   "id": "patterns-5-1",
+   "topic": "patterns-5",
+   "std": "5.OA.3",
+   "diff": 5.325,
+   "prompt": "Pattern 1: Start with 0. Use the rule \"Keep adding 6.\" Pattern 2: Start with 4. Use the rule \"Keep adding 6.\" When Pattern 1 has the number 222, what number will be in Pattern 2?",
+   "kind": "number",
+   "answer": "226",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 7 Teacher Guide, practice problem 2b",
+    "file": "im5-7-tg",
+    "page": 101,
+    "book": "im5-7"
+   }
+  },
+  {
+   "id": "patterns-5-2",
+   "topic": "patterns-5",
+   "std": "5.OA.3, 5.G.2",
+   "diff": 5.325,
+   "prompt": "Miranda made a number pattern. She started with 4 and added 3 several times. Miranda made another number pattern. She started at 30 and subtracted 3 each time. Miranda graphed one of her patterns on the coordinate grid below. Did Miranda graph her first or her second pattern?",
+   "kind": "mc",
+   "answer": "her second pattern",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 226",
+    "file": "br5-sb",
+    "page": 226,
+    "book": "br5-sb"
+   },
+   "choices": [
+    "her first pattern",
+    "her second pattern"
+   ],
+   "image": "/math-placement/patterns-5-2.png",
+   "imageAlt": "The picture for this problem from B_G5 Student Book, page 226."
+  },
+  {
+   "id": "frac-addsub-unlike-1",
+   "topic": "frac-addsub-unlike",
+   "std": "5.NF.1",
+   "diff": 5.375,
+   "prompt": "Find the value of 2 3/4 - 1/3.",
+   "kind": "number",
+   "answer": "2 5/12",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 6 Teacher Guide, practice problem 4a",
+    "file": "im5-6-tg",
+    "page": 73,
+    "book": "im5-6"
+   },
+   "accept": [
+    "29/12"
+   ]
+  },
+  {
+   "id": "frac-addsub-unlike-2",
+   "topic": "frac-addsub-unlike",
+   "std": "5.NF.1",
+   "diff": 5.375,
+   "prompt": "Dylan spent 1/6 of an hour sweeping the floor and 1/3 of an hour picking weeds to help his parents. What fraction of an hour did Dylan spend helping his parents?",
+   "kind": "number",
+   "answer": "1/2",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 59",
+    "file": "br5-sb",
+    "page": 59,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "3/6",
+    "6/12"
+   ]
+  },
+  {
+   "id": "frac-story-1",
+   "topic": "frac-story",
+   "std": "5.NF.2",
+   "diff": 5.425,
+   "prompt": "Anthony goes running three times a week. This week, he ran 3/5 of a mile on Monday, 2/3 of a mile on Wednesday, and 3/4 of a mile on Friday. How far did Anthony run this week? Write your answer in simplest form.",
+   "kind": "number",
+   "answer": "2 1/60",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 73",
+    "file": "br5-sb",
+    "page": 73,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "121/60"
+   ]
+  },
+  {
+   "id": "frac-story-2",
+   "topic": "frac-story",
+   "std": "5.NF.2",
+   "diff": 5.425,
+   "prompt": "On Friday, Evan's turtle swam for 4/10 of an hour. Then, he slept for 3/8 of an hour. How long did Evan's turtle swim and sleep in all? Write your answer in simplest form.",
+   "kind": "number",
+   "answer": "31/40",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 75",
+    "file": "br5-sb",
+    "page": 75,
+    "book": "br5-sb"
+   }
+  },
+  {
+   "id": "frac-story-3",
+   "topic": "frac-story",
+   "std": "5.NF.2",
+   "diff": 5.425,
+   "prompt": "Choose the best estimate for 2/3 + 1/4.",
+   "kind": "mc",
+   "answer": "between 5/6 and 1",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 204",
+    "file": "br5-sb",
+    "page": 204,
+    "book": "br5-sb"
+   },
+   "choices": [
+    "less than 1/2",
+    "between 1/2 and 3/4",
+    "between 5/6 and 1",
+    "more than 1"
+   ]
+  },
+  {
+   "id": "classify-shapes-1",
+   "topic": "classify-shapes",
+   "std": "5.G.3, 5.G.4",
+   "diff": 5.475,
+   "prompt": "True or false? A rhombus is always a parallelogram.",
+   "kind": "mc",
+   "answer": "True",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 7 Teacher Guide, practice problem 4b",
+    "file": "im5-7-tg",
+    "page": 50,
+    "book": "im5-7"
+   },
+   "choices": [
+    "True",
+    "False"
+   ]
+  },
+  {
+   "id": "classify-shapes-2",
+   "topic": "classify-shapes",
+   "std": "5.G.3, 5.G.4",
+   "diff": 5.475,
+   "prompt": "Lily says that a square is a special kind of rhombus. Do you agree with her?",
+   "kind": "mc",
+   "answer": "Yes",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 232",
+    "file": "br5-sb",
+    "page": 232,
+    "book": "br5-sb"
+   },
+   "choices": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "id": "coord-1-1",
+   "topic": "coord-1",
+   "std": "5.G.1",
+   "diff": 5.525,
+   "prompt": "What are the coordinates of the point plotted on this coordinate grid?",
+   "kind": "text",
+   "answer": "(9, 3)",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 7 Teacher Guide, practice problem 6a",
+    "file": "im5-7-tg",
+    "page": 12,
+    "book": "im5-7"
+   },
+   "accept": [
+    "9,3",
+    "(9,3)",
+    "9, 3"
+   ],
+   "image": "/math-placement/coord-1-1.png",
+   "imageAlt": "The picture for this problem from IM_G5 Unit 7 Teacher Guide, practice problem 6a."
+  },
+  {
+   "id": "coord-1-2",
+   "topic": "coord-1",
+   "std": "5.G.2",
+   "diff": 5.525,
+   "prompt": "The point on the coordinate grid represents the length and width of a rectangle. What is the perimeter of the rectangle?",
+   "kind": "number",
+   "answer": "20",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 7 Teacher Guide, practice problem 5a",
+    "file": "im5-7-tg",
+    "page": 105,
+    "book": "im5-7"
+   },
+   "accept": [
+    "20 cm"
+   ],
+   "image": "/math-placement/coord-1-2.png",
+   "imageAlt": "The picture for this problem from IM_G5 Unit 7 Teacher Guide, practice problem 5a."
+  },
+  {
+   "id": "coord-1-3",
+   "topic": "coord-1",
+   "std": "5.G.2",
+   "diff": 5.525,
+   "prompt": "A team of students in Mr. Ivy\u2019s class concentrated solar energy on thermometers and collected data. The graph below shows the data the students collected. What is the difference in temperature after 5 minutes between the thermometer that absorbed the most solar energy and the one that absorbed the least?",
+   "kind": "number",
+   "answer": "25",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 313",
+    "file": "br5-sb",
+    "page": 313,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "25\u00b0"
+   ],
+   "image": "/math-placement/coord-1-3.png",
+   "imageAlt": "The picture for this problem from B_G5 Student Book, page 313."
+  },
+  {
+   "id": "dec-powers-1",
+   "topic": "dec-powers",
+   "std": "5.NBT.2",
+   "diff": 5.575,
+   "prompt": "After dinner, the friends went out for ice cream. If each of the 10 friends paid $2.40, what was the total cost of the ice cream?",
+   "kind": "number",
+   "answer": "24",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 81",
+    "file": "br5-sb",
+    "page": 81,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "24.00",
+    "$24",
+    "$24.00"
+   ]
+  },
+  {
+   "id": "dec-powers-2",
+   "topic": "dec-powers",
+   "std": "5.NBT.2",
+   "diff": 5.575,
+   "prompt": "Multiply. 6.8 \u00d7 10\u00b3 =",
+   "kind": "number",
+   "answer": "6800",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 289",
+    "file": "br5-sb",
+    "page": 289,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "6,800"
+   ]
+  },
+  {
+   "id": "dec-powers-3",
+   "topic": "dec-powers",
+   "std": "5.NBT.2",
+   "diff": 5.575,
+   "prompt": "570 \u00f7 1,000 =",
+   "kind": "number",
+   "answer": "0.57",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 211",
+    "file": "br5-sb",
+    "page": 211,
+    "book": "br5-sb"
+   },
+   "accept": [
+    ".57"
+   ]
+  },
+  {
+   "id": "dec-pv-1",
+   "topic": "dec-pv",
+   "std": "5.NBT.3",
+   "diff": 5.625,
+   "prompt": "Which is greater, 0.654 or 0.658?",
+   "kind": "mc",
+   "answer": "0.658",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 5 Teacher Guide, practice problem 12b",
+    "file": "im5-5-tg",
+    "page": 18,
+    "book": "im5-5"
+   },
+   "choices": [
+    "0.654",
+    "0.658"
+   ]
+  },
+  {
+   "id": "dec-pv-2",
+   "topic": "dec-pv",
+   "std": "5.NBT.4",
+   "diff": 5.625,
+   "prompt": "What is 0.374 rounded to the nearest hundredth?",
+   "kind": "number",
+   "answer": "0.37",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 5 Teacher Guide, practice problem 14a",
+    "file": "im5-5-tg",
+    "page": 19,
+    "book": "im5-5"
+   },
+   "accept": [
+    ".37"
+   ]
+  },
+  {
+   "id": "dec-pv-3",
+   "topic": "dec-pv",
+   "std": "5.NBT.3",
+   "diff": 5.625,
+   "prompt": "Jana says that 0.16 is greater than 0.4 because 16 is greater than 4. Do you agree with her?",
+   "kind": "mc",
+   "answer": "No",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 83",
+    "file": "br5-sb",
+    "page": 83,
+    "book": "br5-sb"
+   },
+   "choices": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "id": "dec-ops-1",
+   "topic": "dec-ops",
+   "std": "5.NBT.7",
+   "diff": 5.675,
+   "prompt": "Find the value of the expression 215.7 + 64.94.",
+   "kind": "number",
+   "answer": "280.64",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 5 Teacher Guide, practice problem 3",
+    "file": "im5-5-tg",
+    "page": 95,
+    "book": "im5-5"
+   }
+  },
+  {
+   "id": "dec-ops-2",
+   "topic": "dec-ops",
+   "std": "5.NBT.7",
+   "diff": 5.675,
+   "prompt": "Find the value of 9 \u00d7 0.45.",
+   "kind": "number",
+   "answer": "4.05",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 5 Teacher Guide, practice problem 3b",
+    "file": "im5-5-tg",
+    "page": 144,
+    "book": "im5-5"
+   }
+  },
+  {
+   "id": "dec-ops-3",
+   "topic": "dec-ops",
+   "std": "5.NBT.7",
+   "diff": 5.675,
+   "prompt": "Andre, Raven, and their mom are building a deck in the backyard. Here is a sketch of their deck. Find the area of each of the 4 regions, then add them to find the total area of the deck in square meters.",
+   "kind": "number",
+   "answer": "16.75",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 297",
+    "file": "br5-sb",
+    "page": 297,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "16.75 sq. m"
+   ],
+   "image": "/math-placement/dec-ops-3.png",
+   "imageAlt": "The picture for this problem from B_G5 Student Book, page 297."
+  },
+  {
+   "id": "frac-as-division-1",
+   "topic": "frac-as-division",
+   "std": "5.NF.3",
+   "diff": 5.725,
+   "prompt": "There are 4 hikers. They equally share 3 liters of water. How many liters of water does each hiker get?",
+   "kind": "number",
+   "answer": "3/4",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 2 Teacher Guide, practice problem 9a",
+    "file": "im5-2-tg",
+    "page": 12,
+    "book": "im5-2"
+   },
+   "accept": [
+    "6/8",
+    "0.75"
+   ]
+  },
+  {
+   "id": "frac-as-division-2",
+   "topic": "frac-as-division",
+   "std": "5.NF.3",
+   "diff": 5.725,
+   "prompt": "True or false? 3 \u00f7 7 = 3/7",
+   "kind": "mc",
+   "answer": "True",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 2 Teacher Guide, practice problem 12a",
+    "file": "im5-2-tg",
+    "page": 13,
+    "book": "im5-2"
+   },
+   "choices": [
+    "True",
+    "False"
+   ]
+  },
+  {
+   "id": "frac-as-division-3",
+   "topic": "frac-as-division",
+   "std": "5.NF.3",
+   "diff": 5.725,
+   "prompt": "Carmen has 4 cookies. She divides them evenly among 8 people. How many cookies does each person get?",
+   "kind": "number",
+   "answer": "1/2",
+   "source": {
+    "c": "B",
+    "label": "B_G4 Student Book, page 90",
+    "file": "br4-sb",
+    "page": 90,
+    "book": "br4-sb"
+   },
+   "accept": [
+    "2/4",
+    "4/8",
+    "0.5"
+   ]
+  },
+  {
+   "id": "frac-mult-1",
+   "topic": "frac-mult",
+   "std": "5.NF.4",
+   "diff": 5.775,
+   "prompt": "2/3 \u00d7 4/5 =",
+   "kind": "number",
+   "answer": "8/15",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 193",
+    "file": "br5-sb",
+    "page": 193,
+    "book": "br5-sb"
+   }
+  },
+  {
+   "id": "frac-mult-2",
+   "topic": "frac-mult",
+   "std": "5.NF.4",
+   "diff": 5.775,
+   "prompt": "Ernesto is playing Target One Fractions. He made the problem 8 \u00d7 2/3. What is 8 \u00d7 2/3?",
+   "kind": "number",
+   "answer": "5 1/3",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 173",
+    "file": "br5-sb",
+    "page": 173,
+    "book": "br5-sb"
+   },
+   "accept": [
+    "16/3"
+   ]
+  },
+  {
+   "id": "frac-mult-3",
+   "topic": "frac-mult",
+   "std": "5.NF.6",
+   "diff": 5.775,
+   "prompt": "A flag of Sweden is 3 1/5 inches wide and 2 inches tall. What is the area of the whole flag, in square inches?",
+   "kind": "number",
+   "answer": "6 2/5",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 3 Teacher Guide, practice problem 13a",
+    "file": "im5-3-tg",
+    "page": 16,
+    "book": "im5-3"
+   },
+   "accept": [
+    "32/5",
+    "6.4"
+   ]
+  },
+  {
+   "id": "frac-scaling-1",
+   "topic": "frac-scaling",
+   "std": "5.NF.5",
+   "diff": 5.825,
+   "prompt": "Andre ran 4/5 of a 7-mile trail. Did Andre run a distance greater than or less than 7 miles?",
+   "kind": "mc",
+   "answer": "less than 7 miles",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 6 Teacher Guide, practice problem 1a",
+    "file": "im5-6-tg",
+    "page": 133,
+    "book": "im5-6"
+   },
+   "choices": [
+    "greater than 7 miles",
+    "less than 7 miles"
+   ]
+  },
+  {
+   "id": "frac-scaling-2",
+   "topic": "frac-scaling",
+   "std": "5.NF.5",
+   "diff": 5.825,
+   "prompt": "Valerie watched her friend multiply 3/4 \u00d7 5/6. Her friend got an answer larger than 5/6. Valerie thinks that the answer is not correct. Do you agree with Valerie?",
+   "kind": "mc",
+   "answer": "Yes",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Home Connections, page 114",
+    "file": "br5-hc",
+    "page": 114,
+    "book": "br5-hc"
+   },
+   "choices": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "id": "frac-div-unit-1",
+   "topic": "frac-div-unit",
+   "std": "5.NF.7",
+   "diff": 5.875,
+   "prompt": "Mai has a strip of paper that is 3 feet long. She cuts it into 1/4 foot strips. How many 1/4 foot strips did Mai make?",
+   "kind": "number",
+   "answer": "12",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 3 Teacher Guide, practice problem 4a",
+    "file": "im5-3-tg",
+    "page": 85,
+    "book": "im5-3"
+   }
+  },
+  {
+   "id": "frac-div-unit-2",
+   "topic": "frac-div-unit",
+   "std": "5.NF.7",
+   "diff": 5.875,
+   "prompt": "4 friends split 1/2 pound of dried fruit equally. How many pounds of fruit does each friend get?",
+   "kind": "number",
+   "answer": "1/8",
+   "source": {
+    "c": "IM",
+    "label": "IM_G5 Unit 3 Teacher Guide, practice problem 6b",
+    "file": "im5-3-tg",
+    "page": 86,
+    "book": "im5-3"
+   },
+   "accept": [
+    "2/16",
+    "0.125"
+   ]
+  },
+  {
+   "id": "frac-div-unit-3",
+   "topic": "frac-div-unit",
+   "std": "5.NF.7",
+   "diff": 5.875,
+   "prompt": "Divide. 6 \u00f7 1/3 =",
+   "kind": "number",
+   "answer": "18",
+   "source": {
+    "c": "B",
+    "label": "B_G5 Student Book, page 204",
+    "file": "br5-sb",
+    "page": 204,
+    "book": "br5-sb"
+   }
+  }
+ ],
+ "topics": [
+  {
+   "id": "mass-volume",
+   "title": "Liquid volume and mass",
+   "header": "Measuring length, liquid volume and mass",
+   "grade": 3,
+   "diff": 3.028,
+   "std": [
+    "3.MD.2"
+   ]
+  },
+  {
+   "id": "round",
+   "title": "Rounding to the nearest 10 and 100 and estimating",
+   "header": "Adding and subtracting bigger numbers",
+   "grade": 3,
+   "diff": 3.084,
+   "std": [
+    "3.NBT.1"
+   ]
+  },
+  {
+   "id": "addsub-1000",
+   "title": "Adding and subtracting within 1,000",
+   "header": "Adding and subtracting bigger numbers",
+   "grade": 3,
+   "diff": 3.141,
+   "std": [
+    "2.NBT.7",
+    "3.NBT.2"
+   ]
+  },
+  {
+   "id": "two-step",
+   "title": "Two step story problems",
+   "header": "Addition and subtraction story problems",
+   "grade": 3,
+   "diff": 3.197,
+   "std": [
+    "3.OA.8"
+   ]
+  },
+  {
+   "id": "time",
+   "title": "Telling time and elapsed time",
+   "header": "Time and money",
+   "grade": 3,
+   "diff": 3.253,
+   "std": [
+    "1.MD.3",
+    "2.MD.7",
+    "3.MD.1"
+   ]
+  },
+  {
+   "id": "mult-meaning",
+   "title": "What multiplication means",
+   "header": "Multiplication and division facts",
+   "grade": 3,
+   "diff": 3.309,
+   "std": [
+    "2.OA.3",
+    "2.OA.4",
+    "3.OA.1"
+   ]
+  },
+  {
+   "id": "div-meaning",
+   "title": "What division means: sharing and grouping",
+   "header": "Multiplication and division facts",
+   "grade": 3,
+   "diff": 3.366,
+   "std": [
+    "3.OA.2",
+    "3.OA.6"
+   ]
+  },
+  {
+   "id": "md-story-100",
+   "title": "Multiplication and division story problems within 100",
+   "header": "Multiplication and division facts",
+   "grade": 3,
+   "diff": 3.422,
+   "std": [
+    "3.OA.3"
+   ]
+  },
+  {
+   "id": "unit-fractions",
+   "title": "What a fraction is",
+   "header": "Fractions as numbers",
+   "grade": 3,
+   "diff": 3.478,
+   "std": [
+    "3.NF.1"
+   ]
+  },
+  {
+   "id": "frac-numberline",
+   "title": "Fractions on a number line",
+   "header": "Fractions as numbers",
+   "grade": 3,
+   "diff": 3.534,
+   "std": [
+    "3.NF.2",
+    "3.NF.2a",
+    "3.NF.2b"
+   ]
+  },
+  {
+   "id": "frac-equiv-3",
+   "title": "Equal fractions and fractions equal to whole numbers",
+   "header": "Fractions as numbers",
+   "grade": 3,
+   "diff": 3.591,
+   "std": [
+    "3.NF.3",
+    "3.NF.3a",
+    "3.NF.3b",
+    "3.NF.3c"
+   ]
+  },
+  {
+   "id": "frac-compare-3",
+   "title": "Comparing fractions with the same top or bottom number",
+   "header": "Fractions as numbers",
+   "grade": 3,
+   "diff": 3.647,
+   "std": [
+    "3.NF.3d"
+   ]
+  },
+  {
+   "id": "graphs",
+   "title": "Picture graphs and bar graphs",
+   "header": "Graphs and line plots",
+   "grade": 3,
+   "diff": 3.703,
+   "std": [
+    "1.MD.4",
+    "2.MD.10",
+    "3.MD.3"
+   ]
+  },
+  {
+   "id": "area-meaning",
+   "title": "What area means: covering with squares",
+   "header": "Area and perimeter",
+   "grade": 3,
+   "diff": 3.759,
+   "std": [
+    "3.MD.5",
+    "3.MD.6"
+   ]
+  },
+  {
+   "id": "area-mult",
+   "title": "Area and multiplication, area of combined rectangles",
+   "header": "Area and perimeter",
+   "grade": 3,
+   "diff": 3.816,
+   "std": [
+    "3.MD.7",
+    "3.MD.7a",
+    "3.MD.7b",
+    "3.MD.7c",
+    "3.MD.7d"
+   ]
+  },
+  {
+   "id": "perimeter",
+   "title": "Perimeter",
+   "header": "Area and perimeter",
+   "grade": 3,
+   "diff": 3.872,
+   "std": [
+    "3.MD.8"
+   ]
+  },
+  {
+   "id": "addsub-million",
+   "title": "Adding and subtracting to a million",
+   "header": "Adding and subtracting bigger numbers",
+   "grade": 4,
+   "diff": 4.02,
+   "std": [
+    "4.NBT.4"
+   ]
+  },
+  {
+   "id": "area-perim-formulas",
+   "title": "Area and perimeter formulas",
+   "header": "Area and perimeter",
+   "grade": 4,
+   "diff": 4.059,
+   "std": [
+    "4.MD.3"
+   ]
+  },
+  {
+   "id": "pv-million",
+   "title": "Reading, writing and comparing numbers to a million",
+   "header": "Place value and big numbers",
+   "grade": 4,
+   "diff": 4.098,
+   "std": [
+    "4.NBT.2"
+   ]
+  },
+  {
+   "id": "pv-ten-times",
+   "title": "Place value patterns: ten times more, ten times less",
+   "header": "Place value and big numbers",
+   "grade": 4,
+   "diff": 4.137,
+   "std": [
+    "4.NBT.1"
+   ]
+  },
+  {
+   "id": "round-big",
+   "title": "Rounding big numbers",
+   "header": "Place value and big numbers",
+   "grade": 4,
+   "diff": 4.176,
+   "std": [
+    "4.NBT.3"
+   ]
+  },
+  {
+   "id": "mult-compare",
+   "title": "Multiplication as comparing (times as many)",
+   "header": "Multiplication story problems, factors and patterns",
+   "grade": 4,
+   "diff": 4.215,
+   "std": [
+    "4.OA.1",
+    "4.OA.2"
+   ]
+  },
+  {
+   "id": "md-story",
+   "title": "Multi-step story problems with a letter for the unknown",
+   "header": "Multiplication story problems, factors and patterns",
+   "grade": 4,
+   "diff": 4.254,
+   "std": [
+    "4.OA.3"
+   ]
+  },
+  {
+   "id": "factors",
+   "title": "Factors, multiples, prime and composite",
+   "header": "Multiplication story problems, factors and patterns",
+   "grade": 4,
+   "diff": 4.293,
+   "std": [
+    "4.OA.4",
+    "6.NS.4"
+   ]
+  },
+  {
+   "id": "patterns",
+   "title": "Number and shape patterns",
+   "header": "Multiplication story problems, factors and patterns",
+   "grade": 4,
+   "diff": 4.333,
+   "std": [
+    "4.OA.5"
+   ]
+  },
+  {
+   "id": "mult-multi",
+   "title": "Multiplying multi-digit numbers",
+   "header": "Multiplying and dividing bigger numbers",
+   "grade": 4,
+   "diff": 4.372,
+   "std": [
+    "4.NBT.5"
+   ]
+  },
+  {
+   "id": "div-multi",
+   "title": "Dividing with remainders",
+   "header": "Multiplying and dividing bigger numbers",
+   "grade": 4,
+   "diff": 4.411,
+   "std": [
+    "4.NBT.6"
+   ]
+  },
+  {
+   "id": "frac-equiv",
+   "title": "Equivalent fractions",
+   "header": "Equivalent and comparing fractions",
+   "grade": 4,
+   "diff": 4.45,
+   "std": [
+    "4.NF.1"
+   ]
+  },
+  {
+   "id": "frac-compare",
+   "title": "Comparing fractions with different denominators",
+   "header": "Equivalent and comparing fractions",
+   "grade": 4,
+   "diff": 4.489,
+   "std": [
+    "4.NF.2"
+   ]
+  },
+  {
+   "id": "frac-addsub-like",
+   "title": "Adding and subtracting fractions and mixed numbers with like denominators",
+   "header": "Adding and subtracting fractions",
+   "grade": 4,
+   "diff": 4.528,
+   "std": [
+    "4.NF.3",
+    "4.NF.3a",
+    "4.NF.3b",
+    "4.NF.3c",
+    "4.NF.3d"
+   ]
+  },
+  {
+   "id": "frac-times-whole",
+   "title": "Multiplying a fraction by a whole number",
+   "header": "Adding and subtracting fractions",
+   "grade": 4,
+   "diff": 4.567,
+   "std": [
+    "4.NF.4",
+    "4.NF.4a",
+    "4.NF.4b",
+    "4.NF.4c"
+   ]
+  },
+  {
+   "id": "line-plots-frac",
+   "title": "Line plots with fractions",
+   "header": "Adding and subtracting fractions",
+   "grade": 4,
+   "diff": 4.607,
+   "std": [
+    "4.MD.4",
+    "5.MD.2"
+   ]
+  },
+  {
+   "id": "lines-angles",
+   "title": "Points, lines, rays and angles",
+   "header": "Lines, angles, symmetry and classifying shapes",
+   "grade": 4,
+   "diff": 4.646,
+   "std": [
+    "4.G.1"
+   ]
+  },
+  {
+   "id": "symmetry",
+   "title": "Lines of symmetry",
+   "header": "Lines, angles, symmetry and classifying shapes",
+   "grade": 4,
+   "diff": 4.685,
+   "std": [
+    "4.G.3"
+   ]
+  },
+  {
+   "id": "angle-measure",
+   "title": "Measuring, drawing and finding angles",
+   "header": "Lines, angles, symmetry and classifying shapes",
+   "grade": 4,
+   "diff": 4.724,
+   "std": [
+    "4.MD.5",
+    "4.MD.5a",
+    "4.MD.5b",
+    "4.MD.6",
+    "4.MD.7"
+   ]
+  },
+  {
+   "id": "frac-tenths",
+   "title": "Tenths and hundredths as fractions (3/10 = 30/100)",
+   "header": "Decimals and percents",
+   "grade": 4,
+   "diff": 4.763,
+   "std": [
+    "4.NF.5"
+   ]
+  },
+  {
+   "id": "dec-notation",
+   "title": "Tenths and hundredths as decimals, and comparing them",
+   "header": "Decimals and percents",
+   "grade": 4,
+   "diff": 4.802,
+   "std": [
+    "4.NF.6",
+    "4.NF.7"
+   ]
+  },
+  {
+   "id": "convert-units",
+   "title": "Converting units of measurement",
+   "header": "Converting units and measurement story problems",
+   "grade": 4,
+   "diff": 4.841,
+   "std": [
+    "4.MD.1",
+    "5.MD.1"
+   ]
+  },
+  {
+   "id": "measure-story",
+   "title": "Measurement story problems (distance, time, liquid, mass, money)",
+   "header": "Converting units and measurement story problems",
+   "grade": 4,
+   "diff": 4.88,
+   "std": [
+    "4.MD.2"
+   ]
+  },
+  {
+   "id": "volume-meaning",
+   "title": "What volume means: counting unit cubes",
+   "header": "Volume",
+   "grade": 5,
+   "diff": 5.025,
+   "std": [
+    "5.MD.3",
+    "5.MD.3a",
+    "5.MD.3b",
+    "5.MD.4"
+   ]
+  },
+  {
+   "id": "volume-formulas",
+   "title": "Volume formulas and combined shapes",
+   "header": "Volume",
+   "grade": 5,
+   "diff": 5.075,
+   "std": [
+    "5.MD.5",
+    "5.MD.5a",
+    "5.MD.5b",
+    "5.MD.5c"
+   ]
+  },
+  {
+   "id": "mult-standard",
+   "title": "Multiplying with the standard method",
+   "header": "Multiplying and dividing bigger numbers",
+   "grade": 5,
+   "diff": 5.125,
+   "std": [
+    "5.NBT.5"
+   ]
+  },
+  {
+   "id": "div-2digit",
+   "title": "Long division with 2 digit divisors",
+   "header": "Multiplying and dividing bigger numbers",
+   "grade": 5,
+   "diff": 5.175,
+   "std": [
+    "5.NBT.6"
+   ]
+  },
+  {
+   "id": "order-ops",
+   "title": "Order of operations with parentheses",
+   "header": "Order of operations and expressions",
+   "grade": 5,
+   "diff": 5.225,
+   "std": [
+    "5.OA.1"
+   ]
+  },
+  {
+   "id": "write-expr",
+   "title": "Writing and reading expressions",
+   "header": "Order of operations and expressions",
+   "grade": 5,
+   "diff": 5.275,
+   "std": [
+    "5.OA.2"
+   ]
+  },
+  {
+   "id": "patterns-5",
+   "title": "Two number patterns and their rules",
+   "header": "Order of operations and expressions",
+   "grade": 5,
+   "diff": 5.325,
+   "std": [
+    "5.OA.3"
+   ]
+  },
+  {
+   "id": "frac-addsub-unlike",
+   "title": "Adding and subtracting fractions with unlike denominators",
+   "header": "Adding and subtracting fractions",
+   "grade": 5,
+   "diff": 5.375,
+   "std": [
+    "5.NF.1"
+   ]
+  },
+  {
+   "id": "frac-story",
+   "title": "Fraction story problems and estimating",
+   "header": "Adding and subtracting fractions",
+   "grade": 5,
+   "diff": 5.425,
+   "std": [
+    "5.NF.2"
+   ]
+  },
+  {
+   "id": "classify-shapes",
+   "title": "Classifying triangles and quadrilaterals",
+   "header": "Lines, angles, symmetry and classifying shapes",
+   "grade": 5,
+   "diff": 5.475,
+   "std": [
+    "4.G.2",
+    "5.G.3",
+    "5.G.4"
+   ]
+  },
+  {
+   "id": "coord-1",
+   "title": "Graphing points in the first quadrant",
+   "header": "The coordinate plane",
+   "grade": 5,
+   "diff": 5.525,
+   "std": [
+    "5.G.1",
+    "5.G.2"
+   ]
+  },
+  {
+   "id": "dec-powers",
+   "title": "Powers of 10 and decimal place value",
+   "header": "Decimals and percents",
+   "grade": 5,
+   "diff": 5.575,
+   "std": [
+    "5.NBT.1",
+    "5.NBT.2"
+   ]
+  },
+  {
+   "id": "dec-pv",
+   "title": "Reading, writing, comparing and rounding decimals to thousandths",
+   "header": "Decimals and percents",
+   "grade": 5,
+   "diff": 5.625,
+   "std": [
+    "5.NBT.3",
+    "5.NBT.3a",
+    "5.NBT.3b",
+    "5.NBT.4"
+   ]
+  },
+  {
+   "id": "dec-ops",
+   "title": "Adding, subtracting, multiplying and dividing decimals",
+   "header": "Decimals and percents",
+   "grade": 5,
+   "diff": 5.675,
+   "std": [
+    "5.NBT.7"
+   ]
+  },
+  {
+   "id": "frac-as-division",
+   "title": "Fractions as division",
+   "header": "Multiplying and dividing fractions",
+   "grade": 5,
+   "diff": 5.725,
+   "std": [
+    "5.NF.3"
+   ]
+  },
+  {
+   "id": "frac-mult",
+   "title": "Multiplying fractions",
+   "header": "Multiplying and dividing fractions",
+   "grade": 5,
+   "diff": 5.775,
+   "std": [
+    "5.NF.4",
+    "5.NF.4a",
+    "5.NF.4b",
+    "5.NF.6"
+   ]
+  },
+  {
+   "id": "frac-scaling",
+   "title": "Multiplying as resizing (scaling)",
+   "header": "Multiplying and dividing fractions",
+   "grade": 5,
+   "diff": 5.825,
+   "std": [
+    "5.NF.5",
+    "5.NF.5a",
+    "5.NF.5b"
+   ]
+  },
+  {
+   "id": "frac-div-unit",
+   "title": "Dividing with unit fractions",
+   "header": "Multiplying and dividing fractions",
+   "grade": 5,
+   "diff": 5.875,
+   "std": [
+    "5.NF.7",
+    "5.NF.7a",
+    "5.NF.7b",
+    "5.NF.7c"
+   ]
+  }
+ ]
+}

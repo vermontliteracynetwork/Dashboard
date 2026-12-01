@@ -134,3 +134,30 @@
   font: 700 0.8rem 'Lexend', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; color: #6b6785;
 }
 .lp-tab-btn.active .mc-badge { box-shadow: 0 0 0 2px #fff; }
+
+/* Placement results (Build Queue 780) */
+.mp-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.mp-detail { margin-top: 16px; border-top: 1px solid #eeedf6; padding-top: 12px; }
+.mp-detail h3 { margin: 20px 0 4px; font-size: 1.05rem; }
+.mp-summary { display: flex; gap: 40px; flex-wrap: wrap; }
+.mp-level { font: 700 1.35rem 'Lexend', sans-serif; }
+.mp-level::first-letter { text-transform: uppercase; }
+.mp-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.88rem; }
+.mp-table th { text-align: left; font-weight: 600; color: #5b5770; border-bottom: 2px solid #e6e4f2; padding: 6px 8px; }
+.mp-table td { border-bottom: 1px solid #eeedf6; padding: 6px 8px; vertical-align: top; }
+.mp-table a { color: #2a2290; }
+.mp-q { max-width: 340px; }
+.mp-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; background: #eee; color: #444; }
+.mp-chip.mastered { background: #e3f5ea; color: #17643a; }
+.mp-chip.ready { background: #e6effd; color: #1d4f9e; }
+.mp-chip.stretch { background: #fff3dc; color: #8a5300; }
+.mp-chip.notyet { background: #fde8e8; color: #9b2c2c; }
+.mp-learn { margin: 4px 0 0; padding-left: 20px; line-height: 1.7; }
+.mp-topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-top: 8px; }
+.mp-topic { display: flex; flex-direction: column; gap: 2px; border-radius: 8px; padding: 8px 10px; border-left: 5px solid #ccc; background: #fafafe; font-size: 0.88rem; }
+.mp-topic.mastered { border-color: #2f9e5f; }
+.mp-topic.learning { border-color: #3c78d8; }
+.mp-topic.notYet { border-color: #d9534f; }
+.mc-chip.active { background: #efebff; border-color: #6d5bd0; }
+.mp-preview { width: min(960px, 100%); }
+.mp-preview .mc-modal-body { background: #f3f2fa; }

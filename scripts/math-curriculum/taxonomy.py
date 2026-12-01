@@ -298,3 +298,20 @@ IM6_SECTION_STD = {
   (8, 'A'): ["6.SP.1"], (8, 'B'): ["6.SP.4"], (8, 'C'): ["6.SP.3"], (8, 'D'): ["6.SP.5"], (8, 'E'): ["6.SP.5"],
   (9, 'A'): ["6.RP.3"], (9, 'B'): ["6.RP.3"], (9, 'C'): ["6.G.4"],
 }
+
+# Topics the placement assessment (Build Queue 780) draws from, with the
+# grade level each one belongs to. Their order inside a grade follows the
+# concept order above; together they give each item a difficulty number
+# (grade + position in that grade), like a grade equivalent score.
+PLACEMENT_TOPICS = [
+  {"id": t, "grade": g} for g, ids in [
+    (3, ["addsub-1000", "round", "two-step", "time", "mult-meaning", "div-meaning", "md-story-100",
+         "unit-fractions", "frac-numberline", "frac-equiv-3", "frac-compare-3", "graphs", "mass-volume", "area-meaning", "area-mult", "perimeter"]),
+    (4, ["addsub-million", "pv-million", "pv-ten-times", "round-big", "mult-compare", "md-story", "factors", "patterns",
+         "mult-multi", "div-multi", "frac-equiv", "frac-compare", "frac-addsub-like", "frac-times-whole",
+         "lines-angles", "symmetry", "angle-measure", "frac-tenths", "dec-notation", "convert-units", "measure-story", "area-perim-formulas", "line-plots-frac"]),
+    (5, ["volume-meaning", "volume-formulas", "mult-standard", "div-2digit", "order-ops", "write-expr", "patterns-5",
+         "frac-addsub-unlike", "frac-story", "classify-shapes", "coord-1", "dec-powers", "dec-pv", "dec-ops",
+         "frac-as-division", "frac-mult", "frac-scaling", "frac-div-unit"]),
+  ] for t in ids
+]

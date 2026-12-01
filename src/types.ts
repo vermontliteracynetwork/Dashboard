@@ -277,7 +277,7 @@ export const QUIZ_THEME_LABELS: Record<QuizTheme, string> = {
   fantasy: 'Fantasy',
 };
 
-export type TaskType = 'quiz' | 'link' | 'offscreen' | 'video' | 'passage' | 'drill' | 'wordchain' | 'sentenceEdit' | 'article' | 'sentenceBuilder' | 'linkChoice' | 'platformer' | 'diary';
+export type TaskType = 'quiz' | 'link' | 'offscreen' | 'video' | 'passage' | 'drill' | 'wordchain' | 'sentenceEdit' | 'article' | 'sentenceBuilder' | 'linkChoice' | 'platformer' | 'diary' | 'placement';
 
 export const TASK_TYPE_LABELS: Record<TaskType, string> = {
   quiz: 'Question Set (practice or checkpoint)',
@@ -293,6 +293,7 @@ export const TASK_TYPE_LABELS: Record<TaskType, string> = {
   linkChoice: 'Pick One (2-4 video/link options, student chooses)',
   platformer: '🎮 Platformer Game + Quiz (Blooket-style homework)',
   diary: 'Diary entry (a page in their Diary for the day)',
+  placement: 'Math check-in (adaptive placement, about 30 questions)',
 };
 
 // One consistent icon per activity type, independent of an activity's own
@@ -316,6 +317,7 @@ export const TASK_TYPE_ICONS: Record<TaskType, string> = {
   linkChoice: '🎬',
   platformer: '🎮',
   diary: '📔',
+  placement: '🧭',
 };
 
 export interface MCQuestion {

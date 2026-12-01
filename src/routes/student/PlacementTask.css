@@ -1,0 +1,102 @@
+/* Math check-in (Build Queue 780), in Quiz Mode's look (Build Queue 783: "make test mode look like quiz mode from arcade").
+   The colors, sizes and fonts match QuestionScreen.tsx. iPad first: big touch targets, one question at a time. */
+.mp-screen {
+  position: fixed; inset: 0; z-index: 200; background: #FFF6E9;
+  font-family: 'Lexend', system-ui, sans-serif; display: flex; flex-direction: column;
+}
+.mp-topbar {
+  height: 76px; min-height: 76px; background: #fff; border-bottom: 2px solid #F2E8D6;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 0 max(20px, env(safe-area-inset-left)) 0 max(20px, env(safe-area-inset-right));
+}
+.mp-close {
+  width: 44px; height: 44px; border-radius: 50%; border: none; background: #F5EFE3; color: #6B6355;
+  font-size: 18px; font-weight: 700; cursor: pointer; flex: 0 0 auto;
+}
+.mp-who {
+  display: flex; align-items: center; background: #EFE4FF; border: 2px solid #C9B8FF; border-radius: 999px;
+  padding: 6px 16px; font-weight: 800; font-size: 16px; color: #2B1452; white-space: nowrap;
+}
+.mp-pips { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.mp-pip-row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: 520px; }
+.mp-pip-row span { width: 13px; height: 10px; border-radius: 5px; background: #F2E8D6; }
+.mp-pip-row span.on { background: #FF8A4C; }
+.mp-pip-label { font-size: 13px; color: #6B6355; }
+
+.mp-main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: clamp(10px, 2.5vh, 32px) 16px; overflow: auto; }
+.mp-card {
+  background: #fff; max-width: 760px; width: 100%; border-radius: 28px; box-shadow: 0 20px 44px rgba(46, 42, 36, 0.14);
+  padding: clamp(16px, 3.5vh, 44px) clamp(18px, 4vw, 52px); display: flex; flex-direction: column; gap: clamp(10px, 2.2vh, 24px);
+  margin: auto 0; /* centered when it fits, never cut off at the top when it does not */
+}
+.mp-prompt-row { display: flex; align-items: flex-start; gap: 16px; }
+.mp-prompt, .mp-title {
+  margin: 0; flex-grow: 1; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: clamp(24px, 3.4vw, 34px);
+  line-height: 1.25; color: #3A342A; white-space: pre-line;
+}
+.mp-text-lg { margin: 0; font-size: 20px; line-height: 1.5; color: #3A342A; }
+.mp-listen {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px;
+  background: #F2F9FF; border: 2px solid #BFDDF5; color: #2E7BB8; font-weight: 700; font-size: 15px; cursor: pointer; min-height: 44px;
+}
+.mp-image {
+  display: flex; justify-content: center; background: #FBF3E3; border: 1px solid #F2E8D6; border-radius: 20px;
+  padding: 16px; cursor: zoom-in;
+}
+.mp-image img { display: block; max-width: 100%; max-height: 28vh; border-radius: 10px; background: #fff; }
+
+.mp-choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.mp-choice {
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 20px; border: 2px solid #F2E8D6;
+  background: #fff; text-align: left; cursor: pointer; min-height: 68px; transition: background 0.2s, border-color 0.2s; font: inherit;
+}
+.mp-choice.picked { border-color: #FF8A4C; background: #FFF1E6; }
+.mp-letter {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 12px; background: #F5EFE3; color: #3A342A;
+  display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px;
+}
+.mp-choice.picked .mp-letter { background: #FF8A4C; color: #fff; }
+.mp-choice-text { font-size: 21px; font-weight: 600; color: #3A342A; }
+
+.mp-answer { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; justify-content: center; }
+.mp-display {
+  min-width: 220px; min-height: 68px; padding: 10px 18px; border-radius: 20px; border: 2px solid #F2E8D6; background: #fff;
+  font-size: 32px; font-weight: 700; color: #3A342A; display: flex; align-items: center; letter-spacing: 0.04em;
+}
+.mp-placeholder { color: #A79F90; font-size: 18px; font-weight: 500; letter-spacing: 0; }
+.mp-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 10px; }
+.mp-key {
+  height: 62px; border-radius: 16px; border: 2px solid #F2E8D6; background: #fff; font-size: 26px; font-weight: 700;
+  color: #3A342A; cursor: pointer; touch-action: manipulation; font-family: inherit;
+}
+.mp-key:active { background: #FFF1E6; border-color: #FF8A4C; }
+.mp-key-wide { grid-column: span 3; font-size: 17px; height: 50px; }
+.mp-typed { font-size: 24px; min-height: 64px; width: 100%; padding: 8px 16px; border-radius: 20px; border: 2px solid #F2E8D6; font-family: inherit; color: #3A342A; }
+
+.mp-actions { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mp-idk, .mp-next, .mp-go {
+  min-width: 200px; min-height: 56px; border-radius: 14px; border: none; font-weight: 800; font-size: 17px; cursor: pointer; font-family: inherit;
+}
+.mp-idk { background: #F5EFE3; color: #6B6355; }
+.mp-next, .mp-go { background: #3E8FD0; color: #fff; }
+.mp-next:disabled { background: #BFD8EC; cursor: default; }
+.mp-go { align-self: flex-start; min-width: 220px; font-size: 19px; }
+.mp-source { margin: 0; font-size: 12px; color: #A79F90; text-align: right; }
+
+.mp-overlay {
+  position: fixed; inset: 0; z-index: 260; background: rgba(46, 42, 36, 0.45);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px;
+}
+.mp-break-card { max-width: 560px; }
+.mp-zoom { max-width: 96vw; max-height: 80vh; background: #fff; border-radius: 16px; }
+
+@media (max-width: 900px) {
+  .mp-who { display: none; }
+  .mp-key { height: 56px; }
+}
+@media (max-width: 600px) {
+  .mp-answer { flex-direction: column; align-items: center; }
+}
+@media (max-width: 560px) {
+  .mp-choices { grid-template-columns: 1fr; }
+}
