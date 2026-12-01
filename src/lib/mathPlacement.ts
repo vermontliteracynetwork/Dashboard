@@ -1,0 +1,353 @@
+// Math placement assessment engine (Build Queue 780).
+//
+// About 30 real questions from her Bridges and Illustrative Mathematics
+// pages, adaptive like IXL's diagnostic and Renaissance Star: each item has
+// a difficulty on a grade scale (3.0 is the start of grade 3, 5.0 the start
+// of grade 5), built from the concept order (scripts/math-curriculum). The
+// estimate starts at 5.0 (her rule: "start roughly at beginning of 5th
+// grade"), moves up after a right answer and down after a wrong one, and the
+// steps shrink each time the direction changes (a staircase that settles on
+// the student's level). Items are spread across topics and domains so one
+// shaky area does not decide the whole score. Ends at 30 questions, or
+// earlier (never before 26) once the estimate has settled, or (after at
+// least 12) on five misses in a row at the bottom of the scale, so a student
+// is never left failing question after question.
+
+export interface PlacementItem {
+  id: string;
+  topic: string;
+  std: string;
+  /** difficulty on the grade scale, e.g. 4.35 */
+  diff: number;
+  prompt: string;
+  kind: 'mc' | 'number' | 'text';
+  /** Build Queue 801: a story (word) problem; the test keeps 1 word problem to every 8 others */
+  isWord?: boolean;
+  choices?: string[];
+  answer: string;
+  /** other answers that are also right, e.g. "1 1/2" for "3/2" */
+  accept?: string[];
+  /** a picture of the problem from her page, when it needs one */
+  image?: string;
+  imageAlt?: string;
+  source: { c: 'B' | 'IM'; label: string; file: string; page: number };
+}
+
+export interface PlacementTopicInfo {
+  id: string;
+  title: string;
+  header: string;
+  grade: number;
+  diff: number;
+  std: string[];
+}
+
+export interface PlacementBank {
+  items: PlacementItem[];
+  topics: PlacementTopicInfo[];
+}
+
+export interface PlacementAnswer {
+  id: string;
+  given: string;
+  correct: boolean;
+  /** "I don't know yet" */
+  skipped?: boolean;
+  ms: number;
+  thetaBefore: number;
+  /** when it was answered (Build Queue 784: the live view's time column) */
+  at?: string;
+}
+
+export interface PlacementSession {
+  id: string;
+  startedAt: string;
+  finishedAt?: string;
+  theta: number;
+  step: number;
+  lastDir: 0 | 1 | -1;
+  answers: PlacementAnswer[];
+  /** the question on the student's screen now, so a resume and the teacher's live view show the same one */
+  currentId?: string;
+  /** Build Queue 788: how many questions this test has (default 30) */
+  maxItems?: number;
+  /** Build Queue 789: how many questions had been answered at the last break */
+  lastBreakAt?: number;
+  /** Build Queue 794: the review of each set, made at each break, with the plan for the next set */
+  reviews?: SetReview[];
+}
+
+/** Build Queue 794: what one set of answers showed, and what the next set should look at. */
+export interface SetReview {
+  at: string;
+  /** answers[from..to) */
+  from: number;
+  to: number;
+  right: number;
+  avgSec: number;
+  notes: { id: string; kind: ErrorKind; text: string }[];
+  /** topics the next set leans toward (the next question is still chosen from the answers, never a fixed list) */
+  planTopics: string[];
+  planWhy: string[];
+}
+export type ErrorKind = 'right' | 'slowRight' | 'skipped' | 'rushed' | 'close' | 'digits' | 'tenTimes' | 'flipped' | 'other';
+
+export const START_THETA = 5.0;
+export const MIN_THETA = 3.0;
+export const MAX_THETA = 5.95;
+const FIRST_STEP = 0.6;
+const MIN_STEP = 0.15;
+export const MAX_ITEMS = 30;
+const MIN_ITEMS = 26;
+
+export function newSession(id: string, maxItems = MAX_ITEMS): PlacementSession {
+  return { id, startedAt: new Date().toISOString(), theta: START_THETA, step: FIRST_STEP, lastDir: 0, answers: [], maxItems, lastBreakAt: 0 };
+}
+export const maxOf = (s: PlacementSession) => s.maxItems ?? MAX_ITEMS;
+
+const domainOf = (std: string) => std.split('.')[1] ?? '';
+
+/** The next question: closest to the current estimate, spread across topics and domains. */
+export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => number = Math.random): PlacementItem | null {
+  const asked = new Set(s.answers.map((a) => a.id));
+  const byId = new Map(bank.items.map((i) => [i.id, i]));
+  const topicCount: Record<string, number> = {};
+  for (const a of s.answers) {
+    const it = byId.get(a.id);
+    if (it) topicCount[it.topic] = (topicCount[it.topic] ?? 0) + 1;
+  }
+  const recent = s.answers.slice(-2).map((a) => byId.get(a.id)).filter(Boolean).map((i) => domainOf(i!.std));
+  const plan = new Set(s.reviews?.[s.reviews.length - 1]?.planTopics ?? []);
+  // a question already asked, right or wrong, is never asked again (her rule, Build Queue 798)
+  // Build Queue 801: 1 word problem to every 8 equation or model questions. A word problem
+  // may come only once 8 others have been asked for each word problem so far (plus this one).
+  const words = s.answers.filter((a) => byId.get(a.id)?.isWord).length;
+  const wordOk = s.answers.length - words >= 8 * (words + 1);
+  const open = bank.items.filter((i) => !asked.has(i.id));
+  const pool = wordOk || !open.some((i) => !i.isWord) ? open : open.filter((i) => !i.isWord);
+  const scored = pool
+    .map((i) => ({
+      i,
+      score:
+        Math.abs(i.diff - s.theta) +
+        0.45 * (topicCount[i.topic] ?? 0) +
+        (recent.includes(domainOf(i.std)) ? 0.12 * recent.filter((d) => d === domainOf(i.std)).length : 0) -
+        // Build Queue 794: lean toward the topics the last break's review planned (a nudge, not a lock)
+        (plan.has(i.topic) ? 0.22 : 0) +
+        rand() * 0.05,
+    }))
+    .sort((a, b) => a.score - b.score);
+  return scored[0]?.i ?? null;
+}
+
+function parseNumber(raw: string): number | null {
+  // "$24", "45°", "12 cubes" and "1,300 mL" all read as their number (Build Queue 798)
+  const t = raw.trim().replace(/,/g, '').replace(/^\$/, '').replace(/°/g, '').replace(/\s*[a-zA-Z][a-zA-Z.\s\d]*$/, '').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  let m = t.match(/^(-?\d+) (\d+)\/(\d+)$/); // mixed number
+  if (m) return Number(m[1]) + (Number(m[1]) < 0 ? -1 : 1) * (Number(m[2]) / Number(m[3]));
+  m = t.match(/^(-?\d*\.?\d+)\/(\d*\.?\d+)$/);
+  if (m) return Number(m[2]) === 0 ? null : Number(m[1]) / Number(m[2]);
+  if (/^-?\d*\.?\d+$/.test(t)) return Number(t);
+  return null;
+}
+
+// typed answers: ignore spaces, capitals and punctuation; × and * both count as x (times)
+const normText = (s: string) => s.toLowerCase().replace(/[×*]/g, 'x').replace(/[−–]/g, '-').replace(/\bremainder\b|\brem\b/g, 'r').replace(/[^a-z0-9/.<>=()+\-]+/g, '');
+
+export function isCorrect(item: PlacementItem, given: string): boolean {
+  const answers = [item.answer, ...(item.accept ?? [])];
+  if (item.kind === 'mc') return answers.some((a) => a.trim() === given.trim());
+  if (item.kind === 'number' && /\d:\d/.test(item.answer)) {
+    // a clock time: 4:55 (am or pm ignored)
+    const t = (x: string) => (x.match(/(\d{1,2}):(\d{2})/) ?? []).slice(1).map(Number).join(':');
+    return answers.some((a) => t(a) !== '' && t(a) === t(given));
+  }
+  if (item.kind === 'number') {
+    const g = parseNumber(given);
+    if (g === null) return false;
+    return answers.some((a) => {
+      const v = parseNumber(a);
+      return v !== null && Math.abs(v - g) < 1e-6;
+    });
+  }
+  return answers.some((a) => normText(a) === normText(given));
+}
+
+/** Record an answer and move the estimate. */
+export function answer(s: PlacementSession, item: PlacementItem, given: string, ms: number, skipped = false): PlacementSession {
+  const correct = !skipped && isCorrect(item, given);
+  const dir: 1 | -1 = correct ? 1 : -1;
+  let step = s.step;
+  if (s.lastDir !== 0 && dir !== s.lastDir) step = Math.max(MIN_STEP, step * 0.6);
+  const theta = Math.min(MAX_THETA, Math.max(MIN_THETA, s.theta + dir * step));
+  return {
+    ...s,
+    theta,
+    step,
+    lastDir: dir,
+    answers: [...s.answers, { id: item.id, given, correct, skipped: skipped || undefined, ms, thetaBefore: s.theta, at: new Date().toISOString() }],
+  };
+}
+
+export function isFinished(bank: PlacementBank, s: PlacementSession): boolean {
+  const n = s.answers.length;
+  const max = maxOf(s);
+  if (n >= max) return true;
+  if (!nextItem(bank, s, () => 0)) return true;
+  const last5 = s.answers.slice(-5);
+  if (n >= Math.min(12, max) && last5.every((a) => !a.correct) && s.theta <= MIN_THETA + 0.01) return true;
+  // settles early only near the end: never before max minus 4 (26 of 30)
+  if (n >= Math.max(MIN_ITEMS - MAX_ITEMS + max, Math.ceil(max * 0.85)) && s.step <= MIN_STEP + 1e-9) {
+    const trail = [...s.answers.slice(-6).map((a) => a.thetaBefore), s.theta];
+    if (Math.max(...trail) - Math.min(...trail) < 0.4) return true;
+  }
+  return false;
+}
+
+export type TopicStatus = 'mastered' | 'learning' | 'notYet';
+
+export interface PlacementResult {
+  /** the settled estimate on the grade scale */
+  level: number;
+  /** "early grade 4", "middle of grade 4"... */
+  levelLabel: string;
+  correct: number;
+  total: number;
+  topics: { id: string; status: TopicStatus; asked: number; right: number }[];
+}
+
+export function levelLabel(level: number): string {
+  const g = Math.floor(level);
+  const f = level - g;
+  const part = f < 0.34 ? 'early' : f < 0.67 ? 'middle of' : 'late';
+  return `${part} grade ${g}`;
+}
+
+/**
+ * Each topic's status from the estimate and the answers. Learn now: a topic
+ * near the level, a topic missed at or below the level (a gap), or one got
+ * right above the level. Mastered: got right, or not asked and well below
+ * the level. Not yet: well above the level.
+ */
+export function result(bank: PlacementBank, s: PlacementSession): PlacementResult {
+  // The level is the average of the estimate over the later questions
+  // (the usual way to read a staircase), not just where it stopped.
+  const trail = [...s.answers.map((a) => a.thetaBefore), s.theta];
+  const settled = trail.length > 8 ? trail.slice(-10) : trail;
+  const level = s.answers.length ? settled.reduce((a, b) => a + b, 0) / settled.length : START_THETA;
+  const byId = new Map(bank.items.map((i) => [i.id, i]));
+  const asked: Record<string, { n: number; r: number }> = {};
+  for (const a of s.answers) {
+    const it = byId.get(a.id);
+    if (!it) continue;
+    asked[it.topic] ??= { n: 0, r: 0 };
+    asked[it.topic].n += 1;
+    if (a.correct) asked[it.topic].r += 1;
+  }
+  const topics = bank.topics.map((t) => {
+    const a = asked[t.id];
+    let status: TopicStatus;
+    if (a && a.r === a.n) status = t.diff <= level + 0.4 ? 'mastered' : 'learning';
+    else if (a && a.r === 0) status = t.diff <= level + 0.6 ? 'learning' : 'notYet';
+    else if (a) status = 'learning';
+    else status = t.diff < level - 0.3 ? 'mastered' : t.diff <= level + 0.4 ? 'learning' : 'notYet';
+    return { id: t.id, status, asked: a?.n ?? 0, right: a?.r ?? 0 };
+  });
+  return { level, levelLabel: levelLabel(level), correct: s.answers.filter((a) => a.correct).length, total: s.answers.length, topics };
+}
+
+/** Where a student's saved placement sessions live (a style_looks row, like World Box). */
+export const placementOwner = (studentId: string) => `mp:${studentId}`;
+
+/** The topic nearest a level, for "working at" in the live view. */
+export function topicAt(bank: PlacementBank, level: number): PlacementTopicInfo | null {
+  let best: PlacementTopicInfo | null = null;
+  for (const t of bank.topics) if (!best || Math.abs(t.diff - level) < Math.abs(best.diff - level)) best = t;
+  return best;
+}
+
+/** Build Queue 786: how a check-in runs, set by the teacher when she starts a test. */
+export interface CheckInSettings {
+  /** seconds the answers stay locked after a question appears, so the student reads first */
+  lockSeconds: number;
+  /** read each question aloud by itself */
+  readQuestion: boolean;
+  /** read the answer choices aloud too */
+  readChoices: boolean;
+  /** answers stay locked until the question has been read aloud all the way through */
+  mustListen: boolean;
+  supports: { multTable: boolean; numberLine: boolean; hundredsChart: boolean; calculator: boolean; graph: boolean; pen: boolean };
+  /** Build Queue 788: questions in the test, 10 to 50 */
+  maxItems: number;
+  /** Build Queue 789: a break every this many questions (3 to 15); 0 means no breaks */
+  breakEvery: number;
+  /** which breaks the choice board offers */
+  breakChoices: { cinema: boolean; music: boolean; arcade: boolean };
+}
+
+export const DEFAULT_CHECKIN_SETTINGS: CheckInSettings = {
+  maxItems: 30,
+  breakEvery: 0,
+  breakChoices: { cinema: true, music: true, arcade: true },
+  lockSeconds: 3,
+  readQuestion: true,
+  readChoices: true,
+  mustListen: true,
+  supports: { multTable: true, numberLine: true, hundredsChart: true, calculator: true, graph: true, pen: true },
+};
+
+export const SUPPORT_LABELS: Record<keyof CheckInSettings['supports'], string> = {
+  multTable: 'Multiplication table',
+  numberLine: 'Number line',
+  hundredsChart: 'Hundreds chart',
+  calculator: 'Calculator',
+  graph: 'Graph (x, y)',
+  pen: 'Pen (scratchpad)',
+};
+
+/** Build Queue 787: what is on the student's screen right now, for the teacher's live view. */
+export interface LiveScreen {
+  currentId?: string;
+  value: string;
+  locked: boolean;
+  tools: string[];
+  ink?: string;
+  paused?: boolean;
+  /** Build Queue 789: the break the student picked, waiting for the teacher's timer */
+  breakChoice?: string;
+  /** a break is running (the student is away from the check-in) */
+  onBreak?: { choice: string; endsAt: string };
+  at: string;
+}
+
+type SupportKey = keyof CheckInSettings['supports'];
+/**
+ * Build Queue 790: the supports each kind of question needs, offered as round
+ * icons beside the question (her example: the volume question shows the
+ * calculator and the hundreds chart). Chosen to scaffold the skill, not to
+ * give the answer away: the pen is offered on every question.
+ */
+const TOPIC_SUPPORTS: Record<string, SupportKey[]> = {
+  'addsub-1000': ['hundredsChart', 'numberLine'], round: ['numberLine', 'hundredsChart'], 'two-step': ['hundredsChart', 'multTable'],
+  time: ['numberLine'], 'mult-meaning': ['multTable', 'hundredsChart'], 'div-meaning': ['multTable', 'hundredsChart'],
+  'md-story-100': ['multTable', 'hundredsChart'], 'unit-fractions': ['numberLine'], 'frac-numberline': ['numberLine'],
+  'frac-equiv-3': ['numberLine'], 'frac-compare-3': ['numberLine'], graphs: ['calculator', 'hundredsChart'], 'mass-volume': ['numberLine'],
+  'area-meaning': ['multTable', 'hundredsChart'], 'area-mult': ['multTable', 'hundredsChart'], perimeter: ['calculator', 'hundredsChart'],
+  'addsub-million': ['calculator'], 'pv-million': ['numberLine'], 'pv-ten-times': ['multTable'], 'round-big': ['numberLine'],
+  'mult-compare': ['multTable'], 'md-story': ['multTable', 'calculator'], factors: ['multTable', 'hundredsChart'], patterns: ['hundredsChart', 'multTable'],
+  'mult-multi': ['multTable'], 'div-multi': ['multTable'], 'frac-equiv': ['numberLine', 'multTable'], 'frac-compare': ['numberLine', 'multTable'],
+  'frac-addsub-like': ['numberLine'], 'frac-times-whole': ['multTable', 'numberLine'], 'lines-angles': [], symmetry: [], 'angle-measure': ['calculator'],
+  'frac-tenths': ['numberLine', 'hundredsChart'], 'dec-notation': ['numberLine', 'hundredsChart'], 'convert-units': ['multTable', 'calculator'],
+  'measure-story': ['calculator', 'numberLine'], 'area-perim-formulas': ['multTable', 'calculator'], 'line-plots-frac': ['numberLine'],
+  'volume-meaning': ['calculator', 'hundredsChart'], 'volume-formulas': ['calculator', 'hundredsChart'], 'mult-standard': ['multTable'],
+  'div-2digit': ['multTable'], 'order-ops': ['multTable'], 'write-expr': ['multTable'], 'patterns-5': ['graph', 'hundredsChart'],
+  'frac-addsub-unlike': ['numberLine', 'multTable'], 'frac-story': ['numberLine', 'multTable'], 'classify-shapes': [], 'coord-1': ['graph'],
+  'dec-powers': ['multTable'], 'dec-pv': ['numberLine'], 'dec-ops': ['numberLine', 'hundredsChart'], 'frac-as-division': ['numberLine', 'multTable'],
+  'frac-mult': ['multTable', 'numberLine'], 'frac-scaling': ['numberLine'], 'frac-div-unit': ['numberLine', 'multTable'],
+};
+/** The supports offered on one question: what it needs, plus the pen, that the teacher left on. */
+export function supportsFor(item: PlacementItem, s: CheckInSettings): SupportKey[] {
+  const want = new Set<SupportKey>([...(TOPIC_SUPPORTS[item.topic] ?? ['numberLine', 'multTable']), 'pen']);
+  return (['calculator', 'multTable', 'hundredsChart', 'numberLine', 'graph', 'pen'] as SupportKey[]).filter((k) => want.has(k) && s.supports[k]);
+}

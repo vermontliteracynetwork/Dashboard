@@ -1,0 +1,213 @@
+import { useMemo, useState } from 'react';
+import { useStore } from '../../../store/store';
+import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
+import { placementOwner, result, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
+import type { McData } from './mathCurriculumTypes';
+import { driveUrl } from './mathCurriculumTypes';
+import AssessmentLauncher from './AssessmentLauncher';
+import { PersonalPlanSection, ReportCardSection, ReviewsSection, SkillsReportButton } from './PlacementReports';
+
+// Academics > Math Curriculum > Placement (Build Queue 780). Each student's
+// math check-in: the level it settled on, every question with their answer,
+// which topics look mastered, ready to learn now, or not yet, and whether
+// the rest of her Math At A Glance fits that student.
+
+const STATUS_LABEL: Record<TopicStatus, string> = { mastered: 'Looks mastered', learning: 'Learn now', notYet: 'Not yet' };
+const SCHOOL_MONTHS = ['September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May', 'June'];
+
+function fmtDate(iso?: string) {
+  return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+}
+
+function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: PlacementBank; s: PlacementSession; name: string; all: PlacementSession[] }) {
+  const r = useMemo(() => result(bank, s), [bank, s]);
+  const byItem = useMemo(() => new Map(bank.items.map((i) => [i.id, i])), [bank]);
+  const status = useMemo(() => new Map(r.topics.map((t) => [t.id, t])), [r]);
+  const topicTitle = useMemo(() => new Map(bank.topics.map((t) => [t.id, t])), [bank]);
+  const learnNow = bank.topics.filter((t) => status.get(t.id)?.status === 'learning');
+  const nowIdx = SCHOOL_MONTHS.indexOf(new Date().toLocaleString('en-US', { month: 'long' }));
+  const months = data.glance.filter((m) => SCHOOL_MONTHS.indexOf(m.month) >= Math.max(0, nowIdx));
+
+  const fit = (topicIds: string[]) => {
+    const st = topicIds.map((t) => status.get(t.split('/')[0])?.status).filter(Boolean) as TopicStatus[];
+    if (!st.length) return { label: 'Not checked', cls: 'none' };
+    if (st.every((x) => x === 'mastered')) return { label: 'Looks mastered', cls: 'mastered' };
+    if (st.every((x) => x !== 'notYet')) return { label: 'Ready', cls: 'ready' };
+    if (st.some((x) => x !== 'notYet')) return { label: 'Stretch', cls: 'stretch' };
+    return { label: 'Not ready yet', cls: 'notyet' };
+  };
+  const fits = months.flatMap((m) => m.items.map((it) => fit(it.topics).cls));
+  const behind = fits.filter((c) => c === 'notyet').length;
+
+  return (
+    <div className="mp-detail">
+      <div className="mp-summary">
+        <div>
+          <div className="mc-meta">Level</div>
+          <div className="mp-level">{r.levelLabel}</div>
+          <div className="mc-meta">{r.level.toFixed(2)} on the grade scale, where 5.0 is the start of grade 5</div>
+        </div>
+        <div>
+          <div className="mc-meta">Questions</div>
+          <div className="mp-level">{r.correct} of {r.total} right</div>
+          <div className="mc-meta">{s.finishedAt ? `Finished ${fmtDate(s.finishedAt)}` : `Started ${fmtDate(s.startedAt)}, not finished`}</div>
+        </div>
+      </div>
+
+      <div className="mp-report-actions">
+        <SkillsReportButton bank={bank} data={data} s={s} name={name} />
+      </div>
+
+      <h3>Does the rest of your Math At A Glance fit?</h3>
+      <p className="mc-sub">
+        {behind > 0
+          ? `${behind} of the remaining concepts look out of reach right now. A personal plan for this student may fit better.`
+          : 'The remaining concepts look within reach for this student.'}
+      </p>
+      <table className="mp-table">
+        <thead><tr><th>Month</th><th>Concept</th><th>Fit</th></tr></thead>
+        <tbody>
+          {months.flatMap((m) => m.items.map((it) => {
+            const f = fit(it.topics);
+            return (
+              <tr key={m.month + it.title}>
+                <td>{m.month}</td>
+                <td>{it.title}</td>
+                <td><span className={`mp-chip ${f.cls}`}>{f.label}</span></td>
+              </tr>
+            );
+          }))}
+        </tbody>
+      </table>
+
+      <h3>Learn now</h3>
+      <p className="mc-sub">Topics right at this student's level, easiest first.</p>
+      {learnNow.length ? (
+        <ul className="mp-learn">{learnNow.map((t) => <li key={t.id}><strong>{t.title}</strong> <span className="mc-meta">{t.header}</span></li>)}</ul>
+      ) : <p className="mc-sub">None found.</p>}
+
+      <h3>Every question</h3>
+      <table className="mp-table">
+        <thead><tr><th>#</th><th>Question</th><th>From</th><th>Their answer</th><th>Answer</th><th></th><th>Time</th></tr></thead>
+        <tbody>
+          {s.answers.map((a, i) => {
+            const it = byItem.get(a.id);
+            if (!it) return null;
+            const url = driveUrl(data, it.source.file);
+            return (
+              <tr key={a.id + i}>
+                <td>{i + 1}</td>
+                <td className="mp-q" title={it.prompt}>{it.prompt}<div className="mc-meta">{topicTitle.get(it.topic)?.title}</div></td>
+                <td>{url ? <a href={url} target="_blank" rel="noreferrer">{it.source.label}</a> : it.source.label}{it.source.c === 'B' ? '' : `, PDF page ${it.source.page}`}</td>
+                <td>{a.skipped ? <em>I don't know yet</em> : a.given}</td>
+                <td>{it.answer}</td>
+                <td><span className={`mp-chip ${a.correct ? 'mastered' : 'notyet'}`}>{a.correct ? 'Right' : a.skipped ? 'Skipped' : 'Not yet'}</span></td>
+                <td>{Math.round(a.ms / 1000)}s</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      <ReviewsSection bank={bank} s={s} />
+      {s.finishedAt && <PersonalPlanSection bank={bank} data={data} s={s} name={name} />}
+      <ReportCardSection bank={bank} sessions={all} name={name} />
+
+      <h3>All topics</h3>
+      <div className="mp-topic-grid">
+        {bank.topics.map((t) => {
+          const st = status.get(t.id)!;
+          return (
+            <div key={t.id} className={`mp-topic ${st.status}`} title={`${t.header}. ${st.asked ? `${st.right} of ${st.asked} right.` : 'Not asked; read from the level.'}`}>
+              <span>{t.title}</span>
+              <span className="mc-meta">{STATUS_LABEL[st.status]}{st.asked ? ` (${st.right}/${st.asked})` : ''}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default function PlacementResults({ data }: { data: McData }) {
+  const students = useStore((s) => s.students);
+  const styleLooks = useStore((s) => s.styleLooks);
+  const mergeStyleRow = useStore((s) => s.mergeStyleRow);
+  const { bank, failed } = usePlacementBank();
+  const [pick, setPick] = useState<string | null>(null);
+  const [sessionIdx, setSessionIdx] = useState<number | null>(null);
+  const [preview, setPreview] = useState(false);
+  if (failed) return <section className="mc-card"><p>The check-in questions did not load. Refresh the page to try again.</p></section>;
+  if (!bank) return <section className="mc-card"><p className="mc-sub">Loading...</p></section>;
+  const savedFor = (id: string) => (styleLooks.find((r) => r.ownerId === placementOwner(id))?.look ?? {}) as SavedPlacement;
+  const st = students.find((x) => x.id === pick) ?? null;
+  const saved = st ? savedFor(st.id) : null;
+  const sessions = saved ? [...(saved.sessions ?? []), ...(saved.current ? [saved.current] : [])] : [];
+  const shown = sessions[sessionIdx ?? sessions.length - 1];
+
+  return (
+    <section className="mc-card">
+      <div className="mc-card-head mp-head">
+        <div>
+          <h2>Placement check-in</h2>
+          <p className="mc-sub">
+            {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each student sees about 30, starting near the beginning of grade 5,
+            easier after a miss and harder after a right answer. Give it here with a join code (students open Assessments on their Computer), or assign the "Math check-in" activity.
+          </p>
+        </div>
+        <button type="button" className="btn" onClick={() => setPreview(true)} title="Take the check-in yourself. Nothing is saved.">Try it yourself</button>
+      </div>
+
+      <AssessmentLauncher bank={bank} />
+
+      <div className="mc-grade-cards">
+        {students.map((x) => {
+          const sv = savedFor(x.id);
+          const last = sv.sessions?.[sv.sessions.length - 1];
+          const label = sv.current ? `In progress, ${sv.current.answers.length} answered` : last ? result(bank, last).levelLabel : 'Not taken yet';
+          return (
+            <button key={x.id} type="button" className={`mc-grade-card ${pick === x.id ? 'active im' : ''}`} onClick={() => { setPick(x.id); setSessionIdx(null); }}>
+              <strong>{x.name}</strong>
+              <span className="mc-meta">{label}</span>
+              {last && <span className="mc-meta">{fmtDate(last.finishedAt)}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {st && !shown && <p className="mc-sub" style={{ marginTop: 14 }}>{st.name} has not started the check-in. Assign "Math check-in" from Assignments.</p>}
+      {st && shown && (
+        <>
+          {sessions.length > 1 && (
+            <div className="mc-book-links">
+              <span className="mc-meta">Check-ins:</span>
+              {sessions.map((x, i) => (
+                <button key={x.id} type="button" className={`mc-chip ${shown === x ? 'active' : ''}`} onClick={() => setSessionIdx(i)}>{fmtDate(x.finishedAt ?? x.startedAt)}{x.finishedAt ? '' : ' (in progress)'}</button>
+              ))}
+            </div>
+          )}
+          <SessionDetail data={data} bank={bank} s={shown} name={st.name} all={sessions} />
+          {saved?.current && (
+            <button type="button" className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => { if (window.confirm(`Clear ${st.name}'s unfinished check-in so it starts fresh next time?`)) mergeStyleRow(placementOwner(st.id), { current: null }); }}>
+              Clear the unfinished check-in
+            </button>
+          )}
+        </>
+      )}
+
+      {preview && (
+        <div className="mc-modal-back" onClick={() => setPreview(false)}>
+          <div className="mc-modal mp-preview" role="dialog" aria-modal="true" aria-label="Try the check-in" onClick={(e) => e.stopPropagation()}>
+            <div className="mc-modal-head" style={{ borderColor: '#6d5bd0' }}>
+              <h2>Try the check-in</h2>
+              <button className="mc-close" onClick={() => setPreview(false)} aria-label="Close" title="Close">×</button>
+            </div>
+            <div className="mc-modal-body">
+              <PlacementRunner student={null} bank={bank} saved={{}} onSave={() => {}} onFinish={() => setPreview(false)} onExit={() => setPreview(false)} preview />
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -37,7 +37,7 @@ const COL: Record<Habitat, [string, string]> = {
   meadow: ['#7cc850', '#5ea83c'], forest: ['#3f8f3a', '#2f6f2e'], lake: ['#9ccf6a', '#d8c98a'], snow: ['#f2f6ff', '#c9d8f0'],
   night: ['#4a4a8a', '#3a3570'], ember: ['#8a4a36', '#5a3428'],
 };
-// Build Queue (2026-12-01, her words: "Brown mushrooms, snowy bushes, and rocks are placed wierd and sideways. world
+// Build Queue 805 (2026-12-01, her words: "Brown mushrooms, snowy bushes, and rocks are placed wierd and sideways. world
 // rendering need to be improve. Improve spacing, have defined forrest areas"): one layout for every model in the world.
 // Trees only grow in groves (a slow noise decides where the woods are, so each habitat gets real forest patches with
 // open clearings between them), mushrooms and stumps sit in the shade near a tree, rocks sit out in the open, and

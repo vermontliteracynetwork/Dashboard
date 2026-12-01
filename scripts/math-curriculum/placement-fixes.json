@@ -1,0 +1,302 @@
+{
+ "round-3": {
+  "prompt": "Which is the best estimate for 78 − 29?"
+ },
+ "time-1": {
+  "prompt": "Mai left to walk the dog at 6:50 a.m., and she returned at 7:44 a.m. How many minutes did Mai spend walking the dog?",
+  "accept": [
+   "54 minutes",
+   "54 min"
+  ]
+ },
+ "time-2": {
+  "accept": [
+   "4:55 p.m.",
+   "4:55 pm"
+  ]
+ },
+ "mult-meaning-2": {
+  "box": [
+   0.05,
+   0.43,
+   0.95,
+   0.55
+  ]
+ },
+ "frac-numberline-1": {
+  "prompt": "During P.E., teams of 3 people run a relay. Each person runs 1/4 of the way around the track. What fraction of the way around the track does the race end?",
+  "accept": [
+   "3/4 of the way"
+  ]
+ },
+ "frac-numberline-2": {
+  "accept": [
+   "5/6 of a mile",
+   "5/6 mile"
+  ]
+ },
+ "graphs-2": {
+  "prompt": "Look at the graphs. How many more students voted for strawberry than vanilla?"
+ },
+ "area-meaning-2": {
+  "accept": [
+   "28 square centimeters",
+   "28 sq cm"
+  ]
+ },
+ "area-mult-3": {
+  "drop": "duplicate of area-meaning-2 (same IM problem, same page)"
+ },
+ "area-mult-2": {
+  "box": [
+   0.08,
+   0.61,
+   0.6,
+   0.79
+  ],
+  "prompt": "Find the area of this shape in square units."
+ },
+ "perimeter-2": {
+  "prompt": "Find the perimeter of figure a. Each space between two dots is 1 unit."
+ },
+ "perimeter-3": {
+  "box": [
+   0.13,
+   0.39,
+   0.515,
+   0.6
+  ],
+  "prompt": "Perimeter is the distance around a rectangle. What is the perimeter of rectangle b?"
+ },
+ "addsub-million-2": {
+  "prompt": "Solve: 2,623 − 524"
+ },
+ "pv-ten-times-1": {
+  "accept": [
+   "85 hundreds"
+  ]
+ },
+ "pv-ten-times-2": {
+  "prompt": "A strip is made of 10 units. Max has 5 strips. Amelia has 10 times as many strips as Max. How many units are in Amelia's strips in all?"
+ },
+ "mult-compare-2": {
+  "prompt": "Jenny bought a book and a DVD. The book cost $21. That was 3 times more than the DVD. How much did the DVD cost?"
+ },
+ "md-story-1": {
+  "prompt": "An author takes a 4-hour airplane flight. The plane flies 478 miles each hour. A photographer takes a 4-hour drive. The car travels 57 miles each hour. How many miles farther did the author travel than the photographer?"
+ },
+ "factors-1": {
+  "prompt": "How many factors does 36 have? Hint: find the factor pairs of 36 first."
+ },
+ "patterns-2": {
+  "box": [
+   0.05,
+   0.11,
+   0.95,
+   0.232
+  ]
+ },
+ "mult-multi-2": {
+  "prompt": "Solve: 325 × 7"
+ },
+ "mult-multi-3": {
+  "prompt": "Solve: 15 × 21"
+ },
+ "frac-equiv-2": {
+  "prompt": "Use the number line to help. Which sign makes this true: 2/3 ◯ 4/6?"
+ },
+ "frac-addsub-like-1": {
+  "accept": [
+   "15 1/2",
+   "62/4",
+   "31/2",
+   "15.5",
+   "15 2/4 inches",
+   "15 1/2 inches"
+  ]
+ },
+ "lines-angles-1": {
+  "prompt": "Look at the lines in box a. Which words describe them?"
+ },
+ "lines-angles-2": {
+  "prompt": "Look at shape 4, the square. What kind of angles does it have? Use the words zero, acute, right, obtuse, or straight."
+ },
+ "symmetry-1": {
+  "prompt": "Look at shape 5, the square. How many lines of symmetry does a square have?"
+ },
+ "symmetry-2": {
+  "prompt": "Look at shape 2, the equilateral triangle. How many lines of symmetry does it have?"
+ },
+ "angle-measure-1": {
+  "prompt": "An angle has a measure of 10°. How many of these angles can you put together, without overlaps, to make a complete circle?"
+ },
+ "angle-measure-3": {
+  "prompt": "There are 360 degrees in a full turn around a circle. How many degrees is a 3/4 turn?"
+ },
+ "frac-tenths-1": {
+  "prompt": "Find the sum. 24/100 + 4/10 ="
+ },
+ "frac-tenths-3": {
+  "prompt": "Is the value of 3/10 + 7/100 greater than, less than, or equal to 1?"
+ },
+ "dec-notation-2": {
+  "prompt": "Write 7/100 as a decimal."
+ },
+ "convert-units-1": {
+  "accept": [
+   "3000 centimeters",
+   "3,000",
+   "3,000 centimeters"
+  ]
+ },
+ "measure-story-2": {
+  "prompt": "Carly bought a 2-liter bottle of water on the morning of her race. She drank 450 milliliters before the race began and 250 milliliters during the race. How many milliliters were left after the race?",
+  "accept": [
+   "1300 milliliters",
+   "1,300",
+   "1,300 milliliters",
+   "1300 ml"
+  ]
+ },
+ "area-perim-formulas-1": {
+  "prompt": "A long, rectangular hallway is 8 feet wide and has an area of 368 square feet. How long is the hallway, in feet?"
+ },
+ "area-perim-formulas-2": {
+  "prompt": "A rectangle has a perimeter of 72 feet. One side is 30 feet long. How long is the other side, in feet?"
+ },
+ "volume-formulas-2": {
+  "prompt": "Look at box b. Find the volume of box b, in cubic centimeters."
+ },
+ "mult-standard-1": {
+  "prompt": "Find the value of 562 × 34.",
+  "accept": [
+   "19,108"
+  ]
+ },
+ "mult-standard-2": {
+  "prompt": "Find the product. 43 × 27 =",
+  "accept": [
+   "1,161"
+  ]
+ },
+ "div-2digit-1": {
+  "prompt": "The area of a rectangular field is 8,320 square yards. The width is 65 yards. How long is the field, in yards?"
+ },
+ "order-ops-1": {
+  "prompt": "Evaluate the expression. 67 × (28 - 9) =",
+  "accept": [
+   "1,273"
+  ]
+ },
+ "write-expr-1": {
+  "accept": [
+   "9x6",
+   "9*6",
+   "9 x 6",
+   "9 * 6",
+   "6 × 9",
+   "6x9",
+   "6 x 9",
+   "9times6",
+   "6times9",
+   "(9x6)"
+  ]
+ },
+ "write-expr-2": {
+  "accept": [
+   "(100x50)-(3x50)",
+   "(100*50)-(3*50)",
+   "(100 × 50) - (3 × 50)",
+   "(50x100)-(3x50)",
+   "(100x50)-(50x3)",
+   "(50x100)-(50x3)",
+   "100x50-3x50"
+  ]
+ },
+ "patterns-5-1": {
+  "prompt": "Pattern 1: Start with 0. Use the rule \"Keep adding 6.\" Pattern 2: Start with 4. Use the rule \"Keep adding 6.\" When Pattern 1 has the number 222, what number will be in Pattern 2?"
+ },
+ "frac-addsub-unlike-1": {
+  "prompt": "Find the value of 2 3/4 - 1/3."
+ },
+ "frac-story-1": {
+  "prompt": "Anthony goes running three times a week. This week, he ran 3/5 of a mile on Monday, 2/3 of a mile on Wednesday, and 3/4 of a mile on Friday. How far did Anthony run this week? Write your answer in simplest form."
+ },
+ "frac-story-2": {
+  "prompt": "On Friday, Evan's turtle swam for 4/10 of an hour. Then, he slept for 3/8 of an hour. How long did Evan's turtle swim and sleep in all? Write your answer in simplest form."
+ },
+ "frac-story-3": {
+  "prompt": "Choose the best estimate for 2/3 + 1/4."
+ },
+ "classify-shapes-1": {
+  "prompt": "True or false? A rhombus is always a parallelogram."
+ },
+ "coord-1-1": {
+  "box": [
+   0.53,
+   0.61,
+   0.94,
+   0.9
+  ]
+ },
+ "dec-powers-2": {
+  "prompt": "Multiply. 6.8 × 10³ =",
+  "accept": [
+   "6,800"
+  ]
+ },
+ "dec-powers-3": {
+  "prompt": "570 ÷ 1,000 ="
+ },
+ "dec-pv-1": {
+  "prompt": "Which is greater, 0.654 or 0.658?"
+ },
+ "dec-pv-2": {
+  "prompt": "What is 0.374 rounded to the nearest hundredth?"
+ },
+ "dec-pv-3": {
+  "prompt": "Jana says that 0.16 is greater than 0.4 because 16 is greater than 4. Do you agree with her?"
+ },
+ "dec-ops-2": {
+  "prompt": "Find the value of 9 × 0.45."
+ },
+ "dec-ops-3": {
+  "prompt": "Andre, Raven, and their mom are building a deck in the backyard. Here is a sketch of their deck. Find the area of each of the 4 regions, then add them to find the total area of the deck in square meters."
+ },
+ "frac-as-division-1": {
+  "prompt": "There are 4 hikers. They equally share 3 liters of water. How many liters of water does each hiker get?"
+ },
+ "frac-as-division-2": {
+  "prompt": "True or false? 3 ÷ 7 = 3/7"
+ },
+ "frac-as-division-3": {
+  "prompt": "Carmen has 4 cookies. She divides them evenly among 8 people. How many cookies does each person get?"
+ },
+ "frac-mult-1": {
+  "prompt": "2/3 × 4/5 ="
+ },
+ "frac-mult-2": {
+  "prompt": "Ernesto is playing Target One Fractions. He made the problem 8 × 2/3. What is 8 × 2/3?"
+ },
+ "frac-mult-3": {
+  "prompt": "A flag of Sweden is 3 1/5 inches wide and 2 inches tall. What is the area of the whole flag, in square inches?"
+ },
+ "frac-scaling-1": {
+  "prompt": "Andre ran 4/5 of a 7-mile trail. Did Andre run a distance greater than or less than 7 miles?"
+ },
+ "frac-scaling-2": {
+  "prompt": "Valerie watched her friend multiply 3/4 × 5/6. Her friend got an answer larger than 5/6. Valerie thinks that the answer is not correct. Do you agree with Valerie?"
+ },
+ "frac-div-unit-1": {
+  "prompt": "Mai has a strip of paper that is 3 feet long. She cuts it into 1/4 foot strips. How many 1/4 foot strips did Mai make?"
+ },
+ "frac-div-unit-2": {
+  "prompt": "4 friends split 1/2 pound of dried fruit equally. How many pounds of fruit does each friend get?"
+ },
+ "frac-div-unit-3": {
+  "prompt": "Divide. 6 ÷ 1/3 ="
+ },
+ "div-multi-3": {
+  "prompt": "What is the value of 3,420 ÷ 5?"
+ }
+}

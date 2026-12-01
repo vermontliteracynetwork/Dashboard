@@ -1,8 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useStore } from '../../store/store';
 import TeacherNav from '../../components/TeacherNav';
 import { ActivityLibraryBrowse, activityToTaskSnapshot, CreateActivityForm } from './ActivityLibrary';
 import QuestionSetsManager from './QuestionSetsManager';
+import { useSearchParams } from 'react-router-dom';
+
 import GusBoardsPanel from './GusBoardsPanel';
 import NewDailyPlanBuilder from './NewDailyPlanBuilder';
 import { StudentPlanTabs } from './LessonPlanBuilder';
@@ -14,6 +16,10 @@ import { makeId } from '../../lib/id';
 import { DEFAULT_TASK_REWARD_CENTS } from '../../lib/money';
 import { TASK_TYPE_ICONS } from '../../types';
 import type { Assignment, PlanTemplate, QuestionSet, Student, Subject, Task } from '../../types';
+
+// Teacher only (Build Queue 779): loaded when the tab opens, so the big lesson list never ships with the rest of Academics.
+const MathCurriculum = lazy(() => import('./math/MathCurriculum'));
+type Section = 'assignments' | 'question-sets' | 'math';
 
 interface AssignmentGroup {
   key: string;
@@ -541,6 +547,14 @@ export default function AssignmentsIndex() {
   const [detailKey, setDetailKey] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('active');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  // Tabs right under the title (her answer to 778, item 2): Assignments, Question sets, Math Curriculum.
+  const [params, setParams] = useSearchParams();
+  const section: Section = params.get('tab') === 'math' ? 'math' : params.get('tab') === 'question-sets' ? 'question-sets' : 'assignments';
+  const setSection = (s: Section) => {
+    const next = new URLSearchParams(params);
+    if (s === 'assignments') next.delete('tab'); else next.set('tab', s);
+    setParams(next, { replace: true });
+  };
 
   const groups = useMemo(() => groupAssignments(assignments.filter((a) => !a.deletedAt)), [assignments]);
   const deletedGroups = useMemo(() => groupAssignments(assignments.filter((a) => !!a.deletedAt)), [assignments]);
@@ -690,6 +704,22 @@ export default function AssignmentsIndex() {
       <TeacherNav />
       <div className="container stack">
         <h1>Academics</h1>
+        <div className="lp-tabs academics-section-tabs" role="tablist" aria-label="Academics sections">
+          {([['assignments', 'Assignments'], ['question-sets', 'Question sets'], ['math', 'Math Curriculum']] as [Section, string][]).map(([s, label]) => (
+            <button key={s} role="tab" aria-selected={section === s} className={`lp-tab-btn ${section === s ? 'active' : ''}`} onClick={() => setSection(s)}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {section === 'question-sets' && <QuestionSetsManager />}
+        {section === 'math' && (
+          <Suspense fallback={<p style={{ opacity: 0.7 }}>Loading the curriculum...</p>}>
+            <MathCurriculum />
+          </Suspense>
+        )}
+
+        {section === 'assignments' && (<>
 
         {/* Two different kinds of control living in one row read as one
             group otherwise: the first five filter this same grid, the
@@ -792,9 +822,9 @@ export default function AssignmentsIndex() {
           </>
         )}
 
-        <QuestionSetsManager />
         <ActivitiesPanel />
         <GusBoardsPanel />
+        </>)}
       </div>
 
       {detailGroup && (

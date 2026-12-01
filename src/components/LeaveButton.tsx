@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 // Her rule (2026-10-01): "while in chess game, (and all games) give confirmation menu if attempting
 // to leave game". The ✕ Leave button for the native games from her 2026-09-30 lists asks first.
-// 2026-12-01 (her words: "In arcade games, make sure the leave buttons are actually responsive and work to go back to
+// Build Queue 806, 2026-12-01 (her words: "In arcade games, make sure the leave buttons are actually responsive and work to go back to
 // the arcade page"): the "Leave this game?" box is drawn on top of the whole page (not inside the game's header, where a
 // game's own layers could cover it), the button answers on the first touch, and if the game's own leave did not move
 // anywhere, it goes back to the Arcade.

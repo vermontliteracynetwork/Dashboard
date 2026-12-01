@@ -24,6 +24,7 @@ import QuizMode from './routes/student/QuizMode';
 import StreakLayer from './components/StreakLayer';
 import GameReportBubble from './components/GameReportBubble';
 import MainMenu from './components/MainMenu';
+import BreakTimerRing from './components/BreakTimerRing';
 import WeekendAlert from './components/WeekendAlert';
 import AssignmentAlert from './components/AssignmentAlert';
 import PetTrainedToast from './components/PetTrainedToast';
@@ -98,6 +99,7 @@ const Supernature = lazyFresh(() => import('./routes/student/Supernature'));
 const Diary = lazyFresh(() => import('./routes/student/Diary'));
 const FeelingsApp = lazyFresh(() => import('./routes/student/FeelingsApp'));
 const WildMeasures = lazyFresh(() => import('./routes/student/WildMeasures'));
+const AssessmentsApp = lazyFresh(() => import('./routes/student/AssessmentsApp'));
 const WorldEditor = lazyFresh(() => import('./routes/teacher/WorldEditor'));
 const StyleRoom = lazyFresh(() => import('./routes/teacher/StyleRoom'));
 const StudentStyle = lazyFresh(() => import('./routes/student/StudentStyle'));
@@ -181,6 +183,7 @@ export default function App() {
             (not inside TownSquare, which used to own it and die on
             navigation) so it survives every route change. */}
         <GlobalMusicPlayer />
+        <BreakTimerRing />
         <GameMusicStopper />
         <TrailTracker />
         <Routes>
@@ -226,6 +229,7 @@ export default function App() {
           <Route path="/student/diary" element={<Suspense fallback={null}><Diary /></Suspense>} />
           <Route path="/student/feelings" element={<Suspense fallback={null}><FeelingsApp /></Suspense>} />
           <Route path="/student/world-box" element={<Suspense fallback={null}><WildMeasures /></Suspense>} />
+          <Route path="/student/assessments" element={<Suspense fallback={null}><AssessmentsApp /></Suspense>} />
           <Route path="/student/supernature" element={<Suspense fallback={<div className="app-shell center-screen"><p>Opening the witch's house…</p></div>}><Supernature /></Suspense>} />
           <Route path="/student/alchemy" element={<Suspense fallback={<div className="app-shell center-screen"><p>Mixing the elements…</p></div>}><Alchemy /></Suspense>} />
           <Route path="/student/library" element={<Suspense fallback={<div className="app-shell center-screen"><p>Opening the Library…</p></div>}><GusLibrary /></Suspense>} />

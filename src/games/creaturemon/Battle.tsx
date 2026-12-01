@@ -55,7 +55,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const [glow, setGlow] = useState<{ side: 'me' | 'foe'; name: string; key: number } | null>(null);
   const [shot, setShot] = useState<{ from: 'me' | 'foe'; type: CType; x: number; y: number; dx: number; dy: number } | null>(null);
   const [lunge, setLunge] = useState<'me' | 'foe' | null>(null);
-  // Build Queue (2026-12-01, her words: "attacks and dodges need to have an animation/movement to them so you can
+  // Build Queue 804 (2026-12-01, her words: "attacks and dodges need to have an animation/movement to them so you can
   // dodge"): the other creature winds up before it attacks (it pulls back and a ! flashes over it), so there is time to
   // tap Dodge. A dodging creature jumps out of the way, and any attack that lands while it is in the air misses.
   const [windup, setWindup] = useState<'me' | 'foe' | null>(null);

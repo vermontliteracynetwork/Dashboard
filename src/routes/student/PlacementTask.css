@@ -1,0 +1,195 @@
+/* Math check-in (Build Queue 780), in Quiz Mode's look (Build Queue 783: "make test mode look like quiz mode from arcade").
+   The colors, sizes and fonts match QuestionScreen.tsx. iPad first: big touch targets, one question at a time. */
+.mp-screen {
+  position: fixed; inset: 0; z-index: 200; background: #FFF6E9;
+  font-family: 'Lexend', system-ui, sans-serif; display: flex; flex-direction: column;
+}
+.mp-topbar {
+  position: relative; z-index: 220;
+  height: 76px; min-height: 76px; background: #fff; border-bottom: 2px solid #F2E8D6;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 0 max(20px, env(safe-area-inset-left)) 0 max(20px, env(safe-area-inset-right));
+}
+.mp-close {
+  width: 44px; height: 44px; border-radius: 50%; border: none; background: #F5EFE3; color: #6B6355;
+  font-size: 18px; font-weight: 700; cursor: pointer; flex: 0 0 auto;
+}
+.mp-who {
+  display: flex; align-items: center; background: #EFE4FF; border: 2px solid #C9B8FF; border-radius: 999px;
+  padding: 6px 16px; font-weight: 800; font-size: 16px; color: #2B1452; white-space: nowrap;
+}
+.mp-pips { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.mp-pip-row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: 520px; }
+.mp-pip-row span { width: 13px; height: 10px; border-radius: 5px; background: #F2E8D6; }
+.mp-pip-row span.on { background: #FF8A4C; }
+.mp-pip-label { font-size: 13px; color: #6B6355; }
+
+.mp-main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: clamp(10px, 2.5vh, 32px) 16px; overflow: auto; }
+.mp-card {
+  background: #fff; max-width: 760px; width: 100%; border-radius: 28px; box-shadow: 0 20px 44px rgba(46, 42, 36, 0.14);
+  padding: clamp(16px, 3.5vh, 44px) clamp(18px, 4vw, 52px); display: flex; flex-direction: column; gap: clamp(10px, 2.2vh, 24px);
+  margin: auto 0; /* centered when it fits, never cut off at the top when it does not */
+}
+.mp-prompt-row { display: flex; align-items: flex-start; gap: 16px; }
+.mp-prompt, .mp-title {
+  margin: 0; flex-grow: 1; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: clamp(24px, 3.4vw, 34px);
+  line-height: 1.25; color: #3A342A; white-space: pre-line;
+}
+.mp-text-lg { margin: 0; font-size: 20px; line-height: 1.5; color: #3A342A; }
+.mp-listen {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px;
+  background: #F2F9FF; border: 2px solid #BFDDF5; color: #2E7BB8; font-weight: 700; font-size: 15px; cursor: pointer; min-height: 44px;
+}
+.mp-image {
+  display: flex; justify-content: center; background: #FBF3E3; border: 1px solid #F2E8D6; border-radius: 20px;
+  padding: 16px; cursor: zoom-in;
+}
+.mp-image img { display: block; max-width: 100%; max-height: 28vh; border-radius: 10px; background: #fff; }
+
+.mp-choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.mp-choice {
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 20px; border: 2px solid #F2E8D6;
+  background: #fff; text-align: left; cursor: pointer; min-height: 68px; transition: background 0.2s, border-color 0.2s; font: inherit;
+}
+.mp-choice.picked { border-color: #FF8A4C; background: #FFF1E6; }
+.mp-letter {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 12px; background: #F5EFE3; color: #3A342A;
+  display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px;
+}
+.mp-choice.picked .mp-letter { background: #FF8A4C; color: #fff; }
+.mp-choice-text { font-size: 21px; font-weight: 600; color: #3A342A; }
+
+.mp-answer { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; justify-content: center; }
+.mp-display {
+  min-width: 220px; min-height: 68px; padding: 10px 18px; border-radius: 20px; border: 2px solid #F2E8D6; background: #fff;
+  font-size: 32px; font-weight: 700; color: #3A342A; display: flex; align-items: center; letter-spacing: 0.04em;
+}
+.mp-placeholder { color: #A79F90; font-size: 18px; font-weight: 500; letter-spacing: 0; }
+.mp-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 10px; }
+.mp-key {
+  height: 62px; border-radius: 16px; border: 2px solid #F2E8D6; background: #fff; font-size: 26px; font-weight: 700;
+  color: #3A342A; cursor: pointer; touch-action: manipulation; font-family: inherit;
+}
+.mp-key:active { background: #FFF1E6; border-color: #FF8A4C; }
+.mp-key-wide { grid-column: span 3; font-size: 17px; height: 50px; }
+.mp-typed { font-size: 24px; min-height: 64px; width: 100%; padding: 8px 16px; border-radius: 20px; border: 2px solid #F2E8D6; font-family: inherit; color: #3A342A; }
+
+.mp-actions { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mp-idk, .mp-next, .mp-go {
+  min-width: 200px; min-height: 56px; border-radius: 14px; border: none; font-weight: 800; font-size: 17px; cursor: pointer; font-family: inherit;
+}
+.mp-idk { background: #F5EFE3; color: #6B6355; }
+.mp-next, .mp-go { background: #3E8FD0; color: #fff; }
+.mp-next:disabled { background: #BFD8EC; cursor: default; }
+.mp-go { align-self: flex-start; min-width: 220px; font-size: 19px; }
+.mp-source { margin: 0; font-size: 12px; color: #A79F90; text-align: right; }
+
+.mp-overlay {
+  position: fixed; inset: 0; z-index: 260; background: rgba(46, 42, 36, 0.45);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px;
+}
+.mp-break-card { max-width: 560px; }
+.mp-zoom { max-width: 96vw; max-height: 80vh; background: #fff; border-radius: 16px; }
+
+@media (max-width: 900px) {
+  .mp-who { display: none; }
+  .mp-key { height: 56px; }
+}
+@media (max-width: 600px) {
+  .mp-answer { flex-direction: column; align-items: center; }
+}
+@media (max-width: 560px) {
+  .mp-choices { grid-template-columns: 1fr; }
+}
+
+/* Assessments app join screen (Build Queue 785) */
+.as-card { max-width: 520px; align-items: center; text-align: center; }
+.as-card .mp-prompt-row { width: 100%; }
+.as-code { display: flex; gap: 12px; justify-content: center; }
+.as-code span {
+  width: 64px; height: 76px; border-radius: 18px; border: 3px solid #F2E8D6; background: #fff;
+  display: flex; align-items: center; justify-content: center; font: 800 38px 'Baloo 2', sans-serif; color: #3A342A;
+}
+.as-code span.on { border-color: #FF8A4C; }
+.as-err { margin: 0; color: #9C3A35; background: #FDEBEA; border-radius: 14px; padding: 10px 14px; font-weight: 700; }
+.as-pad { display: grid; grid-template-columns: repeat(3, 84px); gap: 10px; }
+.as-pad .mp-key { height: 64px; font-size: 24px; }
+.as-pad .as-join { background: #3E8FD0; color: #fff; border-color: #3E8FD0; font-size: 19px; }
+.as-pad .as-join:disabled { background: #BFD8EC; border-color: #BFD8EC; }
+.as-wait { display: flex; gap: 10px; justify-content: center; padding: 10px 0; }
+.as-wait span { width: 16px; height: 16px; border-radius: 50%; background: #FF8A4C; animation: as-bounce 1.2s infinite ease-in-out; }
+.as-wait span:nth-child(2) { animation-delay: 0.15s; }
+.as-wait span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes as-bounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .as-wait span { animation: none; } }
+
+/* Build Queue 786: read first lock and the Tools menu */
+.mp-choice.locked, .mp-answer.locked .mp-key, .mp-answer.locked .mp-display { opacity: 0.45; cursor: default; }
+.mp-choice:disabled { cursor: default; }
+.mp-idk:disabled { opacity: 0.5; cursor: default; }
+.mp-lock-note { margin: 0; text-align: center; font-weight: 700; color: #2E7BB8; background: #F2F9FF; border-radius: 14px; padding: 10px 14px; }
+.mp-tools-wrap { position: relative; flex: 0 0 auto; }
+.mp-tools-btn { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid #F2E8D6; background: #FBF3E3; color: #3A342A; font-weight: 800; font-size: 15px; cursor: pointer; font-family: inherit; }
+.mp-tools-btn.on { border-color: #2E7BB8; background: #E3F0FB; }
+.mp-tools-menu {
+  position: absolute; right: 0; top: 52px; z-index: 210; background: #fff; border: 2px solid #F2E8D6; border-radius: 18px;
+  box-shadow: 0 14px 34px rgba(46, 42, 36, 0.2); padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 230px;
+}
+.mp-tools-menu button { min-height: 48px; text-align: left; padding: 0 14px; border-radius: 12px; border: 1px solid #F2E8D6; background: #FBF3E3; font-weight: 700; font-size: 15px; color: #3A342A; cursor: pointer; font-family: inherit; }
+.mp-tools-menu button.on { border: 2px solid #2E7BB8; background: #E3F0FB; }
+
+/* Build Queue 790: the tools this question needs, round icons in one column to the right of the card, centered on it */
+.mp-card-wrap { position: relative; width: min(760px, calc(100% - 104px)); margin: auto 0; display: flex; }
+.mp-card-wrap > .mp-card { margin: 0; max-width: none; }
+.mp-tool-col {
+  position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 12px; align-items: center;
+}
+.mp-tool-icon {
+  width: 68px; height: 68px; border-radius: 50%; border: 2px solid #BFDDF5; background: #F2F9FF; color: #2E7BB8;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer;
+  box-shadow: 0 6px 16px rgba(46, 42, 36, 0.12); font-family: inherit; padding: 0;
+}
+.mp-tool-icon.on { background: #2E7BB8; color: #fff; border-color: #2E7BB8; }
+.mp-tool-name { font-size: 9.5px; font-weight: 800; line-height: 1; white-space: nowrap; }
+
+/* Build Queue 789 / 793: the break meter (the only meter the student sees) and the break choice board */
+.mp-break-meter { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+.mp-break-cells { display: flex; gap: 6px; }
+.mp-break-cells span { width: 34px; height: 14px; border-radius: 7px; background: #F2E8D6; }
+.mp-break-cells span.on { background: #FF8A4C; }
+.mp-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.mp-board-choice {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 10px; border-radius: 20px; border: 2px solid #F2E8D6;
+  background: #fff; font: 800 17px 'Lexend', sans-serif; color: #3A342A; cursor: pointer; min-height: 150px; justify-content: center;
+}
+.mp-board-choice:active { border-color: #FF8A4C; background: #FFF1E6; }
+.mp-board-icon { font-size: 52px; line-height: 1; }
+.mp-board-cover { width: 100%; max-width: 160px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; }
+@media (max-width: 600px) { .mp-board { grid-template-columns: 1fr; } }
+.mp-tool-all { background: #FBF3E3; border-color: #F2E8D6; color: #3A342A; }
+.mp-tools-menu-left { right: calc(100% + 12px); left: auto; top: 0; }
+/* Build Queue 798: on a portrait iPad there is no room beside a centered card, so the card moves left and the tool
+   column always fits on screen */
+@media (max-width: 960px) {
+  .mp-main { justify-content: flex-start; padding-right: 8px; }
+  .mp-card-wrap { width: calc(100% - 88px); }
+  .mp-tool-col { left: calc(100% + 10px); }
+  .mp-tool-icon { width: 64px; height: 64px; }
+}
+/* 798: join code keys fill their cells; very long questions use smaller text so the whole card fits */
+.as-pad .mp-key { width: 100%; }
+.mp-prompt.long { font-size: clamp(20px, 2.4vw, 26px); }
+/* 798: a landscape iPad is short: keep long questions on one screen as much as possible */
+@media (max-height: 820px) {
+  .mp-key { height: 52px; font-size: 22px; }
+  .mp-key-wide { height: 44px; }
+  .mp-image { padding: 8px; }
+  .mp-image img { max-height: 24vh; }
+  .mp-card { gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+  .mp-prompt.long { font-size: 20px; }
+  .mp-display { min-height: 56px; font-size: 26px; }
+}
+.mp-answer-left { display: flex; flex-direction: column; gap: 12px; min-width: 220px; }
+.mp-answer-left .mp-next, .mp-answer-left .mp-idk { min-width: 0; width: 100%; }
+@media (max-width: 600px) { .mp-answer-left { width: 100%; } }

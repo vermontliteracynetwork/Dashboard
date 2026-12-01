@@ -4,6 +4,7 @@ import { useStreak } from './streak';
 import { todayISO } from './dates';
 import { useTeacherPlay } from './playMode';
 import { useAssignmentsPaused } from './assignmentPause';
+import { useActiveBreak } from './assessmentBreak';
 
 // Learn mode and Play mode (Build Queue 645, her words: "add a learn and play mode to all games, starting with the
 // rocket chicken and then give all arcade games the play and learn mode. learn mode should be default on on
@@ -48,14 +49,16 @@ export function useLearnPlay(locked = false, free = false) {
   const paused = useAssignmentsPaused(sid);
   const doneToday = useStore((s) => !!sid && s.studentStatus(sid) === 'done-for-day');
   const streakSaved = useStreak(sid).lastSavedDay === todayISO();
-  const unlock = free || teacherPlay || paused || (doneToday && streakSaved);
+  // Build Queue 789: during a Math check-in break, games are in Play mode (no questions).
+  const onBreak = !!useActiveBreak();
+  const unlock = free || teacherPlay || paused || onBreak || (doneToday && streakSaved);
   useEffect(() => {
-    set({ active: mode.active + 1, learn: mode.active ? mode.learn : teacherPlay ? false : learnByDefault(), locked: mode.locked || locked, school: schoolHours() && !unlock });
+    set({ active: mode.active + 1, learn: mode.active ? mode.learn : teacherPlay || onBreak ? false : learnByDefault(), locked: (mode.locked || locked) && !onBreak, school: schoolHours() && !unlock });
     return () => set(mode.active <= 1 ? { active: 0, learn: true, locked: false, school: false } : { ...mode, active: mode.active - 1 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { if (mode.active && mode.locked !== locked) set({ ...mode, locked }); }, [locked]);
-  useEffect(() => { if (mode.active) set({ ...mode, school: schoolHours() && !unlock, learn: teacherPlay ? false : mode.learn }); }, [unlock, teacherPlay]);
+  useEffect(() => { if (mode.active) set({ ...mode, school: schoolHours() && !unlock, learn: teacherPlay || onBreak ? false : mode.learn, locked: onBreak ? false : mode.locked }); }, [unlock, teacherPlay, onBreak]);
   const m = useLearnPlayState();
   return { learn: m.locked || m.school || m.learn, locked: m.locked || m.school, setLearn: setLearnMode };
 }

@@ -381,7 +381,7 @@ export const activityToTaskSnapshot = (a: ActivityLibraryItem): Task => ({
 // activities anymore, matching how the SEL/finance Focus lanes were
 // retired — existing activities/assignments of those types keep working
 // exactly as before, nothing is deleted or migrated.
-const CREATABLE_TASK_TYPES: TaskType[] = ['quiz', 'link', 'video', 'platformer', 'diary']; // Build Queue 582: Diary entry
+const CREATABLE_TASK_TYPES: TaskType[] = ['quiz', 'link', 'video', 'platformer', 'diary', 'placement']; // Build Queue 582: Diary entry; 780: math check-in
 const CREATABLE_TASK_TYPE_LABELS: Partial<Record<TaskType, string>> = {
   platformer: '🎮 Native Game (in-game quiz, e.g. Platformer)',
 };
@@ -536,6 +536,13 @@ export function TaskEditor({
           content={task.linkChoice ?? { options: [] }}
           onChange={(linkChoice) => setTask({ ...task, linkChoice })}
         />
+      )}
+
+      {task.type === 'placement' && (
+        <p style={{ margin: 0, opacity: 0.8 }}>
+          About 30 real Bridges and IM questions that get easier or harder as the student answers, starting near the beginning of grade 5.
+          Nothing to set up. Results show in Academics, Math Curriculum, Placement.
+        </p>
       )}
 
       {task.type === 'diary' && (

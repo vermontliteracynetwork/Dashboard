@@ -102,7 +102,7 @@ export function useBack(): { label: string; go: () => void; path: string } {
   const t = useTrail();
   const here = t.findIndex((s) => s.path === location.pathname);
   const prev = here > 0 ? t[here - 1] : t.length > 1 && here < 0 ? t[t.length - 1] : null;
-  // 2026-12-01 (her words: "In arcade games, make sure the leave buttons are actually responsive and work to go back to
+  // Build Queue 806, 2026-12-01 (her words: "In arcade games, make sure the leave buttons are actually responsive and work to go back to
   // the arcade page"): an Arcade game with no screen before it (opened fresh, or after a reload) goes back to the Arcade.
   const fallback: TrailStep = ARCADE_GAME_PATHS.has(location.pathname) ? { path: '/student/games', label: LABELS['/student/games'] } : { path: '/student/home', label: LABELS['/student/home'] };
   const target = prev && prev.path !== location.pathname ? prev : fallback;
