@@ -320,19 +320,17 @@ function PublisherView({ data, cur }: { data: McData; cur: Curriculum }) {
   );
 }
 
-function LaunchDialog({ onClose }: { onClose: () => void }) {
+// Build Queue 803 (her words: "launch math assessment needs to be a full page view"): the launch, the join code and
+// the live view fill the whole window
+function LaunchPage({ onClose }: { onClose: () => void }) {
   const { bank, failed } = usePlacementBank();
   return (
-    <div className="mc-modal-back">
-      <div className="mc-modal mc-launch-modal" role="dialog" aria-modal="true" aria-label="Launch math check-in">
-        <div className="mc-modal-head" style={{ borderColor: '#6d5bd0' }}>
-          <h2>Launch math check-in</h2>
-          <button className="mc-close" onClick={onClose} aria-label="Close" title="Close">×</button>
-        </div>
-        <div className="mc-modal-body">
-          {bank ? <AssessmentLauncher bank={bank} launch onClose={onClose} /> : <p className="mc-sub">{failed ? 'The questions did not load. Refresh the page to try again.' : 'Loading...'}</p>}
-        </div>
+    <div className="mc-fullpage" role="dialog" aria-modal="true" aria-label="Launch math check-in">
+      <div className="mc-fullpage-head">
+        <h2>Launch math check-in</h2>
+        <button type="button" className="btn" onClick={onClose}>Back to Math Curriculum</button>
       </div>
+      {bank ? <AssessmentLauncher bank={bank} launch onClose={onClose} /> : <p className="mc-sub">{failed ? 'The questions did not load. Refresh the page to try again.' : 'Loading...'}</p>}
     </div>
   );
 }
@@ -360,7 +358,7 @@ export default function MathCurriculum() {
           Launch math check-in
         </button>
       </div>
-      {launching && <LaunchDialog onClose={() => setLaunching(false)} />}
+      {launching && <LaunchPage onClose={() => setLaunching(false)} />}
       {failed && <p>The curriculum list did not load. Refresh the page to try again.</p>}
       {!data && !failed && <p className="mc-sub">Loading the curriculum...</p>}
       {data && tab === 'home' && (

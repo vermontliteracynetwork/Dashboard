@@ -137,6 +137,21 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, breakBoard]);
 
+  // Build Queue 804: the teacher can change the settings while the test runs. A lock she turns off opens the
+  // answers now; a new question count applies to this test (never below the questions already answered).
+  useEffect(() => {
+    if (settings.lockSeconds <= 0 && !settings.mustListen) setLocked(false);
+  }, [settings.lockSeconds, settings.mustListen]);
+  useEffect(() => {
+    if (!session || session.finishedAt) return;
+    const want = Math.max(settings.maxItems, session.answers.length + 1);
+    if ((session.maxItems ?? want) === want) return;
+    const next = { ...session, maxItems: want };
+    setSession(next);
+    if (!preview) onSave({ ...saved, current: next });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.maxItems]);
+
   // a physical keyboard works too (laptops, iPad keyboards): A, B, C... picks a choice, Enter goes on
   useEffect(() => {
     if (!item?.choices || paused || breakBoard) return;
@@ -170,6 +185,16 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   }, [autoStart]);
 
   function start() {
+    // Build Queue 808 (her words: "always save student progress for each question just in case it gets closed or
+    // locked out"): a test that was closed partway through (in the last 7 days) picks up where it stopped
+    const left = saved.current;
+    if (left && !left.finishedAt && left.answers.length > 0 && Date.now() - Date.parse(left.startedAt) < 7 * 864e5) {
+      const s = { ...left, maxItems: Math.max(settings.maxItems, left.answers.length + 1) };
+      setSession(s);
+      setItem(bank.items.find((i) => i.id === s.currentId && !s.answers.some((a) => a.id === i.id)) ?? nextItem(bank, s));
+      if (!preview) onSave({ ...saved, current: s });
+      return;
+    }
     const first = nextItem(bank, newSession('', settings.maxItems));
     const s = { ...newSession(makeId(), settings.maxItems), currentId: first?.id };
     setSession(s);

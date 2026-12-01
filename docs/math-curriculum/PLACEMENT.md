@@ -24,15 +24,17 @@ You can still assign the check-in as the "Math check-in" activity instead; it th
 
 ### Test settings (remembered on your computer)
 
-- **Answers locked while reading:** how long the answers stay locked after each question appears (default 3 seconds; 0 turns it off).
+- **Lock while reading** (extra, off by default): how long the answers stay locked after each question appears.
 - **Read each question aloud by itself** and **read the answer choices aloud too** (both on by default).
-- **Answers unlock only after the question is read aloud** (on by default). If the voice cannot play, the answers unlock after 40 seconds so nobody gets stuck.
+- **Lock until the question is read aloud** (extra, off by default). Questions still read aloud by themselves without it. If the voice cannot play, the answers unlock after 40 seconds so nobody gets stuck.
 - **Supports in the student's Tools menu**, all on by default: multiplication table (tap a square to see the fact), number line (0 to 20, 0 to 100, or fractions), hundreds chart (tap to shade), calculator, graph (tap to plot an x, y point), and the pen (scratchpad).
 
 ### The live view
 
 - A bar across the top: the student's name, questions answered (for example 3/30), accuracy so far, and the grade equivalent their answers point to, with the Common Core standard at that level.
-- **Their screen**, top right: the question as they see it, what they picked, whether the answers are still locked, which tools are open, and their pen drawing. It updates every 2 seconds.
+- **Their screen**, on the right: a live picture of their iPad every 1.5 seconds. **Freeze screen** stops it taking taps and tells them to look up at you. **Draw** puts your lines on their screen as you draw (Undo, Clear). **Control** makes your click on the picture a tap on their iPad. **Bigger** fills your window. If you close the live view, the freeze and drawing lift by themselves.
+- **Test settings**, under their screen: change any setting during the test; their screen follows right away.
+- Every answer is saved right away, on the iPad and in the class data. If the test gets closed or they get locked out, give a new code: it picks up at the next question.
 - The **answer log**: newest answer on top (tap the button to flip to oldest first), with the question number, the question, the correct answer, a check or an X, the time, and what the check-in did next (for example "Not yet, so the next question is easier: Equivalent fractions (4.NF.1), about middle of grade 4").
 
 ## During each break: reviewing the set and planning the next one

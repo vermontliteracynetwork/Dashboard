@@ -7,6 +7,8 @@ import { DEFAULT_CHECKIN_SETTINGS, placementOwner } from '../../lib/mathPlacemen
 import { isFresh, readCode, writeCode, type AssessmentCode } from '../../lib/assessmentCodes';
 import { getActiveTest, setActiveTest, startBreak, type BreakOption } from '../../lib/assessmentBreak';
 import { startScreenShare } from '../../lib/screenShare';
+import { useControlReceiver } from '../../lib/liveControl';
+import TeacherOverlay from '../../components/TeacherOverlay';
 import './PlacementTask.css';
 
 // Build Queue 785: "Assessments", an app on the student Computer. A simple
@@ -14,6 +16,23 @@ import './PlacementTask.css';
 // teacher presses Start test, then question 1 appears in Quiz Mode's look.
 
 type Stage = 'code' | 'waiting' | 'test' | 'resume' | 'done';
+
+// Build Queue 808: every answer is also kept on this device, so a closed app, a lost connection or a lock out
+// never loses a question. The saved copy with more answers wins, and goes back up to the class data.
+const backupKey = (id: string) => `mp-backup-${id}`;
+function writeBackup(id: string, look: SavedPlacement) {
+  try { localStorage.setItem(backupKey(id), JSON.stringify(look)); } catch { /* private mode */ }
+}
+function readBackup(id: string): SavedPlacement | null {
+  try { return JSON.parse(localStorage.getItem(backupKey(id)) ?? 'null'); } catch { return null; }
+}
+function bestSaved(server: SavedPlacement, local: SavedPlacement | null): SavedPlacement {
+  if (!local?.current || local.current.finishedAt) return server;
+  const done = (server.sessions ?? []).some((s) => s.id === local.current!.id);
+  if (done) return server;
+  if (!server.current || (server.current.id === local.current.id && local.current.answers.length > server.current.answers.length)) return { ...server, current: local.current };
+  return server;
+}
 
 export default function AssessmentsApp() {
   const navigate = useNavigate();
@@ -52,6 +71,8 @@ export default function AssessmentsApp() {
     if (!testing || !student) return;
     return startScreenShare(student.id);
   }, [testing, student?.id]);
+  // Build Queue 804 and 806: the teacher's live view can change the settings, freeze, draw and tap
+  const ctl = useControlReceiver(testing && student ? student.id : null);
 
   // the teacher's break timer
   useEffect(() => {
@@ -118,8 +139,12 @@ export default function AssessmentsApp() {
   if (stage === 'test' || stage === 'resume') {
     if (failed) return <div className="mp-screen"><div className="mp-main"><div className="mp-card"><p className="mp-text-lg">The questions did not load. Tell your teacher.</p></div></div></div>;
     if (!bank) return null;
-    const saved = (row?.look ?? {}) as SavedPlacement;
+    const server = (row?.look ?? {}) as SavedPlacement;
+    const saved = bestSaved(server, readBackup(student.id));
+    const base = ctl?.settings ?? joined.current?.settings;
     return (
+      <>
+      <TeacherOverlay ctl={ctl} />
       <PlacementRunner
         student={student}
         bank={bank}
@@ -127,9 +152,13 @@ export default function AssessmentsApp() {
         autoStart={stage === 'test'}
         closeBoardSignal={closeBoard}
         onBreakChoice={(o) => setPending(o ? { option: o, at: Date.now() } : null)}
-        settings={{ ...DEFAULT_CHECKIN_SETTINGS, ...joined.current?.settings, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...joined.current?.settings?.supports } }}
+        settings={{ ...DEFAULT_CHECKIN_SETTINGS, ...base, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...base?.supports }, breakChoices: { ...DEFAULT_CHECKIN_SETTINGS.breakChoices, ...base?.breakChoices } }}
         onLive={(l) => mergeStyleRow(placementOwner(student.id), { live: l })}
-        onSave={(next) => mergeStyleRow(placementOwner(student.id), { current: next.current ?? null, sessions: next.sessions ?? saved.sessions ?? [] })}
+        onSave={(next) => {
+          const patch = { current: next.current ?? null, sessions: next.sessions ?? saved.sessions ?? [] };
+          writeBackup(student.id, patch as SavedPlacement);
+          mergeStyleRow(placementOwner(student.id), patch);
+        }}
         onFinish={async () => {
           if (joined.current) writeCode({ ...((await readCode(joined.current.code)) ?? joined.current), status: 'closed' });
           setActiveTest(null);
@@ -137,6 +166,7 @@ export default function AssessmentsApp() {
         }}
         onExit={close}
       />
+      </>
     );
   }
 

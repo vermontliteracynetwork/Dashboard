@@ -290,10 +290,12 @@ export const DEFAULT_CHECKIN_SETTINGS: CheckInSettings = {
   maxItems: 30,
   breakEvery: 0,
   breakChoices: { cinema: true, music: true, arcade: true },
-  lockSeconds: 3,
+  // Build Queue 805 (her words: "tts should be automatic but dont lock asnwers without that specific setting on"):
+  // every question reads aloud by itself; answers lock only when she turns a lock on
+  lockSeconds: 0,
   readQuestion: true,
   readChoices: true,
-  mustListen: true,
+  mustListen: false,
   supports: { multTable: true, numberLine: true, hundredsChart: true, calculator: true, graph: true, pen: true },
 };
 

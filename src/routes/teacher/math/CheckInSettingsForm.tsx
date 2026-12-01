@@ -1,0 +1,65 @@
+import { DEFAULT_CHECKIN_SETTINGS, SUPPORT_LABELS, type CheckInSettings } from '../../../lib/mathPlacement';
+
+export const STORE = 'mp-checkin-settings-v2'; // Build Queue 805: new defaults (no answer lock), so the old saved copy is not used
+
+export function fullSettings(v?: Partial<CheckInSettings> | null): CheckInSettings {
+  return { ...DEFAULT_CHECKIN_SETTINGS, ...v, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...v?.supports }, breakChoices: { ...DEFAULT_CHECKIN_SETTINGS.breakChoices, ...v?.breakChoices } };
+}
+
+export function rememberSettings(n: CheckInSettings) {
+  try { localStorage.setItem(STORE, JSON.stringify(n)); } catch { /* private mode */ }
+}
+
+/** Every test setting. Used before the test (launch) and during it (the live view, Build Queue 804). */
+export function CheckInSettingsForm({ settings, onChange, answered = 0 }: { settings: CheckInSettings; onChange: (n: CheckInSettings) => void; answered?: number }) {
+  const set = (p: Partial<CheckInSettings>) => onChange({ ...settings, ...p });
+  return (
+    <>
+      <div className="pl-settings-grid">
+        <label title="Questions read aloud by themselves when they appear. The student can always tap Listen.">
+          <input type="checkbox" checked={settings.readQuestion} onChange={(e) => set({ readQuestion: e.target.checked })} /> Read each question aloud by itself
+        </label>
+        <label><input type="checkbox" checked={settings.readChoices} onChange={(e) => set({ readChoices: e.target.checked })} /> Read the answer choices aloud too</label>
+        <label title="Questions in the test. During a test it can not go below the questions already answered.">
+          Questions in the test
+          <select value={settings.maxItems} onChange={(e) => set({ maxItems: Number(e.target.value) })}>
+            {Array.from({ length: 41 }, (_, i) => 10 + i).filter((n) => n > answered || n === settings.maxItems).map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <label title="A break choice board opens every this many questions.">
+          Breaks
+          <select value={settings.breakEvery} onChange={(e) => set({ breakEvery: Number(e.target.value) })}>
+            <option value={0}>No breaks</option>
+            {Array.from({ length: 13 }, (_, i) => 3 + i).map((n) => <option key={n} value={n}>Every {n} questions</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="pl-settings-sup">
+        <span className="mc-meta" title="Off unless you turn them on. Locked answers can not be tapped yet.">Answer locks (extra, off unless you pick them):</span>
+        <label title="How long the answers stay locked after each question appears, so the student reads first.">
+          Lock while reading
+          <select value={settings.lockSeconds} onChange={(e) => set({ lockSeconds: Number(e.target.value) })}>
+            {[0, 2, 3, 5, 8, 10, 15].map((n) => <option key={n} value={n}>{n === 0 ? 'No lock' : `${n} seconds`}</option>)}
+          </select>
+        </label>
+        <label title="The answers stay locked until the question has been read aloud all the way through (by itself, or when the student taps Listen).">
+          <input type="checkbox" checked={settings.mustListen} onChange={(e) => set({ mustListen: e.target.checked })} /> Lock until the question is read aloud
+        </label>
+      </div>
+      <div className="pl-settings-sup">
+        <span className="mc-meta">Supports (each question shows the ones it needs, and Tools lists them all):</span>
+        {(Object.keys(SUPPORT_LABELS) as (keyof CheckInSettings['supports'])[]).map((k) => (
+          <label key={k}><input type="checkbox" checked={settings.supports[k]} onChange={(e) => onChange({ ...settings, supports: { ...settings.supports, [k]: e.target.checked } })} /> {SUPPORT_LABELS[k]}</label>
+        ))}
+      </div>
+      <div className="pl-settings-sup">
+        <span className="mc-meta">Break choices (Arcade opens every game, in Play mode):</span>
+        {([['cinema', 'Cinema'], ['music', 'Music'], ['arcade', 'Arcade']] as const).map(([k, l]) => (
+          <label key={k}><input type="checkbox" checked={settings.breakChoices[k]} onChange={(e) => onChange({ ...settings, breakChoices: { ...settings.breakChoices, [k]: e.target.checked } })} /> {l}</label>
+        ))}
+        <button type="button" className="btn btn-sm" onClick={() => onChange({ ...DEFAULT_CHECKIN_SETTINGS, maxItems: Math.max(DEFAULT_CHECKIN_SETTINGS.maxItems, answered + 1) })}>Back to defaults</button>
+      </div>
+    </>
+  );
+}
+

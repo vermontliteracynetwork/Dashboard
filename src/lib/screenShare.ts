@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 
-const EVERY_MS = 2500;
+const EVERY_MS = 1500; // Build Queue 806: quicker, so the teacher's taps and drawing line up with what is on screen
 const WIDTH = 1024; // a landscape iPad is 1024 points wide
 const channelName = (studentId: string) => `mp-screen-${studentId}`;
 

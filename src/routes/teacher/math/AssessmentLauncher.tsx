@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 import { isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { newCode, readCode, writeCode, type AssessmentCode } from '../../../lib/assessmentCodes';
-import { DEFAULT_CHECKIN_SETTINGS, SUPPORT_LABELS, type CheckInSettings, type PlacementBank } from '../../../lib/mathPlacement';
+import { DEFAULT_CHECKIN_SETTINGS, type CheckInSettings, type PlacementBank } from '../../../lib/mathPlacement';
+import { CheckInSettingsForm, STORE, fullSettings, rememberSettings } from './CheckInSettingsForm';
 import PlacementLive from './PlacementLive';
 
 // Build Queue 785: launch a Math check-in with one student. Make a join code,
 // the student types it in the Assessments app on their Computer, the teacher
 // sees who joined and presses Start test, and the live view (784) opens.
+// Build Queue 802: with `launch`, it opens on the settings with a Save settings button, then shows the join code.
 
-// Build Queue 802 (her words: "launch the adaptive assessment from a button right in the math curriculum tab that gives me
-// the settigns, after i save the settings, i need to see the code"): with `launch`, it opens on the settings with a
-// Save settings button, then shows the join code.
 export default function AssessmentLauncher({ bank, launch = false, onClose }: { bank: PlacementBank; launch?: boolean; onClose?: () => void }) {
   const [c, setC] = useState<AssessmentCode | null>(null);
   const [making, setMaking] = useState(false);
@@ -18,14 +17,10 @@ export default function AssessmentLauncher({ bank, launch = false, onClose }: { 
   const [liveFor, setLiveFor] = useState<string | null>(null);
   // Build Queue 786: test settings, remembered on this computer for next time
   const [settings, setSettingsState] = useState<CheckInSettings>(() => {
-    try {
-      const v = JSON.parse(localStorage.getItem('mp-checkin-settings') ?? 'null');
-      if (v) return { ...DEFAULT_CHECKIN_SETTINGS, ...v, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...v.supports }, breakChoices: { ...DEFAULT_CHECKIN_SETTINGS.breakChoices, ...v.breakChoices } };
-    } catch { /* private mode */ }
+    try { const v = JSON.parse(localStorage.getItem(STORE) ?? 'null'); if (v) return fullSettings(v); } catch { /* private mode */ }
     return DEFAULT_CHECKIN_SETTINGS;
   });
-  const setSettings = (n: CheckInSettings) => { setSettingsState(n); try { localStorage.setItem('mp-checkin-settings', JSON.stringify(n)); } catch { /* private mode */ } };
-  const sup = (k: keyof CheckInSettings['supports'], v: boolean) => setSettings({ ...settings, supports: { ...settings.supports, [k]: v } });
+  const setSettings = (n: CheckInSettings) => { setSettingsState(n); rememberSettings(n); };
 
   useEffect(() => {
     if (!c || c.status !== 'open') return;
@@ -52,50 +47,8 @@ export default function AssessmentLauncher({ bank, launch = false, onClose }: { 
     setLiveFor(started.joined!.studentId);
   };
 
-  const settingsBody = (
-    <>
-        <div className="pl-settings-grid">
-          <label title="How long the answers stay locked after each question appears, so the student reads first.">
-            Answers locked while reading
-            <select value={settings.lockSeconds} onChange={(e) => setSettings({ ...settings, lockSeconds: Number(e.target.value) })}>
-              {[0, 2, 3, 5, 8, 10, 15].map((n) => <option key={n} value={n}>{n === 0 ? 'No lock' : `${n} seconds`}</option>)}
-            </select>
-          </label>
-          <label title="Build Queue 788: how many questions the test has.">
-            Questions in the test
-            <select value={settings.maxItems} onChange={(e) => setSettings({ ...settings, maxItems: Number(e.target.value) })}>
-              {Array.from({ length: 41 }, (_, i) => 10 + i).map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          <label title="A break choice board opens every this many questions.">
-            Breaks
-            <select value={settings.breakEvery} onChange={(e) => setSettings({ ...settings, breakEvery: Number(e.target.value) })}>
-              <option value={0}>No breaks</option>
-              {Array.from({ length: 13 }, (_, i) => 3 + i).map((n) => <option key={n} value={n}>Every {n} questions</option>)}
-            </select>
-          </label>
-          <label><input type="checkbox" checked={settings.readQuestion} onChange={(e) => setSettings({ ...settings, readQuestion: e.target.checked })} /> Read each question aloud by itself</label>
-          <label><input type="checkbox" checked={settings.readChoices} onChange={(e) => setSettings({ ...settings, readChoices: e.target.checked })} /> Read the answer choices aloud too</label>
-          <label title="The answers stay locked until the question has been read aloud all the way through (by itself, or when the student taps Listen)."><input type="checkbox" checked={settings.mustListen} onChange={(e) => setSettings({ ...settings, mustListen: e.target.checked })} /> Answers unlock only after the question is read aloud</label>
-        </div>
-        <div className="pl-settings-sup">
-          <span className="mc-meta">Supports (each question shows the ones it needs, and Tools lists them all):</span>
-          {(Object.keys(SUPPORT_LABELS) as (keyof CheckInSettings['supports'])[]).map((k) => (
-            <label key={k}><input type="checkbox" checked={settings.supports[k]} onChange={(e) => sup(k, e.target.checked)} /> {SUPPORT_LABELS[k]}</label>
-          ))}
-          <button type="button" className="btn btn-sm" onClick={() => setSettings(DEFAULT_CHECKIN_SETTINGS)}>Back to defaults</button>
-        </div>
-        <div className="pl-settings-sup">
-          <span className="mc-meta">Break choices (Arcade opens every game, in Play mode):</span>
-          {([['cinema', 'Cinema'], ['music', 'Music'], ['arcade', 'Arcade']] as const).map(([k, l]) => (
-            <label key={k}><input type="checkbox" checked={settings.breakChoices[k]} onChange={(e) => setSettings({ ...settings, breakChoices: { ...settings.breakChoices, [k]: e.target.checked } })} /> {l}</label>
-          ))}
-        </div>
-    </>
-  );
-
   if (liveFor) {
-    return <PlacementLive bank={bank} studentId={liveFor} code={c?.code} onClose={() => { setLiveFor(null); setC(null); onClose?.(); }} />;
+    return <PlacementLive bank={bank} studentId={liveFor} code={c?.code} startSettings={settings} onSettings={setSettings} onClose={() => { setLiveFor(null); setC(null); onClose?.(); }} />;
   }
 
   if (launch) {
@@ -104,7 +57,10 @@ export default function AssessmentLauncher({ bank, launch = false, onClose }: { 
         {!c ? (
           <>
             <h3>Test settings</h3>
-            <div className="pl-settings">{settingsBody}</div>
+            <div className="pl-settings">
+              <CheckInSettingsForm settings={settings} onChange={setSettings} />
+            </div>
+            <p className="mc-meta">You can change any of these during the test, from the live view.</p>
             <div className="pl-launch-actions">
               <button type="button" className="btn" onClick={onClose}>Cancel</button>
               <button type="button" className="btn btn-primary" onClick={make} disabled={making || !isSupabaseConfigured} title={isSupabaseConfigured ? '' : 'Needs the internet connection to the class data'}>
@@ -157,12 +113,10 @@ export default function AssessmentLauncher({ bank, launch = false, onClose }: { 
           </div>
         </div>
       )}
-      {!launch && (
-        <details className="pl-settings" open={!!c}>
-          <summary>Test settings</summary>
-          {settingsBody}
-        </details>
-      )}
+      <details className="pl-settings" open={!!c}>
+        <summary>Test settings</summary>
+        <CheckInSettingsForm settings={settings} onChange={setSettings} />
+      </details>
       {err && <p className="mc-sub" role="alert">{err}</p>}
     </div>
   );

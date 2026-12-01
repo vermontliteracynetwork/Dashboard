@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { readCode, writeCode } from '../../../lib/assessmentCodes';
 import { useScreenFrames, type ScreenFrame } from '../../../lib/screenShare';
+import { strokePath, useControlSender, type LiveControl, type Stroke } from '../../../lib/liveControl';
+import { CheckInSettingsForm, fullSettings } from './CheckInSettingsForm';
 import './mathCurriculum.css';
 import { useStore } from '../../../store/store';
 import type { SavedPlacement } from '../../student/PlacementTask';
-import { MAX_ITEMS, MAX_THETA, MIN_THETA, SUPPORT_LABELS, levelLabel, placementOwner, result, topicAt, type LiveScreen, type PlacementBank, type PlacementItem, type PlacementSession } from '../../../lib/mathPlacement';
+import { MAX_ITEMS, MAX_THETA, MIN_THETA, SUPPORT_LABELS, levelLabel, placementOwner, result, topicAt, type CheckInSettings, type LiveScreen, type PlacementBank, type PlacementItem, type PlacementSession } from '../../../lib/mathPlacement';
 
 // Build Queue 784: the teacher's live view while one student takes the Math
 // check-in. Top: a bar with the student's name, questions answered, accuracy
@@ -75,7 +77,89 @@ function MiniScreen({ live, item, finished, frame }: { live?: LiveScreen; item?:
   );
 }
 
-export default function PlacementLive({ bank, studentId, code, onClose }: { bank: PlacementBank; studentId: string; code?: string; onClose: () => void }) {
+// Build Queue 806 (her words: "my live view also needs to be able to freeze and control the student screen, draw on
+// it, etc."): the live picture of their screen, with Freeze, Draw (her lines show on their screen right away) and
+// Control (her click on the picture is a tap on their screen).
+type Mode = 'watch' | 'draw' | 'control';
+const INKS = ['#6d5bd0', '#e0442e', '#1d6fe0', '#1f8a4c'];
+
+function ScreenControl({ frame, frozen, setFrozen, strokes, setStrokes, setDraft, onTap, fallback }: {
+  frame: ScreenFrame | null; frozen: boolean; setFrozen: (v: boolean) => void; strokes: Stroke[]; setStrokes: (s: Stroke[]) => void; setDraft: (s: Stroke | null) => void;
+  onTap: (x: number, y: number) => void; fallback: React.ReactNode;
+}) {
+  const [mode, setMode] = useState<Mode>('watch');
+  const [ink, setInk] = useState(INKS[0]);
+  const [big, setBig] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const drawing = useRef<Stroke | null>(null);
+  const [live, setLive] = useState<Stroke | null>(null);
+  const fresh = frame && Date.now() - Date.parse(frame.at) < 12000;
+  const w = frame?.w ?? 1024, h = frame?.h ?? 768;
+  const at = (e: React.PointerEvent) => {
+    const r = box.current!.getBoundingClientRect();
+    return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
+  };
+  const down = (e: React.PointerEvent) => {
+    if (mode === 'control') { const [x, y] = at(e); onTap(x, y); return; }
+    if (mode !== 'draw') return;
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    drawing.current = { c: ink, w: 5, p: at(e) };
+    setLive(drawing.current);
+  };
+  const move = (e: React.PointerEvent) => {
+    if (!drawing.current) return;
+    drawing.current = { ...drawing.current, p: [...drawing.current.p, ...at(e)] };
+    setLive(drawing.current);
+  };
+  const up = () => {
+    if (!drawing.current) return;
+    const s = drawing.current;
+    drawing.current = null;
+    setLive(null);
+    setStrokes([...strokes, s.p.length === 2 ? { ...s, p: [...s.p, s.p[0] + 0.001, s.p[1]] } : s]);
+  };
+  // a long line goes out while it is drawn too, every few points
+  useEffect(() => {
+    if (live && live.p.length % 8 === 0) setDraft(live);
+    if (!live) setDraft(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live?.p.length]);
+  const shown = live ? [...strokes, live] : strokes;
+  return (
+    <aside className={`pl-control ${big ? 'big' : ''}`} aria-label="The student's screen">
+      <div className="pl-mini-head">
+        <strong>Their screen</strong>
+        <span className="mc-meta">{fresh ? `live picture, ${new Date(frame!.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}` : 'waiting for a picture'}</span>
+      </div>
+      <div className="pl-control-bar" role="toolbar" aria-label="Screen controls">
+        <button type="button" className={`btn btn-sm ${frozen ? 'btn-primary' : ''}`} onClick={() => setFrozen(!frozen)} title="Stops their screen from taking taps and tells them to look up at you">
+          {frozen ? 'Unfreeze' : 'Freeze screen'}
+        </button>
+        <span className="pl-seg" role="group" aria-label="What a click on the picture does">
+          {([['watch', 'Watch'], ['draw', 'Draw'], ['control', 'Control']] as [Mode, string][]).map(([m, l]) => (
+            <button key={m} type="button" className={mode === m ? 'on' : ''} aria-pressed={mode === m} onClick={() => setMode(m)}
+              title={m === 'draw' ? 'Draw on the picture; it shows on their screen' : m === 'control' ? 'Click the picture to tap that spot on their screen' : 'Just watch'}>{l}</button>
+          ))}
+        </span>
+        {mode === 'draw' && INKS.map((c) => <button key={c} type="button" className={`pl-ink ${ink === c ? 'on' : ''}`} style={{ background: c }} onClick={() => setInk(c)} aria-label="Pen color" title="Pen color" />)}
+        <button type="button" className="btn btn-sm" disabled={!strokes.length} onClick={() => setStrokes(strokes.slice(0, -1))} title="Take back the last line">Undo</button>
+        <button type="button" className="btn btn-sm" disabled={!strokes.length} onClick={() => setStrokes([])} title="Clear your drawing from their screen">Clear</button>
+        <button type="button" className="btn btn-sm" onClick={() => setBig(!big)}>{big ? 'Smaller' : 'Bigger'}</button>
+      </div>
+      {fresh ? (
+        <div className={`pl-shot-box mode-${mode}`} ref={box} style={{ aspectRatio: `${w} / ${h}` }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          <img src={frame!.img} alt="A live picture of the student's screen" draggable={false} />
+          <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden>
+            {shown.map((s, i) => <path key={i} d={strokePath(s, w, h)} stroke={s.c} strokeWidth={s.w} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
+          </svg>
+          {frozen && <span className="pl-frozen-tag">Frozen</span>}
+        </div>
+      ) : fallback}
+    </aside>
+  );
+}
+
+export default function PlacementLive({ bank, studentId, code, onClose, startSettings, onSettings }: { bank: PlacementBank; studentId: string; code?: string; onClose: () => void; startSettings?: CheckInSettings; onSettings?: (s: CheckInSettings) => void }) {
   const student = useStore((s) => s.students.find((x) => x.id === studentId));
   const owner = placementOwner(studentId);
   const storeLook = useStore((s) => s.styleLooks.find((r) => r.ownerId === owner)?.look) as SavedPlacement | undefined;
@@ -84,6 +168,26 @@ export default function PlacementLive({ bank, studentId, code, onClose }: { bank
   const [lastSeen, setLastSeen] = useState<Date | null>(null);
   const [launchedAt] = useState(() => new Date().toISOString());
   const frame = useScreenFrames(studentId);
+  // Build Queue 804 and 806: settings, freeze, drawing and taps go to their screen as soon as they change
+  const [settings, setSettingsState] = useState<CheckInSettings>(() => fullSettings(startSettings));
+  const [frozen, setFrozen] = useState(false);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [tap, setTap] = useState<LiveControl['tap']>();
+  const [draft, setDraft] = useState<Stroke | null>(null);
+  useEffect(() => {
+    if (startSettings || !code) return;
+    readCode(code).then((c) => { if (c?.settings) setSettingsState(fullSettings(c.settings)); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
+  const ctl = useMemo<LiveControl>(() => ({ frozen, strokes: draft ? [...strokes, draft] : strokes, settings, tap, at: new Date().toISOString() }), [frozen, strokes, draft, settings, tap]);
+  useControlSender(studentId, ctl);
+  const changeSettings = async (n: CheckInSettings) => {
+    setSettingsState(n);
+    onSettings?.(n);
+    if (!code) return;
+    const latest = await readCode(code);
+    if (latest) writeCode({ ...latest, settings: n }); // a reload of their test keeps the new settings
+  };
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -222,7 +326,22 @@ export default function PlacementLive({ bank, studentId, code, onClose }: { bank
         </table>
       )}
       </div>
-      <MiniScreen live={look.live} item={byId.get(look.live?.currentId ?? '') ?? current} finished={!!session?.finishedAt} frame={frame} />
+      <div className="pl-side">
+        <ScreenControl
+          frame={session?.finishedAt ? null : frame}
+          frozen={frozen}
+          setFrozen={setFrozen}
+          strokes={strokes}
+          setStrokes={setStrokes}
+          setDraft={setDraft}
+          onTap={(x, y) => setTap({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, x, y })}
+          fallback={<MiniScreen live={look.live} item={byId.get(look.live?.currentId ?? '') ?? current} finished={!!session?.finishedAt} frame={null} />}
+        />
+        <details className="pl-settings pl-live-settings" open>
+          <summary>Test settings <span className="mc-meta">(changes reach their screen right away)</span></summary>
+          <CheckInSettingsForm settings={settings} onChange={changeSettings} answered={n} />
+        </details>
+      </div>
       </div>
     </div>
   );
