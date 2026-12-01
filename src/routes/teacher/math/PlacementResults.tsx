@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../../../store/store';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
-import { placementOwner, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
+import { SUPPORT_LABELS, placementOwner, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
 import { driveUrl } from './mathCurriculumTypes';
 import AssessmentLauncher from './AssessmentLauncher';
@@ -88,7 +88,7 @@ function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: Place
 
       <h3>Every question</h3>
       <table className="mp-table">
-        <thead><tr><th>#</th><th>Question</th><th>From</th><th>Their answer</th><th>Answer</th><th></th><th>Time</th></tr></thead>
+        <thead><tr><th>#</th><th>Question</th><th>From</th><th>Their answer</th><th>Answer</th><th></th><th>Time</th><th>Tools used</th></tr></thead>
         <tbody>
           {s.answers.map((a, i) => {
             const it = byItem.get(a.id);
@@ -103,7 +103,7 @@ function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: Place
                 <td>{it.answer}</td>
                 <td><span className={`mp-chip ${a.correct ? 'mastered' : 'notyet'}`}>{a.correct ? 'Right' : a.skipped ? 'Skipped' : 'Not yet'}</span></td>
                 <td>{Math.round(a.ms / 1000)}s</td>
-              </tr>
+              <td>{a.tools === undefined ? <span className="mc-meta">not recorded</span> : a.tools.length ? a.tools.map((t) => SUPPORT_LABELS[t as keyof typeof SUPPORT_LABELS] ?? t).join(', ') : 'none'}</td></tr>
             );
           })}
         </tbody>

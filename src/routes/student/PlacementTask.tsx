@@ -110,7 +110,9 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   const lastOffered = useRef<string[]>([]);
   useEffect(() => { if (closeBoardSignal) { setBreakBoard(false); setBreakPicked(null); } }, [closeBoardSignal]);
   const breaksOn = !!onBreakChoice && settings.breakEvery >= 3;
-  const toggleTool = (k: keyof CheckInSettings['supports']) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  // Build Queue 835: every tool open at any point during a question is recorded with its answer
+  const usedTools = useRef<Set<string>>(new Set());
+  const toggleTool = (k: keyof CheckInSettings['supports']) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else { n.add(k); usedTools.current.add(k); } return n; });
   const shownAt = useRef(Date.now());
   const heardRef = useRef<() => void>(() => {});
   const done = !!session && isFinished(bank, session);
@@ -235,7 +237,10 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     const answerText = given ?? value;
     if (!session || !item || locked) return;
     if (!skipped && !answerText.trim()) return;
-    const next = recordAnswer(session, item, skipped ? '' : answerText, Date.now() - shownAt.current, skipped);
+    const tools = [...new Set([...usedTools.current, ...open])];
+    usedTools.current = new Set(open); // tools left open carry on into the next question
+    const recorded = recordAnswer(session, item, skipped ? '' : answerText, Date.now() - shownAt.current, skipped);
+    const next = { ...recorded, answers: recorded.answers.map((a, i) => (i === recorded.answers.length - 1 ? { ...a, tools } : a)) };
     const finished = isFinished(bank, next);
     const upcoming = finished ? null : nextItem(bank, next);
     let final: PlacementSession = finished ? { ...next, finishedAt: new Date().toISOString(), currentId: undefined } : { ...next, currentId: upcoming?.id };

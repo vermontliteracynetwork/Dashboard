@@ -334,6 +334,8 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
                     {it.prompt}
                     <div className="mc-meta">{topicById.get(it.topic)?.title}, {it.std}. {it.source.label}</div>
                     <div className="mc-meta">Their answer: {a.skipped ? "I don't know yet" : a.given}</div>
+                    {/* Build Queue 835 */}
+                    <div className="mc-meta">Tools used: {a.tools === undefined ? 'not recorded' : a.tools.length ? a.tools.map((t) => SUPPORT_LABELS[t as keyof typeof SUPPORT_LABELS] ?? t).join(', ') : 'none'}</div>
                   </td>
                   <td>{it.answer}</td>
                   <td><span className={`pl-mark ${a.correct ? 'ok' : 'no'}`} aria-label={a.correct ? 'Correct' : 'Incorrect'}>{a.correct ? '✓' : '✗'}</span></td>

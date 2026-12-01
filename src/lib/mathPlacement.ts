@@ -57,6 +57,8 @@ export interface PlacementAnswer {
   thetaBefore: number;
   /** when it was answered (Build Queue 784: the live view's time column) */
   at?: string;
+  /** Build Queue 835: the tools the student opened or had open while on this question */
+  tools?: string[];
 }
 
 export interface PlacementSession {
