@@ -15,6 +15,7 @@ const HOW: Record<string, string> = {
   clicker: 'Tap the big button to earn points. Tap an upgrade when you have enough points.',
   maze: 'Use the arrow buttons or swipe to steer. Eat the dots and stay away from the ghosts.',
   custom: 'Play the game Azalea built with you.',
+  sandbox: 'Move with the arrow buttons, the arrow keys, or tap where to go. Tap things to use them.',
 };
 
 export function Player({ p, onClose }: { p: GameProject; onClose: (r: 'win' | 'lose' | null) => void }) {
@@ -75,7 +76,7 @@ export function Player({ p, onClose }: { p: GameProject; onClose: (r: 'win' | 'l
           <button type="button" className="gb-jump" {...hold('jump')}>Jump</button>
         </div>
       )}
-      {p.kind === 'maze' && (
+      {(p.kind === 'maze' || (p.kind === 'sandbox' && (p.design.scene ?? []).some((t) => t.move === 'player'))) && (
         <div className="gb-pad gb-dpad">
           <button type="button" {...hold('up')} aria-label="Up">▲</button>
           <div><button type="button" {...hold('left')} aria-label="Left">◀</button><button type="button" {...hold('down')} aria-label="Down">▼</button><button type="button" {...hold('right')} aria-label="Right">▶</button></div>
@@ -90,7 +91,9 @@ export function Player({ p, onClose }: { p: GameProject; onClose: (r: 'win' | 'l
 // newest version of the game, but (693, Claudia's review: no autoplay, low stimulation) it waits on a still picture
 // until the student taps Test it. After a change it goes back to the still picture with "Changed". A game that ends
 // counts as a play test.
-export function LivePreview({ p, onPlayed, bare }: { p: GameProject; onPlayed?: (r: 'win' | 'lose') => void; bare?: boolean }) {
+// Build Queue 842: "pointing" turns a tap on the live game into a spot (as parts of the screen) for the Scene tool or
+// for Azalea ("Where do you want that? Tap the spot.").
+export function LivePreview({ p, onPlayed, bare, pointing, onPoint }: { p: GameProject; onPlayed?: (r: 'win' | 'lose') => void; bare?: boolean; pointing?: string; onPoint?: (x: number, y: number) => void }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const h = useRef<RunHandle | null>(null);
@@ -144,12 +147,13 @@ export function LivePreview({ p, onPlayed, bare }: { p: GameProject; onPlayed?: 
         {note && <div className="gbp-aznote" role="status"><b>Azalea changed:</b> {note}</div>}
         {pp.kind === 'custom'
           ? (pp.code ? (running ? <iframe key={round} title="Live game" sandbox="allow-scripts" srcDoc={pp.code} className="gbp-frame" /> : null) : <p className="gbp-empty">Your game shows up here after Azalea builds it.</p>)
-          : <canvas ref={cv} width={960} height={540} onPointerDown={(e) => { if (!running) return; box.current?.focus(); const c = cv.current; if (!c || !h.current) return; const b = c.getBoundingClientRect(); const k = Math.min(b.width / c.width, b.height / c.height); const ox = (b.width - c.width * k) / 2, oy = (b.height - c.height * k) / 2; h.current.tap((e.clientX - b.left - ox) / k, (e.clientY - b.top - oy) / k); }} />}
+          : <canvas ref={cv} width={960} height={540} className={pointing ? 'gbp-pointing' : ''} onPointerDown={(e) => { const c = cv.current; if (!c) return; const b = c.getBoundingClientRect(); const k = Math.min(b.width / c.width, b.height / c.height); const ox = (b.width - c.width * k) / 2, oy = (b.height - c.height * k) / 2; const x = (e.clientX - b.left - ox) / k, y = (e.clientY - b.top - oy) / k; if (pointing && onPoint) { onPoint(Math.max(0, Math.min(1, x / c.width)), Math.max(0, Math.min(1, y / c.height))); return; } if (!running || !h.current) return; box.current?.focus(); h.current.tap(x, y); }} />}
+        {pointing && <div className="gbp-point-note" role="status">{pointing}</div>}
         {!running && (pp.kind !== 'custom' || pp.code) && <div className="gbp-end"><b>Paused</b><button type="button" className="gbx-btn gbx-primary gbx-big" onClick={start}>Keep playing</button></div>}
         {running && end && <div className="gbp-end"><b>{end === 'win' ? 'You won!' : 'Game over'}</b><button type="button" className="gbx-btn gbx-primary" onClick={start}>Test it again</button></div>}
       </div>
       {running && pp.kind === 'platformer' && <div className="gbp-pad"><button type="button" {...hold('left')} aria-label="Left">Left</button><button type="button" {...hold('right')} aria-label="Right">Right</button><span className="gbp-grow" /><button type="button" {...hold('jump')}>Jump</button></div>}
-      {running && pp.kind === 'maze' && <div className="gbp-pad"><button type="button" {...hold('left')}>Left</button><button type="button" {...hold('up')}>Up</button><button type="button" {...hold('down')}>Down</button><button type="button" {...hold('right')}>Right</button></div>}
+      {running && (pp.kind === 'maze' || (pp.kind === 'sandbox' && (pp.design.scene ?? []).some((t) => t.move === 'player'))) && <div className="gbp-pad"><button type="button" {...hold('left')}>Left</button><button type="button" {...hold('up')}>Up</button><button type="button" {...hold('down')}>Down</button><button type="button" {...hold('right')}>Right</button></div>}
     </div>
   );
 }

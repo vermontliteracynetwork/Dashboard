@@ -7,8 +7,8 @@ import { useVoiceToText } from '../../lib/useVoiceToText';
 import { useMenuItems } from '../../lib/mainMenu';
 import { setLeaveGuard } from '../../lib/navTrail';
 import {
-  KIND_INFO, SETTING_INFO, newId, newProject,
-  type ChatMsg, type GameKind, type GameProject, type Rule, type Settings,
+  KIND_INFO, SETTING_INFO, newId, newProject, setSandboxThings,
+  type ChatMsg, type GameProject, type Rule, type Settings,
 } from '../../lib/gameBuilder/model';
 import { deleteProject, logRequest, markUndone, saveProject, useProjects, type BuildRequest } from '../../lib/gameBuilder/store';
 import { OWN_WORDS, applyAnswer, askAzalea, problems } from '../../lib/gameBuilder/azalea';
@@ -19,6 +19,7 @@ import { diffLog, setTeacherEdit, withLog } from '../../lib/gameBuilder/devlog';
 import ArtPanel, { Preview } from './GameBuilderArt';
 import SoundPanel from './GameBuilderSound';
 import { LivePreview, Player } from './GameBuilderPlayer';
+import ScenePanel from './GameBuilderScene';
 import { Win, useFreeLayout } from './GameBuilderLayout';
 import './GameBuilder.css';
 
@@ -47,6 +48,7 @@ function Listen({ text, tts, label = 'Listen' }: { text: string; tts?: Parameter
 }
 
 function greet(p: GameProject): string {
+  if (p.kind === 'sandbox') return 'Hi, I am Azalea. This game is blank, so it is all yours. What is your game about? Tell me, or tap Add a thing in Scene to start. I will help you build it.';
   return p.design.blank ? 'Hi, I am Azalea. Your game is empty, so you decide everything. Snap blocks together, or tell me what you want, like: When the hero touches a coin, add 5 points.' : `Hi, I am Azalea. Your ${KIND_INFO[p.kind].label} game already works, and you can change anything. Try the blocks, the Look tab, or just tell me what you want.`
 }
 
@@ -110,45 +112,28 @@ function ProjectList({ projects, onOpen, onBack, backLabel, onNew, studentId }: 
 
 // ---------- New game: pick the kind, then the name ----------
 function NewProject({ studentId, onCancel, onMade }: { studentId: string; onCancel: () => void; onMade: (id: string) => void }) {
-  // 695 (her words: "allow custom game ability"): Custom starts from blank. The student picks how the game works,
-  // then builds every rule with blocks and Azalea; nothing is hidden in code they cannot edit.
-  const [custom, setCustom] = useState(false);
-  const make = (k: GameKind, blank = false) => {
-    const p = newProject(k, '', blank);
+  // Build Queue 842 (her words: "Delete preset options to allow for more opportunity for student creations" and
+  // "custom should always be a blank sandbox game"): every new game is a blank sandbox. No templates, no example
+  // game logic. Older games made from a template still open and play as they were.
+  const [name, setName] = useState('');
+  const make = () => {
+    const p = newProject('sandbox', name);
     p.chat = [{ id: newId(), from: 'azalea', text: greet(p), at: new Date().toISOString() }];
     saveProject(studentId, p); onMade(p.id);
   };
-  const BASES: [GameKind, string, string][] = [['platformer', 'Side view', 'Run and jump from the side.'], ['maze', 'Top view', 'Move around a maze from above.'], ['clicker', 'Tap game', 'Tap things to make them happen.'], ['match3', 'Tile game', 'Swap and match tiles.']];
-  const say = custom ? 'A custom game starts empty. Pick how it works, then add every rule yourself.' : 'What kind of game do you want to make? Tap one.';
+  const say = 'Your new game starts blank. You decide everything in it. What do you want to call it? You can change the name later.';
   return (
     <div className="gbx">
       <header className="gbx-top">
-        <button type="button" className="gbx-btn" onClick={custom ? () => setCustom(false) : onCancel}>Back</button>
-        <h1>{custom ? 'Custom game' : 'New game'}</h1>
+        <button type="button" className="gbx-btn" onClick={onCancel}>Back</button>
+        <h1>New game</h1>
         <span />
       </header>
       <main className="gbx-scroll">
         <div className="gbx-hello"><p>{say}</p><Listen text={say} /></div>
-        <div className="gbx-cards">
-          {custom
-            ? BASES.map(([k, l, d]) => (
-              <button key={k} type="button" className="gbx-card gbx-card-open" onClick={() => make(k, true)}>
-                <Preview p={{ ...newProject(k, l, true), name: l, design: { ...newProject(k, l, true).design, title: l } }} />
-                <b>{l}</b><small>{d}</small>
-              </button>
-            ))
-            : <>
-              {(['platformer', 'match3', 'clicker', 'maze'] as GameKind[]).map((k) => (
-                <button key={k} type="button" className="gbx-card gbx-card-open" onClick={() => make(k)}>
-                  <Preview p={newProject(k, KIND_INFO[k].label)} />
-                  <b>{KIND_INFO[k].label}</b><small>{KIND_INFO[k].blurb}</small>
-                </button>
-              ))}
-              <button type="button" className="gbx-card gbx-card-open" onClick={() => setCustom(true)}>
-                <div className="gbx-blank">Blank</div>
-                <b>Custom</b><small>Start empty and build it your way.</small>
-              </button>
-            </>}
+        <div className="gbx-row" style={{ gap: 12, flexWrap: 'wrap' }}>
+          <input className="gbx-input" type="text" value={name} maxLength={40} placeholder="My Game" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') make(); }} aria-label="Game name" />
+          <button type="button" className="gbx-btn gbx-primary gbx-big" onClick={make}>Start my game</button>
         </div>
       </main>
     </div>
@@ -162,12 +147,25 @@ function NewProject({ studentId, onCancel, onMade }: { studentId: string; onCanc
 // Look, Sound, Settings), the live game always shows exactly what they made, Azalea's voice is always on, and the
 // checklist is a list of ideas to try (it checks itself off as the game grows; tapping one opens the right tool and
 // Azalea explains it). Nothing is locked.
-type ToolTab = 'blocks' | 'look' | 'sound' | 'settings';
+type ToolTab = 'scene' | 'blocks' | 'look' | 'sound' | 'settings';
 
 // Ideas to try, in a sensible order (rules first, then test, then the look), all open at any time.
 interface Idea { id: string; label: string; tab: ToolTab; tip: string; done: (q: GameProject) => boolean; help?: string[] }
 function ideasFor(p: GameProject): Idea[] {
   const acts = p.rules.flatMap((r) => r.actions.map((a) => a.do));
+  if (p.kind === 'sandbox') {
+    // Build Queue 842: ideas only; none is ever needed to keep building
+    const sc = p.design.scene ?? [];
+    return [
+      { id: 'things', label: 'Add your things', tab: 'scene', done: () => sc.length > 0, tip: 'Open Scene and tap Add a thing. Name it, pick how it looks, then tap the live game where it goes.' },
+      { id: 'player', label: 'Something the player moves', tab: 'scene', done: () => sc.some((t) => t.move === 'player'), tip: 'In Scene, open a thing and set How it moves to "the player moves it". Or tell me which thing the player controls.' },
+      { id: 'moves', label: 'Things that move', tab: 'scene', done: () => sc.some((t) => !['still', 'player'].includes(t.move)), tip: 'Pick how a thing moves: left and right, up and down, chases the player, wanders, or falls from the top. Or tell me how it should move.' },
+      { id: 'score', label: 'A way to score', tab: 'blocks', done: () => acts.includes('addScore'), tip: 'Tell me how players earn points, like: When the player touches an apple, add 5 points. Or snap "change score by" under a When block.' },
+      { id: 'win', label: 'A way to win', tab: 'blocks', done: () => acts.includes('win'), tip: 'Tell me how players win, like: You win when the score reaches 50.' },
+      { id: 'test', label: 'Play it', tab: 'scene', done: () => p.plays > 0, tip: 'Play your game in the live game. Watch what your things and rules do.' },
+      { id: 'fix', label: 'Change something after playing', tab: 'blocks', done: () => (p.devlog ?? []).some((e) => e.text.includes('(after play testing)')), tip: 'After you play, change one thing that was too hard, too easy, or broken. Then play again.' },
+    ];
+  }
   const k = p.kind;
   const thing = k === 'maze' ? 'a dot' : k === 'clicker' ? 'the big button' : k === 'match3' ? 'a match' : 'a coin';
   return [
@@ -187,13 +185,17 @@ export function Editor({ initial, studentId, tts, onClose, teacher = false }: { 
   // 768: the teacher can open any student's game here and fix or change anything; her edits save to the student's game.
   useEffect(() => { setTeacherEdit(teacher); return () => setTeacherEdit(false); }, [teacher]);
   // 700: an older Custom game (made when Azalea had to write the code) opens as a blank game built with blocks.
-  const [p, setP] = useState<GameProject>(() => (initial.kind === 'custom' && !initial.code ? { ...initial, kind: 'platformer', rules: [], design: { ...initial.design, blank: true } } : initial));
+  // 842: an older Custom game with no code opens as a blank sandbox (no example game logic)
+  const [p, setP] = useState<GameProject>(() => (initial.kind === 'custom' && !initial.code ? { ...initial, kind: 'sandbox', rules: [], design: { ...initial.design, blank: true, scene: initial.design.scene ?? [] } } : initial));
+  setSandboxThings(p.design.scene);
+  // 842: pointing at the live game, for the Scene tool ("put it somewhere") or for Azalea ("Where do you want that?")
+  const [point, setPoint] = useState<{ thing?: string; azalea?: boolean } | null>(null);
   const [playing, setPlayingRaw] = useState(false);
   const playOpened = useRef(0);
   const setPlaying = (v: boolean) => { if (v) playOpened.current = Date.now(); setPlayingRaw(v); };
   const [loose, setLoose] = useState(0);
   const [lastReq, setLastReq] = useState<BuildRequest | null>(null);
-  const [tab, setTab] = useState<ToolTab>(initial.kind === 'custom' ? 'look' : 'blocks');
+  const [tab, setTab] = useState<ToolTab>(initial.kind === 'custom' && initial.code ? 'look' : initial.kind === 'custom' || initial.kind === 'sandbox' ? 'scene' : 'blocks');
   const [history, setHistory] = useState(false);
   const lay = useFreeLayout(studentId);
   const [menu, setMenu] = useState(false);
@@ -330,10 +332,17 @@ export function Editor({ initial, studentId, tts, onClose, teacher = false }: { 
           extra={history ? <button type="button" className="gbw-btn gbw-text" onClick={() => setHistory(false)}>Back</button> : undefined}>
           {history ? (
             <div className="gbx-allmsgs-list">{p.chat.map((m) => <p key={m.id} className={m.from}><b>{m.from === 'azalea' ? 'Azalea' : 'You'}:</b> {m.text}</p>)}</div>
-          ) : <ToolsView p={p} update={update} tab={tab} setTab={setTab} setLoose={setLoose} />}
+          ) : <ToolsView p={p} update={update} tab={tab} setTab={setTab} setLoose={setLoose} place={(id) => { setPoint({ thing: id }); lay.unfoldAll(); }} />}
         </Win>
         <Win id="live" title="Live game" box={lay.boxes.live} size={lay.size} setBox={lay.setBox} front={lay.front} minW={240} minH={160}>
-          <LivePreview bare p={p} onPlayed={(r) => update((q) => withLog({ ...q, plays: q.plays + 1 }, [{ kind: 'test', by: 'student', text: `Play test ${q.plays + 1} in the live game: ${r === 'win' ? 'won' : 'game over'}` }]))} />
+          <LivePreview bare p={p}
+            pointing={point ? (point.thing ? `Tap where the ${(p.design.scene ?? []).find((t) => t.id === point.thing)?.name ?? 'thing'} goes` : 'Tap the spot you mean') : undefined}
+            onPoint={(x, y) => {
+              const pt = point; setPoint(null); if (!pt) return;
+              if (pt.thing) { update((q) => ({ ...q, design: { ...q.design, scene: (q.design.scene ?? []).map((t) => (t.id === pt.thing ? { ...t, x, y } : t)) } })); return; }
+              sendRef.current(`Here is the spot I mean: ${Math.round(x * 100)}% across and ${Math.round(y * 100)}% down the game.`);
+            }}
+            onPlayed={(r) => update((q) => withLog({ ...q, plays: q.plays + 1 }, [{ kind: 'test', by: 'student', text: `Play test ${q.plays + 1} in the live game: ${r === 'win' ? 'won' : 'game over'}` }]))} />
         </Win>
         <Win id="ideas" title="Ideas to try" box={lay.boxes.ideas} size={lay.size} setBox={lay.setBox} front={lay.front} minW={180} minH={100}>
           <div className="gbx-check gbx-check-bare">
@@ -349,7 +358,7 @@ export function Editor({ initial, studentId, tts, onClose, teacher = false }: { 
         </Win>
         <Win id="chat" title="Talk to Azalea" box={lay.boxes.chat} size={lay.size} setBox={lay.setBox} front={lay.front} minW={300} minH={130}
           extra={<button type="button" className="gbw-btn gbw-text" onClick={() => setHistory((h) => !h)}>{history ? 'Hide messages' : 'All messages'}</button>}>
-          <ChatBar p={p} setP={setP} studentId={studentId} task={null} idea={nextIdea} loose={loose} lastReq={lastReq} setLastReq={setLastReq} help={help} tts={tts}
+          <ChatBar onPoint={() => { setPoint({ azalea: true }); lay.unfoldAll(); }} p={p} setP={setP} studentId={studentId} task={null} idea={nextIdea} loose={loose} lastReq={lastReq} setLastReq={setLastReq} help={help} tts={tts}
             history={history} setHistory={setHistory} sendRef={sendRef} onAzalea={(reqId) => { azaleaUntil.current = Date.now() + 2500; hist.current.reqId = reqId || undefined; }} />
         </Win>
         <Win id="azalea" title="Azalea" box={lay.boxes.azalea} size={lay.size} setBox={lay.setBox} front={lay.front} minW={90} minH={90}>
@@ -387,9 +396,9 @@ function MicIcon() { return <svg width="24" height="24" viewBox="0 0 24 24" aria
 function SendIcon() { return <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden><path d="M4 12l16-8-6 16-2.5-6.5L4 12z" fill="currentColor" /></svg>; }
 
 // Every tool, always open (695): Blocks (every game, custom too), Look, Sound, Settings.
-function ToolsView({ p, update, tab, setTab, setLoose }: { p: GameProject; update: (f: (q: GameProject) => GameProject) => void; tab: ToolTab; setTab: (t: ToolTab) => void; setLoose: (n: number) => void }) {
-  const tabs: [ToolTab, string][] = [...(p.kind === 'custom' ? [] : [['blocks', 'Blocks'] as [ToolTab, string]]), ['look', 'Look'], ['sound', 'Sound'], ['settings', 'Settings']];
-  const t = p.kind === 'custom' && tab === 'blocks' ? 'look' : tab;
+function ToolsView({ p, update, tab, setTab, setLoose, place }: { p: GameProject; update: (f: (q: GameProject) => GameProject) => void; tab: ToolTab; setTab: (t: ToolTab) => void; setLoose: (n: number) => void; place: (thingId: string) => void }) {
+  const tabs: [ToolTab, string][] = [...(p.kind === 'sandbox' ? [['scene', 'Scene'] as [ToolTab, string]] : []), ...(p.kind === 'custom' ? [] : [['blocks', 'Blocks'] as [ToolTab, string]]), ['look', 'Look'], ['sound', 'Sound'], ['settings', 'Settings']];
+  const t = p.kind === 'custom' && tab === 'blocks' ? 'look' : tab === 'scene' && p.kind !== 'sandbox' ? 'blocks' : tab;
   return (
     <div className="gbx-tools">
       <div className="gbx-tabs" role="tablist">
@@ -397,6 +406,7 @@ function ToolsView({ p, update, tab, setTab, setLoose }: { p: GameProject; updat
       </div>
       <div className="gbx-toolbody">
         {t === 'blocks' && <Blocks p={p} onMore={() => update((q) => ({ ...q, moreBlocks: true }))} onRules={(rules, l) => { setLoose(l); update((q) => (JSON.stringify(q.rules) === JSON.stringify(rules) ? q : { ...q, rules })); }} />}
+        {t === 'scene' && <ScenePanel p={p} update={update} place={place} />}
         {t === 'look' && <ArtPanel p={p} update={update} />}
         {t === 'sound' && <SoundPanel p={p} update={update} />}
         {t === 'settings' && <DesignPanel p={p} update={update} />}
@@ -408,10 +418,11 @@ function ToolsView({ p, update, tab, setTab, setLoose }: { p: GameProject; updat
 // ---------- Azalea's chat, across the bottom ----------
 // 684: one message (Azalea's newest) above the box; the arrow opens all messages in the work area; icon buttons for
 // Talk and Send; it folds down and its message area can be dragged taller.
-function ChatBar({ p, setP, studentId, task, idea, loose, lastReq, setLastReq, onAzalea, help, tts, sendRef }: {
+function ChatBar({ onPoint, p, setP, studentId, task, idea, loose, lastReq, setLastReq, onAzalea, help, tts, sendRef }: {
   p: GameProject; setP: React.Dispatch<React.SetStateAction<GameProject>>; studentId: string; task: Task | null; idea: { help?: string[] } | null; loose: number;
   lastReq: BuildRequest | null; setLastReq: (r: BuildRequest | null) => void; onAzalea: (reqId: string) => void; help: boolean; tts: Parameters<typeof speak>[1];
   history?: boolean; setHistory?: (f: (v: boolean) => boolean) => void; sendRef: React.MutableRefObject<(text: string, system?: boolean) => void>;
+  onPoint?: () => void;
 }) {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -524,6 +535,7 @@ function ChatBar({ p, setP, studentId, task, idea, loose, lastReq, setLastReq, o
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} aria-label="Message to Azalea" />
           {voice.supported && <button type="button" className={`gbx-iconbtn gbx-round ${voice.listening ? 'gbx-rec' : ''}`} onClick={() => { window.speechSynthesis?.cancel(); voice.toggle(); }} aria-label={voice.listening ? 'Stop talking' : 'Talk to Azalea'} aria-pressed={voice.listening}><MicIcon /></button>}
           <button type="button" className="gbx-iconbtn gbx-round gbx-send" disabled={!draft.trim() || busy} onClick={() => void send()} aria-label="Send to Azalea"><SendIcon /></button>
+          {p.kind === 'sandbox' && onPoint && <button type="button" className="gbx-btn" onClick={onPoint} title="Tap the live game to show Azalea the spot or the thing you mean">Show Azalea where</button>}
           {voice.supported && <button type="button" className="gbx-btn gbx-vm-btn" onClick={startVoiceMode}><MicIcon /> Voice mode</button>}
         </div>
         )}

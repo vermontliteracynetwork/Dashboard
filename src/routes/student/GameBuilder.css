@@ -445,3 +445,16 @@ button.gbx-card:disabled { opacity: 0.55; cursor: default; }
 /* 767: the third choice opens the chat box for the student's own words */
 .gbx-choices .gbx-own { background: #f3efff; border-style: dashed; }
 .gbx-teacher { background: #fff3cd; color: #6b4a00; border: 1px solid #e0b84a; border-radius: 999px; padding: 4px 10px; font-weight: 800; font-size: 0.85rem; }
+/* Build Queue 842: pointing at the live game, and the Scene tool */
+.gbp-pointing { cursor: crosshair; outline: 4px dashed #6d5bd0; outline-offset: -4px; }
+.gbp-point-note { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #2b1d55; color: #fff; font-weight: 800; padding: 8px 16px; border-radius: 12px; pointer-events: none; z-index: 3; }
+.gbs-scene { display: flex; flex-direction: column; gap: 10px; }
+.gbs-thing { border: 2px solid #e5e0f5; border-radius: 12px; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; background: #fff; }
+.gbs-thing.picked { border-color: #6d5bd0; }
+.gbs-emoji { font-size: 34px; line-height: 1; width: 48px; height: 48px; border-radius: 10px; border: 1px solid #e5e0f5; background: #faf8ff; cursor: pointer; }
+.gbs-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.gbs-row label { display: flex; gap: 4px; align-items: center; font-weight: 700; font-size: 14px; }
+.gbs-row select, .gbs-row input[type=text] { min-height: 40px; font-size: 15px; border-radius: 8px; border: 1px solid #cfc9ea; padding: 0 8px; }
+.gbs-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
+.gbs-pick button { font-size: 30px; min-height: 52px; border-radius: 10px; border: 1px solid #e5e0f5; background: #fff; cursor: pointer; }
+.gbx-input { min-height: 52px; font-size: 18px; border-radius: 12px; border: 2px solid #cfc9ea; padding: 0 14px; min-width: 260px; }

@@ -1,6 +1,6 @@
 import {
   ACTIONS, ANIMS, HERO_LOOKS, KEYS, KIND_INFO, POWERS, SETTING_INFO, SOUNDS, STEPS, THEMES, THINGS, TRIGGERS,
-  gameCheck, newId, ruleText, type BuildStep, type GameProject, type Rule, type Settings,
+  MOVES, gameCheck, newId, ruleText, type BuildStep, type GameProject, type Rule, type SceneThing, type Settings, type ThingMove,
 } from './model';
 import type { Specificity } from './store';
 import { PRESET_TUNES } from '../../games/gameBuilder/music';
@@ -25,7 +25,10 @@ export interface AzaleaAnswer {
   choices?: string[]; // tap-in answers to Azalea's question (Claudia's review, Build Queue 668)
   look?: Partial<Look>; // 717: how the game looks, so every request shows in the live game
   picUrls?: Record<string, string>; bgUrl?: string; // the library pictures her picture searches found
+  scene?: SceneOp[]; // Build Queue 842: sandbox games, the things to add or change
 }
+/** Build Queue 842: add (id "") or change a sandbox thing. x and y are parts of the screen, or -1 to leave them. */
+export interface SceneOp { id: string; name: string; emoji: string; x: number; y: number; move: string; speed: number; count: number; size: number; remove: boolean }
 
 // Build Queue 717 (her words: "Azlea in the game builder, needs to act as the main game logic person and also the person
 // who will support hte student to get the game to work. all requests to azalea should render in the preview as best as
@@ -91,6 +94,13 @@ export function fixOps(p: GameProject): { ops: Op[]; changes: string[]; cant: st
   const ops: Op[] = []; const changes: string[] = []; const cant: string[] = [];
   const op = (o: Partial<Op>): Op => ({ op: 'add', ruleId: '', when: '', whenArg: '', whenNum: 0, actions: [], key: '', value: 0, ...o });
   if (p.kind === 'custom') return { ops, changes, cant };
+  if (p.kind === 'sandbox') {
+    for (const r of p.rules) if (!r.actions.length) { ops.push(op({ op: 'remove', ruleId: r.id })); changes.push(`I took away the empty rule "${ruleText(p.kind, r)}", because it had nothing to do`); }
+    const ids = (p.design.scene ?? []).map((t) => t.id);
+    for (const r of p.rules) if (r.whenArg && !ids.includes(r.whenArg) && r.whenArg !== 'any' && ['touch', 'tap', 'allgone'].includes(r.when)) { ops.push(op({ op: 'remove', ruleId: r.id })); changes.push(`I took away a rule about a thing that is not in your game any more`); }
+    for (const r of p.rules) if (r.when === 'every' && r.whenNum <= 0) { ops.push(op({ op: 'replace', ruleId: r.id, when: r.when, whenArg: r.whenArg, whenNum: 3, actions: r.actions })); changes.push('An "every" rule was set to 0 seconds, so I set it to 3 seconds'); }
+    return { ops, changes, cant };
+  }
   for (const r of p.rules) if (!r.actions.length) { ops.push(op({ op: 'remove', ruleId: r.id })); changes.push(`I took away the empty rule "${ruleText(p.kind, r)}", because it had nothing to do`); }
   if (!p.rules.some((r) => r.actions.some((a) => a.do === 'win'))) {
     const w = p.kind === 'platformer' ? op({ when: 'touch', whenArg: 'flag', actions: [{ do: 'win', arg: '', num: 0 }] })
@@ -121,6 +131,7 @@ export function catalogText(p: GameProject): string {
     k === 'clicker' ? 'Clicker notes: tap on up1/up2/up3 is an upgrade button; its "cost" action is the price, the other actions are what it gives. Tap on big is the main button.' : '',
     `Looks (the "look" field): style classic, pixel or lowpoly; colors as #rrggbb or a color word for heroColor, sky, ground, accent; moves for anims: ${ANIMS.filter(([id]) => id).map(([id]) => id).join(', ')}; "who" is hero or a thing id (${whoIds(p).join(', ')}); pictures: a few plain words to search the gallery (for example "dragon", "donut", "shark"); background: words for a background picture (for example "space", "castle", "forest"); music: ${PRESET_TUNES.map((t) => t.id).join(', ')} or "none".`,
     k === 'custom' ? 'Custom: no rules or blocks; write the whole game in "code".' : '',
+    k === 'sandbox' ? `Sandbox: a blank game with no built in logic. Its things are in design.scene (id, name, emoji, x and y as parts of the screen from 0 to 1, move, speed 1-10, count 1-12, size 1-3). Moves: ${MOVES.map(([m, l]) => `${m} (${l})`).join(', ')}. Change things with "scene" (id "" to add a new one; x or y -1 to leave them). The player controls every thing set to "player" with arrows or by tapping where to go. Rules: "touch" means the player touched that thing; "tap" means the player tapped that thing; "allgone" when every copy is gone; "remove" takes away the thing that was touched or tapped; "spawn" adds copies of a thing.` : '',
   ].filter(Boolean).join('\n');
 }
 
@@ -128,6 +139,15 @@ export function catalogText(p: GameProject): string {
 export function problems(p: GameProject, loose = 0): string[] {
   if (p.kind === 'custom') return p.code ? [] : ['The game has no code yet. Ask Azalea to build the first version.'];
   const out: string[] = [];
+  if (p.kind === 'sandbox') {
+    const sc = p.design.scene ?? []; const ids = sc.map((t) => t.id);
+    if (loose) out.push(`${loose} block${loose === 1 ? ' is' : 's are'} not snapped under a yellow When block, so ${loose === 1 ? 'it never runs' : 'they never run'}.`);
+    for (const r of p.rules) if (!r.actions.length) out.push(`The rule "${ruleText(p.kind, r)}" has no action blocks under it yet.`);
+    if (p.rules.some((r) => r.when === 'touch') && !sc.some((t) => t.move === 'player')) out.push('There is a "when the player touches" rule, but no thing is set to "the player moves it", so nothing can touch.');
+    for (const r of p.rules) if (['touch', 'tap', 'allgone'].includes(r.when) && r.whenArg && r.whenArg !== 'any' && !ids.includes(r.whenArg)) out.push(`A rule talks about "${r.whenArg}", but that thing is not in the game.`);
+    for (const r of p.rules) if (r.when === 'every' && r.whenNum <= 0) out.push('An "every ... seconds" block is set to 0 seconds. Pick 1 or more.');
+    return out;
+  }
   if (loose) out.push(`${loose} block${loose === 1 ? ' is' : 's are'} not snapped under a yellow When block, so ${loose === 1 ? 'it never runs' : 'they never run'}.`);
   for (const r of p.rules) if (!r.actions.length) out.push(`The rule "${ruleText(p.kind, r)}" has no action blocks under it yet.`);
   if (!p.rules.some((r) => r.actions.some((a) => a.do === 'win'))) out.push('There is no "win the game" block, so nobody can win.');
@@ -138,7 +158,26 @@ export function problems(p: GameProject, loose = 0): string[] {
   return out;
 }
 
-export function applyAnswer(p: GameProject, a: Pick<AzaleaAnswer, 'ops' | 'design' | 'next_step' | 'code' | 'music'> & Partial<Pick<AzaleaAnswer, 'look' | 'picUrls' | 'bgUrl' | 'changes'>>): GameProject {
+const MOVE_IDS = MOVES.map(([m]) => m) as string[];
+const slugOf = (s: string, taken: string[]) => { const b = s.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 14) || 'thing'; let id = b, n = 2; while (taken.includes(id)) id = `${b}${n++}`; return id; };
+export function applyScene(scene: SceneThing[], ops: SceneOp[]): SceneThing[] {
+  let out = [...scene];
+  for (const o of ops) {
+    const cur = out.find((t) => t.id === o.id);
+    if (o.remove) { out = out.filter((t) => t.id !== o.id); continue; }
+    const clamp = (v: number, lo: number, hi: number, d: number) => (Number.isFinite(v) && v >= lo ? Math.min(hi, v) : d);
+    const mv = (MOVE_IDS.includes(o.move) ? o.move : '') as ThingMove | '';
+    if (cur) {
+      out = out.map((t) => (t !== cur ? t : { ...t, name: o.name || t.name, emoji: o.emoji || t.emoji, x: o.x >= 0 ? Math.min(1, o.x) : t.x, y: o.y >= 0 ? Math.min(1, o.y) : t.y, move: mv || t.move, speed: clamp(o.speed, 1, 10, t.speed), count: clamp(o.count, 1, 12, t.count), size: clamp(o.size, 1, 3, t.size) }));
+    } else {
+      const name = (o.name || 'thing').slice(0, 20);
+      out.push({ id: slugOf(o.id || name, out.map((t) => t.id).concat(['any', 'hero'])), name, emoji: o.emoji || '⭐', x: o.x >= 0 ? Math.min(1, o.x) : 0.5, y: o.y >= 0 ? Math.min(1, o.y) : 0.5, move: mv || 'still', speed: clamp(o.speed, 1, 10, 4), count: clamp(o.count, 1, 12, 1), size: clamp(o.size, 1, 3, 2) });
+    }
+  }
+  return out;
+}
+
+export function applyAnswer(p: GameProject, a: Pick<AzaleaAnswer, 'ops' | 'design' | 'next_step' | 'code' | 'music'> & Partial<Pick<AzaleaAnswer, 'look' | 'picUrls' | 'bgUrl' | 'changes' | 'scene'>>): GameProject {
   let rules = [...p.rules];
   const settings = { ...p.settings };
   const okRule = (o: Op): Rule | null => {
@@ -172,6 +211,7 @@ export function applyAnswer(p: GameProject, a: Pick<AzaleaAnswer, 'ops' | 'desig
   if (musicId === 'none') d.music = { kind: 'none' };
   const tuneP = musicId ? PRESET_TUNES.find((t) => t.id === musicId) : undefined;
   if (tuneP) d.music = { kind: 'tune', notes: tuneP.notes, tempo: tuneP.tempo, wave: tuneP.wave };
+  if (p.kind === 'sandbox' && a.scene?.length) d.scene = applyScene(d.scene ?? [], a.scene);
   const azNote = a.changes?.length ? { at: Date.now(), text: a.changes.slice(0, 3).join('. ') } : p.azNote;
   return { ...p, azNote, rules, settings, design: d, step: a.next_step || p.step, code: a.code ? a.code : p.code, name: d.title && p.name.startsWith('My ') ? d.title : p.name };
 }
@@ -188,6 +228,123 @@ function thingIn(p: GameProject, s: string): string | null {
   return null;
 }
 
+// ---------- Build Queue 842: the guide for a sandbox (blank) game ----------
+// Her words: "Azalea should be a collaborative partner in the game building, and she should prompt with helpful
+// suggestions, question, and points to consider. If its details needed, she should prompt specifically (Where do you
+// want that? Click the asset. Explain how you want it to move (the animations).)" and "Azalea should work with the
+// student to trouble shoot if things are entered in a way that make it makes sense".
+const EMOJI_WORDS: Record<string, string> = {
+  cat: '🐱', dog: '🐶', frog: '🐸', chicken: '🐔', dino: '🦖', dinosaur: '🦖', fish: '🐟', shark: '🦈', unicorn: '🦄', dragon: '🐉', robot: '🤖', alien: '👾', monster: '👾',
+  rocket: '🚀', ufo: '🛸', car: '🚗', ball: '⚽', basketball: '🏀', apple: '🍎', pizza: '🍕', donut: '🍩', cookie: '🍪', cupcake: '🧁', banana: '🍌', star: '⭐', gem: '💎',
+  diamond: '💎', coin: '🪙', heart: '❤️', lightning: '⚡', fire: '🔥', water: '💧', snowflake: '❄️', cactus: '🌵', tree: '🌳', flower: '🌸', mushroom: '🍄', rock: '🪨',
+  wall: '🧱', box: '📦', house: '🏠', castle: '🏰', flag: '🚩', balloon: '🎈', ghost: '👻', snail: '🐌', bee: '🐝', spider: '🕷️', crab: '🦀', octopus: '🐙', penguin: '🐧',
+  wizard: '🧙', bomb: '💣', key: '🔑', door: '🚪', sun: '☀️', moon: '🌙', cloud: '☁️', bird: '🐦', bunny: '🐰', rabbit: '🐰', bear: '🐻', mouse: '🐭', pig: '🐷', cow: '🐮', horse: '🐴', zombie: '🧟', taco: '🌮', cake: '🍰', candy: '🍬', trophy: '🏆',
+};
+const NOT_THINGS = new Set(['point', 'points', 'rule', 'rules', 'way', 'life', 'lives', 'timer', 'second', 'seconds', 'sound', 'sounds', 'music', 'power', 'score', 'level', 'game', 'win', 'thing', 'things', 'color', 'background', 'name', 'lot', 'few', 'bit', 'new', 'more']);
+const MOVE_WORDS: [RegExp, ThingMove][] = [
+  [/\b(i control|i move|player (moves|controls)|the player|is the player|i play as|my character|the hero|is me|be me)\b/, 'player'],
+  [/\b(chase|chases|chasing|follows? (me|the player))\b/, 'chase'],
+  [/\b(fall|falls|falling|drops?|rain)\b/, 'fall'],
+  [/\b(left and right|side to side|back and forth)\b/, 'leftright'],
+  [/\b(up and down)\b/, 'updown'],
+  [/\b(wander|wanders|moves? around|everywhere|random)\b/, 'wander'],
+  [/\b(still|not move|does not move|doesn'?t move|stays?)\b/, 'still'],
+];
+const moveIn = (s: string): ThingMove | null => MOVE_WORDS.find(([r]) => r.test(s))?.[1] ?? null;
+const moveLabel = (m: ThingMove) => MOVES.find(([k]) => k === m)?.[1] ?? m;
+const blankScene = (o: Partial<SceneOp>): SceneOp => ({ id: '', name: '', emoji: '', x: -1, y: -1, move: '', speed: 0, count: 0, size: 0, remove: false, ...o });
+
+function sbNextPoint(p: GameProject): string {
+  const sc = p.design.scene ?? [];
+  const acts = p.rules.flatMap((r) => r.actions.map((a) => a.do));
+  if (!sc.length) return 'What is the first thing in your game?';
+  if (!sc.some((t) => t.move === 'player')) return 'Something to think about: which thing does the player control?';
+  if (!p.rules.some((r) => r.when === 'touch' || r.when === 'tap')) { const o = sc.find((t) => t.move !== 'player'); return `Something to think about: what should happen when the player touches ${o ? `the ${o.name}` : 'something'}?`; }
+  if (!acts.includes('win')) return 'Something to think about: how does the player win?';
+  return 'Play it and tell me one thing to make better.';
+}
+
+function sandboxGuide(p: GameProject, said: string, s: string, n: number | null, history: { from: string; text: string }[], ans: AzaleaAnswer): AzaleaAnswer | null {
+  const sc = p.design.scene ?? [];
+  const lastAz = [...history].reverse().find((h) => h.from === 'azalea')?.text ?? '';
+  const named = (t: string) => sc.find((x) => new RegExp(`\\b${x.id}s?\\b`).test(t) || new RegExp(`\\b${x.name.toLowerCase()}s?\\b`).test(t));
+  const nextPoint = () => sbNextPoint(p);
+  // "How fast?" was just asked about a thing: a number sets that thing's speed
+  const fastFor = /How fast\?/.test(lastAz) ? lastAz.match(/^Done\. The (.+?) (stays|goes|chases|wanders|falls|the player)/)?.[1]?.toLowerCase() : undefined;
+  const fastT = fastFor ? sc.find((x) => x.name.toLowerCase() === fastFor) : undefined;
+  if (fastT && n !== null && n >= 1 && n <= 10 && !named(s)) {
+    ans.scene = [blankScene({ id: fastT.id, speed: n })];
+    ans.changes.push(`The ${fastT.name} now moves at speed ${n}`); ans.details.push('how fast'); ans.specificity = 'specific';
+    ans.reply = `Done. The ${fastT.name} moves at speed ${n}. ${nextPoint()}`;
+    return ans;
+  }
+
+  // A spot on the live game ("Show Azalea where"), for the thing she just asked about
+  const spot = said.match(/(\d+)% across and (\d+)% down/);
+  if (spot) {
+    const want = lastAz.match(/Where do you want the ([a-z0-9 ]+?)\?/i)?.[1]?.toLowerCase();
+    const t = (want && sc.find((x) => x.name.toLowerCase() === want)) || sc[sc.length - 1];
+    if (!t) { ans.reply = 'I see the spot. What should go there? Tell me its name, like: an apple.'; ans.specificity = 'partly'; ans.missing.push('what goes there'); return ans; }
+    ans.scene = [blankScene({ id: t.id, x: Number(spot[1]) / 100, y: Number(spot[2]) / 100 })];
+    ans.changes.push(`I put the ${t.name} there`); ans.specificity = 'specific'; ans.details.push('where it goes');
+    ans.reply = `I put the ${t.name} there. How should it move? ${t.move === 'player' ? 'Right now the player moves it.' : `Right now it ${moveLabel(t.move)}.`}`;
+    ans.choices = twoPlusOwn(t.move === 'player' ? ['That is right, the player moves it.', 'It stays still.'] : ['It chases the player.', 'It goes left and right.']);
+    return ans;
+  }
+
+  // Trouble: say back what she heard, look for the cause, fix what she can, then ask them to test it again
+  if (/\b(not working|doesn'?t work|does not work|won'?t|broken|fix|bug|glitch|stuck|can'?t|cannot|nothing happens|wrong)\b/.test(s)) {
+    const fx = fixOps(p); const left = problems(p);
+    const about = named(s);
+    const heard = about ? `I hear that something is wrong with the ${about.name}.` : 'I hear that something is not working.';
+    if (fx.ops.length) { ans.ops = fx.ops; ans.changes.push(...fx.changes); ans.reply = `${heard} I found it and fixed it: ${fx.changes[0]}. Play it again and tell me if it works now.`; ans.specificity = 'partly'; return ans; }
+    if (left.length) { ans.reply = `${heard} Here is what I found: ${left[0]} Do you want me to fix that?`; ans.choices = twoPlusOwn(['Yes, fix it.', 'No, I will fix it with the blocks.']); ans.specificity = 'partly'; return ans; }
+    ans.reply = `${heard} I checked and every rule runs. Help me find it: what did you do, what did you want to happen, and what happened instead?`;
+    ans.choices = twoPlusOwn([about ? `When I touch the ${about.name}, nothing happens.` : 'When I touch it, nothing happens.', 'It moves the wrong way.']);
+    ans.specificity = 'vague'; ans.missing.push('what you wanted and what happened');
+    return ans;
+  }
+
+  // How an existing thing moves ("the snail chases me", "the apples fall")
+  const t0 = named(s); const mv = moveIn(s);
+  if (t0 && mv && !/\b(points?|win|lose|life|lives)\b/.test(s)) {
+    ans.scene = [blankScene({ id: t0.id, move: mv, speed: n !== null && n >= 1 && n <= 10 ? n : 0 })];
+    ans.changes.push(`The ${t0.name} ${moveLabel(mv)}`); ans.details.push('how it moves');
+    if (n !== null) { ans.details.push('how fast'); ans.specificity = 'specific'; ans.reply = `Done. The ${t0.name} ${moveLabel(mv)}, at speed ${n}. ${nextPoint()}`; }
+    else { ans.specificity = 'partly'; ans.missing.push('how fast'); ans.reply = `Done. The ${t0.name} ${moveLabel(mv)}. How fast? Say a number from 1 (slow) to 10 (fast).`; ans.choices = twoPlusOwn([`Speed 3.`, `Speed 8.`]); }
+    return ans;
+  }
+
+  // A new thing ("add an apple", "put 5 rocks", "I want a dragon that chases me")
+  const add = s.match(/\b(?:add|put|make|i want|there should be|give me|i need|we need|have)\s+(?:a |an |some |the |(\d+|one|two|three|four|five|six|seven|eight|nine|ten) )?(?:big |small |little |giant |red |blue |green |yellow |purple |pink )?([a-z]+)/);
+  if (add && !NOT_THINGS.has(add[2]) && !named(add[2])) {
+    const word = add[2].replace(/(ies)$/, 'y').replace(/([^s])s$/, '$1');
+    const count = add[1] ? Math.min(12, firstNum(add[1]) ?? 1) : 1;
+    const move = moveIn(s) ?? (sc.some((t) => t.move === 'player') ? 'still' : null);
+    const size = /\b(big|giant|huge)\b/.test(s) ? 3 : /\b(small|little|tiny)\b/.test(s) ? 1 : 2;
+    ans.scene = [blankScene({ name: word, emoji: EMOJI_WORDS[word] ?? '⭐', move: move ?? 'still', count, size })];
+    ans.changes.push(`I added ${count > 1 ? `${count} ${word}s` : an(word)}`); ans.details.push('what to add');
+    if (add[1]) ans.details.push('how many');
+    ans.specificity = move ? 'partly' : 'partly';
+    const look = EMOJI_WORDS[word] ? '' : ' I used a star for now. Pick a picture for it in Look, or draw one.';
+    ans.reply = `I added the ${word}.${look} Where do you want the ${word}? Tap Show Azalea where, then tap the spot on the live game.${move ? '' : ' And how should it move?'}`;
+    ans.missing.push('where it goes'); if (!move) ans.missing.push('how it moves');
+    ans.choices = move ? undefined : twoPlusOwn(sc.some((t) => t.move === 'player') ? [`The ${word} stays still.`, `The ${word} chases the player.`] : [`The player moves the ${word}.`, `The ${word} stays still.`]);
+    return ans;
+  }
+  // Nothing in the game yet, and the student describes it: help them start, one thing at a time
+  if (!sc.length && said.trim().split(/\s+/).length >= 3 && !/\b(win|points?)\b/.test(s)) {
+    const word = Object.keys(EMOJI_WORDS).find((w) => new RegExp(`\\b${w}s?\\b`).test(s));
+    if (!p.design.idea) ans.design.idea = said.trim();
+    ans.changes.push('Saved your idea');
+    ans.reply = word ? `I love that idea. Let us start with the ${word}. Should I add it? Is it the thing the player controls?` : 'I love that idea. What is the first thing in your game? Tell me its name, like: a cat.';
+    ans.choices = twoPlusOwn(word ? [`Yes, add the ${word}. The player moves it.`, `Yes, add the ${word}. It stays still.`] : ['Add a cat. The player moves it.', 'Add a rocket. The player moves it.']);
+    ans.specificity = 'partly';
+    return ans;
+  }
+  return null;
+}
+
 export function guideAnswer(p: GameProject, said: string, history: { from: string; text: string }[], short = false): AzaleaAnswer {
   const s = said.toLowerCase();
   const ans: AzaleaAnswer = { reply: '', specificity: 'vague', details: [], missing: [], changes: [], ops: [], design: {}, revision: false, next_step: '', code: '', source: 'guide' };
@@ -199,6 +356,7 @@ export function guideAnswer(p: GameProject, said: string, history: { from: strin
   const said1 = said.trim();
   const say: string[] = [];
   const revisedBefore = !!thing && history.slice(-6).some((h) => h.from === 'student' && thingIn(p, h.text.toLowerCase()) === thing);
+  if (p.kind === 'sandbox') { const sb = sandboxGuide(p, said, s, n, history, ans); if (sb) return sb; }
 
   // Step: idea. Their first sentences become the idea and the goal.
   if (p.step === 'idea' || !p.design.idea) {
@@ -280,7 +438,7 @@ export function guideAnswer(p: GameProject, said: string, history: { from: strin
   };
   const ptsM = s.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty|hundred)\s*(points?|pts)/);
   const pts = ptsM ? [ptsM[0], String(firstNum(ptsM[1]) ?? ptsM[1])] : null;
-  if (thing && pts && (p.kind === 'platformer' || p.kind === 'maze')) {
+  if (thing && pts && (p.kind === 'platformer' || p.kind === 'maze' || p.kind === 'sandbox')) {
     const cur = p.rules.find((r) => r.when === 'touch' && r.whenArg === thing);
     const acts = (cur?.actions ?? [{ do: 'remove', arg: '', num: 0 }]).filter((a) => a.do !== 'addScore');
     rule('touch', thing, 0, [{ do: 'addScore', arg: '', num: Number(pts[1]) }, ...acts], `Touching ${an(thing)} now gives ${pts[1]} points`);
@@ -295,11 +453,11 @@ export function guideAnswer(p: GameProject, said: string, history: { from: strin
   if (pw && (thing || /\bpower/.test(s)) && !ans.ops.some((o) => o.op === 'setting')) {
     const secs = s.match(/(\d+)\s*sec/) ? Number(s.match(/(\d+)\s*sec/)![1]) : 5;
     const on = thing ?? (p.kind === 'platformer' ? 'star' : p.kind === 'maze' ? 'power' : '');
-    if (on && (p.kind === 'platformer' || p.kind === 'maze')) rule('touch', on, 0, [{ do: 'power', arg: pw[0], num: secs }, { do: 'remove', arg: '', num: 0 }, { do: 'sound', arg: 'zap', num: 0 }], `Touching ${an(on)} gives ${pw[1]} for ${secs} seconds`);
+    if (on && (p.kind === 'platformer' || p.kind === 'maze' || p.kind === 'sandbox')) rule('touch', on, 0, [{ do: 'power', arg: pw[0], num: secs }, { do: 'remove', arg: '', num: 0 }, { do: 'sound', arg: 'zap', num: 0 }], `Touching ${an(on)} gives ${pw[1]} for ${secs} seconds`);
     else if (p.kind === 'clicker') rule('tap', 'up2', 0, [{ do: 'cost', arg: '', num: n ?? 50 }, { do: 'power', arg: pw[0], num: secs }], `Upgrade 2 now gives ${pw[1]} for ${secs} seconds`);
     else if (p.kind === 'match3') rule('score', '', n ?? 100, [{ do: 'power', arg: pw[0], num: secs }], `At ${n ?? 100} points you get ${pw[1]} for ${secs} seconds`);
   }
-  if (/\b(more|add|extra)\b/.test(s) && thing && !pts && (p.kind === 'platformer' || p.kind === 'maze') && !pw) {
+  if (/\b(more|add|extra)\b/.test(s) && thing && !pts && (p.kind === 'platformer' || p.kind === 'maze' || p.kind === 'sandbox') && !pw) {
     rule('start', '', 0, [...(p.rules.find((r) => r.when === 'start')?.actions ?? []).filter((a) => !(a.do === 'spawn' && a.arg === thing)), { do: 'spawn', arg: thing, num: n ?? 3 }], `The game starts with ${n ?? 3} more ${thing}s`);
   }
   if (p.kind === 'clicker' && /\bupgrade\b/.test(s) && /\b(per second|every second|auto)\b/.test(s)) rule('tap', 'up3', 0, [{ do: 'cost', arg: '', num: n ?? 100 }, { do: 'perSecond', arg: '', num: 1 }], `Upgrade 3 now costs ${n ?? 100} and gives 1 point every second`);
@@ -325,7 +483,8 @@ export function guideAnswer(p: GameProject, said: string, history: { from: strin
 
   // Reply, with tap-in choices when Azalea asks a question.
   const ex = (t: string) => `"${t}"`;
-  const exampleFor = () => p.kind === 'clicker' ? 'Each tap gives 5 points.' : p.kind === 'match3' ? 'A match gives 20 points.' : `When the hero touches ${an(thing ?? (p.kind === 'maze' ? 'dot' : 'coin'))}, add 5 points.`;
+  const sbThing = (p.design.scene ?? []).find((t) => t.move !== 'player')?.name;
+  const exampleFor = () => p.kind === 'sandbox' ? (sbThing ? `When the player touches the ${sbThing}, add 5 points.` : 'Add an apple that falls from the top.') : p.kind === 'clicker' ? 'Each tap gives 5 points.' : p.kind === 'match3' ? 'A match gives 20 points.' : `When the hero touches ${an(thing ?? (p.kind === 'maze' ? 'dot' : 'coin'))}, add 5 points.`;
   if (did) say.push(`I did it! ${ans.changes.join('. ')}.`);
   if (onlyIdea) {
     say.push(ans.design.idea ? 'I love that idea.' : 'Great.');
@@ -352,6 +511,8 @@ export function guideAnswer(p: GameProject, said: string, history: { from: strin
   if (!next && p.step !== 'playtest') { ans.next_step = 'playtest'; say.push('Your game has everything it needs. Tap Play to test it!'); }
   else if (next && ['win', 'challenge', 'score', 'power'].includes(next.id) && stepIdx < 2 && p.design.idea && p.design.goal) ans.next_step = 'logic';
   else if (next?.id === 'design' && stepIdx < 1 && (p.design.idea || ans.design.idea)) ans.next_step = 'design';
+  // 842: after a change in a sandbox game, one point to consider (never a requirement)
+  if (p.kind === 'sandbox' && ans.changes.length) { const q = applyAnswer(p, ans); say.splice(Math.min(say.length, 2), say.length, sbNextPoint(q)); }
   // Short and helpful (697): 3 sentences at most, 2 in voice mode.
   ans.reply = say.slice(0, short ? 2 : 3).join(' ');
   return ans;

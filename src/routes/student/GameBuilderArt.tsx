@@ -40,6 +40,7 @@ export function slotsFor(p: GameProject): { key: string; label: string; emoji: s
   const hero = { key: 'hero', label: p.kind === 'clicker' ? 'big button' : 'hero', emoji: heroEmoji(p.design.hero) };
   if (p.kind === 'match3') return THINGS.match3.filter(([k]) => k !== 'any').map(([k, l]) => ({ key: k, label: l, emoji: '' }));
   if (p.kind === 'clicker') return [hero];
+  if (p.kind === 'sandbox') return (p.design.scene ?? []).map((t) => ({ key: t.id, label: t.name, emoji: t.emoji }));
   return [hero, ...THINGS[p.kind].filter(([k]) => k !== 'dot' && k !== 'power').map(([k, l]) => ({ key: k, label: l, emoji: ICONS[k] ?? '❓' }))];
 }
 
@@ -48,7 +49,10 @@ export function Preview({ p }: { p: GameProject }) {
   useEffect(() => {
     const c = ref.current; if (!c) return; const g = c.getContext('2d')!; const W = c.width, H = c.height;
     const A = makeArtist(p); A.sky(g, W, H);
-    if (p.kind === 'match3') {
+    if (p.kind === 'sandbox') {
+      // Build Queue 842: only what the student added, where they put it
+      for (const t of p.design.scene ?? []) A.thing(g, t.id, t.emoji, 20 + t.x * (W - 40), 30 + t.y * (H - 40), [0, 26, 38, 54][t.size || 2]);
+    } else if (p.kind === 'match3') {
       const cols = THINGS.match3.filter(([k]) => k !== 'any').slice(0, p.settings.tileColors);
       cols.forEach(([k], i) => { const x = 40 + i * 92; g.fillStyle = TILE_HEX[k]; g.beginPath(); g.roundRect(x, 60, 78, 78, 12); g.fill(); A.thing(g, k, '', x + 39, 99, 48); });
     } else {

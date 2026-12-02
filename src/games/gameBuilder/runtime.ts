@@ -1,5 +1,5 @@
 import { makeArtist, spriteCanvas, isSprite } from './art';
-import { SOUND_FILES, heroEmoji, type Action, type GameProject, type Rule, type Settings } from '../../lib/gameBuilder/model';
+import { SOUND_FILES, heroEmoji, type Action, type GameProject, type Rule, type SceneThing, type Settings } from '../../lib/gameBuilder/model';
 
 // The Game Builder runtime (Build Queue 658): plays a student's project. One small rules engine reads the same
 // hat-and-action rules the blocks and Azalea edit, and four game engines (platformer, match three, clicker, maze)
@@ -105,7 +105,7 @@ export class Rules {
   hud(ctx: CanvasRenderingContext2D, w: number, ink: string) {
     ctx.save(); ctx.font = 'bold 18px system-ui, sans-serif'; ctx.fillStyle = ink; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
     const bits = [`Score ${Math.floor(this.score)}`];
-    if (this.p.kind === 'platformer' || this.p.kind === 'maze') bits.push(`Lives ${'♥'.repeat(Math.max(0, Math.min(9, this.lives)))}`);
+    if (this.p.kind === 'platformer' || this.p.kind === 'maze' || (this.p.kind === 'sandbox' && this.p.rules.some((r) => r.actions.some((a) => a.do === 'loseLife')))) bits.push(`Lives ${'♥'.repeat(Math.max(0, Math.min(9, this.lives)))}`);
     if (this.time > 0 || this.p.settings.timer > 0) bits.push(`Time ${Math.ceil(this.time)}`);
     const active = [...this.powers.entries()].filter(([, t]) => t > this.now).map(([k]) => k);
     if (active.length) bits.push(`Power: ${active.join(', ')}`);
@@ -378,7 +378,93 @@ function clicker(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHan
   return { stop: () => { stop(); window.clearTimeout(R.endTimer); }, press: () => {}, tap };
 }
 
+// ---------- Sandbox (Build Queue 842: a blank game, nothing from the example games) ----------
+// Only what the student added: each thing starts where they put it and moves the way they picked. The player moves a
+// "player" thing with the arrow buttons, the keyboard, or by tapping where it should go. Touching and tapping things,
+// timers and scores do only what the student's rules say.
+interface SThing { t: SceneThing; x: number; y: number; vx: number; vy: number; gone?: boolean; cool: number; r: number; hx: number; hy: number; ph: number }
+function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHandle {
+  const g = cv.getContext('2d')!; const W = cv.width, H = cv.height; const A = makeArtist(p); const th = A.colors;
+  const R = new Rules(p, hooks); const scene = p.design.scene ?? [];
+  const sizePx = (t: SceneThing) => [0, 34, 52, 78][Math.max(1, Math.min(3, t.size || 2))];
+  const objs: SThing[] = [];
+  const add = (t: SceneThing, x: number, y: number) => {
+    const sp = 30 + Math.max(1, Math.min(10, t.speed || 4)) * 22;
+    const a = Math.random() * Math.PI * 2;
+    objs.push({ t, x, y, hx: x, hy: y, r: sizePx(t) / 2, cool: 0, ph: Math.random() * 6,
+      vx: t.move === 'leftright' ? sp : t.move === 'wander' ? Math.cos(a) * sp : 0,
+      vy: t.move === 'updown' ? sp : t.move === 'fall' ? sp : t.move === 'wander' ? Math.sin(a) * sp : 0 });
+  };
+  for (const t of scene) {
+    const n = Math.max(1, Math.min(12, t.move === 'player' ? 1 : t.count || 1));
+    for (let i = 0; i < n; i++) {
+      // copies spread out in a loose ring around the first spot
+      const ang = i * 2.4, d = i ? 60 + i * 18 : 0;
+      add(t, Math.max(20, Math.min(W - 20, t.x * W + Math.cos(ang) * d)), Math.max(50, Math.min(H - 20, t.y * H + Math.sin(ang) * d)));
+    }
+  }
+  const players = () => objs.filter((o) => o.t.move === 'player' && !o.gone);
+  const keys: Record<string, boolean> = {};
+  let target: [number, number] | null = null;
+  const counts = () => { const c: Record<string, number> = {}; objs.forEach((o) => { if (!o.gone && o.t.move !== 'player') c[o.t.id] = (c[o.t.id] ?? 0) + 1; }); return c; };
+  const had = new Set(Object.keys(counts())); const allFired = new Set<string>();
+  const restart = () => { for (const o of players()) { o.x = o.hx; o.y = o.hy; } };
+  const spawn = (id: string, n: number) => { const t = scene.find((x) => x.id === id); if (!t) return; for (let i = 0; i < n; i++) add(t, 30 + Math.random() * (W - 60), t.move === 'fall' ? -20 : 60 + Math.random() * (H - 100)); had.add(id); allFired.delete(id); };
+  R.start();
+  const stop = loop((now, dt) => {
+    R.tick(now, dt); const s = R.settings;
+    if (!R.over) {
+      const psp = 60 + s.heroSpeed * 30 * (R.has('speed') ? 1.6 : 1);
+      for (const pl of players()) {
+        let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+        if (!dx && !dy && target) { const ex = target[0] - pl.x, ey = target[1] - pl.y, dd = Math.hypot(ex, ey); if (dd > 6) { dx = ex / dd; dy = ey / dd; } else target = null; }
+        const m = Math.hypot(dx, dy) || 1; pl.x = Math.max(pl.r, Math.min(W - pl.r, pl.x + (dx / m) * psp * dt)); pl.y = Math.max(40 + pl.r, Math.min(H - pl.r, pl.y + (dy / m) * psp * dt));
+      }
+      const pl0 = players()[0];
+      for (const o of objs) {
+        if (o.gone || o.t.move === 'player') continue;
+        o.cool = Math.max(0, o.cool - dt);
+        if (R.has('freeze')) continue;
+        const sp = 30 + Math.max(1, Math.min(10, o.t.speed || 4)) * 22;
+        if (o.t.move === 'chase' && pl0) { const ex = pl0.x - o.x, ey = pl0.y - o.y, d = Math.hypot(ex, ey) || 1; o.x += (ex / d) * sp * 0.7 * dt; o.y += (ey / d) * sp * 0.7 * dt; }
+        if (o.t.move === 'leftright' || o.t.move === 'updown' || o.t.move === 'wander') {
+          o.x += o.vx * dt; o.y += o.vy * dt;
+          if (o.x < o.r || o.x > W - o.r) { o.vx = -o.vx; o.x = Math.max(o.r, Math.min(W - o.r, o.x)); }
+          if (o.y < 40 + o.r || o.y > H - o.r) { o.vy = -o.vy; o.y = Math.max(40 + o.r, Math.min(H - o.r, o.y)); }
+          if (o.t.move === 'wander' && Math.random() < dt * 0.5) { const a = Math.random() * Math.PI * 2; o.vx = Math.cos(a) * sp; o.vy = Math.sin(a) * sp; }
+        }
+        if (o.t.move === 'fall') { o.y += o.vy * dt; if (o.y > H + o.r) { o.y = -o.r; o.x = 30 + Math.random() * (W - 60); } }
+      }
+      const pths = p.design.paths ?? {};
+      for (const o of objs) { const pa = pths[o.t.id]; if (!pa || o.gone || o.t.move !== 'still') continue; const [dx, dy] = pathAt(pa, now / 1000 + o.ph); o.x = o.hx + dx; o.y = o.hy + dy; }
+      for (const pl of players()) for (const o of objs) {
+        if (o.gone || o === pl || o.t.move === 'player' || o.cool > 0) continue;
+        if (Math.hypot(o.x - pl.x, o.y - pl.y) < (o.r + pl.r) * 0.8) {
+          o.cool = 0.8;
+          R.fire('touch', o.t.id, { remove: () => { o.gone = true; }, spawn, restart });
+        }
+      }
+      const c = counts();
+      for (const id of had) if (!c[id] && !allFired.has(id)) { allFired.add(id); R.fire('allgone', id, { spawn, restart }); }
+    }
+    A.sky(g, W, H);
+    for (const o of objs) if (!o.gone) A.thing(g, o.t.id, o.t.emoji || '⭐', o.x, o.y, o.r * 2, o.t.move !== 'still');
+    if (!scene.length) { g.fillStyle = th.ink; g.font = 'bold 22px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Your game is empty. Add things in the Scene tab, or tell Azalea.', W / 2, H / 2); }
+    R.hud(g, W, th.ink);
+  });
+  return {
+    stop: () => { stop(); window.clearTimeout(R.endTimer); },
+    press: (k, d) => { keys[k] = d; if (d) { target = null; R.fire('key', k); } },
+    tap: (x, y) => {
+      const hitO = [...objs].reverse().find((o) => !o.gone && Math.hypot(o.x - x, o.y - y) < Math.max(28, o.r));
+      if (hitO && hitO.t.move !== 'player' && R.fire('tap', hitO.t.id, { remove: () => { hitO.gone = true; }, spawn, restart })) return;
+      if (players().length) target = [x, y];
+    },
+  };
+}
+
 export function runGame(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHandle {
+  if (p.kind === 'sandbox') return sandbox(cv, p, hooks);
   if (p.kind === 'platformer') return platformer(cv, p, hooks);
   if (p.kind === 'maze') return maze(cv, p, hooks);
   if (p.kind === 'match3') return match3(cv, p, hooks);

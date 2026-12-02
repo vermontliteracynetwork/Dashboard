@@ -3,7 +3,7 @@
 // the game kind, its design settings, and its rules. A rule is one hat block ("when ...") with the action blocks
 // stacked under it, so the blocks, the chat and the game engines all read and write the same thing.
 
-export type GameKind = 'platformer' | 'match3' | 'clicker' | 'maze' | 'custom';
+export type GameKind = 'platformer' | 'match3' | 'clicker' | 'maze' | 'custom' | 'sandbox';
 export type BuildStep = 'idea' | 'design' | 'logic' | 'playtest';
 
 export const STEPS: { id: BuildStep; label: string; tip: string }[] = [
@@ -16,7 +16,24 @@ export const STEPS: { id: BuildStep; label: string; tip: string }[] = [
 export interface Action { do: string; arg: string; num: number }
 export interface Rule { id: string; when: string; whenArg: string; whenNum: number; actions: Action[] }
 
+// Build Queue 842 (her words: "custom should always be a blank sandbox game"): a sandbox game starts with nothing.
+// The student adds every thing, puts it where they want, picks how it moves, and writes every rule. No game logic
+// comes from the example games.
+export type ThingMove = 'still' | 'player' | 'leftright' | 'updown' | 'chase' | 'wander' | 'fall';
+export interface SceneThing {
+  id: string;      // a short word, also what the rules call it ("apple")
+  name: string;    // the student's name for it
+  emoji: string;   // how it looks (a picture or drawing for this id wins, from the Look tab)
+  x: number; y: number; // where it starts, as parts of the screen (0 to 1)
+  move: ThingMove;
+  speed: number;   // 1 to 10
+  count: number;   // how many start in the game (1 to 12); copies spread out from the first spot
+  size: number;    // 1 small, 2 medium, 3 big
+}
+export const MOVES: [ThingMove, string][] = [['still', 'stays still'], ['player', 'the player moves it'], ['leftright', 'goes left and right'], ['updown', 'goes up and down'], ['chase', 'chases the player'], ['wander', 'wanders around'], ['fall', 'falls from the top']];
+
 export interface Design {
+  scene?: SceneThing[]; // sandbox games only
   title: string;
   hero: string;       // a look id from HERO_LOOKS
   heroColor: string;
@@ -68,6 +85,7 @@ export const KIND_INFO: Record<GameKind, { label: string; icon: string; blurb: s
   clicker: { label: 'Clicker', icon: '👆', blurb: 'Tap to earn points, buy upgrades, grow big.' },
   maze: { label: 'Maze Chase', icon: '👻', blurb: 'Eat every dot in the maze and dodge the ghosts.' },
   custom: { label: 'Custom', icon: '✨', blurb: 'Start from blank. Tell Azalea your idea and build it together.' },
+  sandbox: { label: 'My own game', icon: '', blurb: 'A blank game. You add every thing, where it goes, how it moves, and every rule.' },
 };
 
 // The things in each kind of game that rules can talk about.
@@ -77,7 +95,14 @@ export const THINGS: Record<GameKind, [string, string][]> = {
   clicker: [['big', 'big button'], ['up1', 'upgrade 1'], ['up2', 'upgrade 2'], ['up3', 'upgrade 3']],
   maze: [['dot', 'dot'], ['power', 'power dot'], ['ghost', 'ghost'], ['fruit', 'fruit']],
   custom: [],
+  sandbox: [],
 };
+// A sandbox game's things come from its own scene. The editor and player set the list for the game that is open.
+let sandboxThings: [string, string][] = [];
+Object.defineProperty(THINGS, 'sandbox', { get: () => sandboxThings, enumerable: true });
+export function setSandboxThings(scene: SceneThing[] | undefined) {
+  sandboxThings = (scene ?? []).map((t) => [t.id, t.name] as [string, string]);
+}
 
 export const HERO_LOOKS: [string, string][] = [
   ['cat', '🐱'], ['dog', '🐶'], ['robot', '🤖'], ['frog', '🐸'], ['chicken', '🐔'], ['dino', '🦖'], ['ghost', '👾'], ['ball', '⚽'], ['rocket', '🚀'], ['cookie', '🍪'], ['pizza', '🍕'], ['gem', '💎'],
@@ -95,51 +120,51 @@ export const THEMES: { id: string; label: string; sky: string; ground: string; i
 export const theme = (id: string) => THEMES.find((t) => t.id === id) ?? THEMES[0];
 
 export const SETTING_INFO: Record<keyof Settings, { label: string; min: number; max: number; kinds: GameKind[] }> = {
-  heroSpeed: { label: 'hero speed', min: 1, max: 10, kinds: ['platformer', 'maze'] },
+  heroSpeed: { label: 'player speed', min: 1, max: 10, kinds: ['platformer', 'maze', 'sandbox'] },
   jumpHeight: { label: 'jump height', min: 1, max: 10, kinds: ['platformer'] },
   gravity: { label: 'gravity', min: 1, max: 10, kinds: ['platformer'] },
   enemySpeed: { label: 'enemy speed', min: 0, max: 10, kinds: ['platformer', 'maze'] },
-  lives: { label: 'lives', min: 1, max: 9, kinds: ['platformer', 'maze'] },
-  timer: { label: 'timer seconds', min: 0, max: 300, kinds: ['platformer', 'match3', 'clicker', 'maze'] },
+  lives: { label: 'lives', min: 1, max: 9, kinds: ['platformer', 'maze', 'sandbox'] },
+  timer: { label: 'timer seconds', min: 0, max: 300, kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   level: { label: 'level length', min: 1, max: 5, kinds: ['platformer', 'maze'] },
   tileColors: { label: 'tile colors', min: 3, max: 5, kinds: ['match3'] },
 };
 
 // Hat blocks ("when ..."). arg: 'thing' means a drop down of this kind's THINGS; num: a number slot.
 export const TRIGGERS: { id: string; label: string; arg?: 'thing' | 'key'; num?: string; kinds: GameKind[] }[] = [
-  { id: 'start', label: 'when the game starts', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
-  { id: 'touch', label: 'when the hero touches', arg: 'thing', kinds: ['platformer', 'maze'] },
-  { id: 'tap', label: 'when the player taps', arg: 'thing', kinds: ['clicker'] },
+  { id: 'start', label: 'when the game starts', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'touch', label: 'when the player touches', arg: 'thing', kinds: ['platformer', 'maze', 'sandbox'] },
+  { id: 'tap', label: 'when the player taps', arg: 'thing', kinds: ['clicker', 'sandbox'] },
   { id: 'match', label: 'when tiles match:', arg: 'thing', kinds: ['match3'] },
   { id: 'key', label: 'when this button is pressed:', arg: 'key', kinds: ['platformer', 'maze'] },
-  { id: 'score', label: 'when the score reaches', num: 'score', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
-  { id: 'every', label: 'every', num: 'seconds', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
-  { id: 'allgone', label: 'when every one is gone:', arg: 'thing', kinds: ['platformer', 'maze'] },
-  { id: 'timeup', label: 'when time runs out', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
-  { id: 'nolives', label: 'when there are no lives left', kinds: ['platformer', 'maze'] },
+  { id: 'score', label: 'when the score reaches', num: 'score', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'every', label: 'every', num: 'seconds', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'allgone', label: 'when every one is gone:', arg: 'thing', kinds: ['platformer', 'maze', 'sandbox'] },
+  { id: 'timeup', label: 'when time runs out', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'nolives', label: 'when there are no lives left', kinds: ['platformer', 'maze', 'sandbox'] },
 ];
 export const KEYS: [string, string][] = [['jump', 'jump'], ['left', 'left'], ['right', 'right'], ['up', 'up'], ['down', 'down']];
 
 // Action blocks (stack under a hat).
 export const ACTIONS: { id: string; label: string; arg?: 'thing' | 'setting' | 'power' | 'sound' | 'text'; num?: string; kinds: GameKind[] }[] = [
-  { id: 'addScore', label: 'change score by', num: 'points', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
-  { id: 'setScore', label: 'set score to', num: 'points', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
+  { id: 'addScore', label: 'change score by', num: 'points', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'setScore', label: 'set score to', num: 'points', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'perTap', label: 'change points per tap by', num: 'points', kinds: ['clicker'] },
   { id: 'perSecond', label: 'change points every second by', num: 'points', kinds: ['clicker'] },
   { id: 'cost', label: 'this upgrade costs', num: 'points', kinds: ['clicker'] },
-  { id: 'remove', label: 'remove the thing that was touched', kinds: ['platformer', 'maze'] },
-  { id: 'spawn', label: 'add more', arg: 'thing', num: 'how many', kinds: ['platformer', 'maze'] },
-  { id: 'loseLife', label: 'lose a life', kinds: ['platformer', 'maze'] },
-  { id: 'addLife', label: 'change lives by', num: 'lives', kinds: ['platformer', 'maze'] },
-  { id: 'set', label: 'set', arg: 'setting', num: 'to', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
-  { id: 'power', label: 'give power up', arg: 'power', num: 'seconds', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
-  { id: 'sound', label: 'play sound', arg: 'sound', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
-  { id: 'say', label: 'show message', arg: 'text', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
-  { id: 'addTime', label: 'change time by', num: 'seconds', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
+  { id: 'remove', label: 'remove the thing that was touched', kinds: ['platformer', 'maze', 'sandbox'] },
+  { id: 'spawn', label: 'add more', arg: 'thing', num: 'how many', kinds: ['platformer', 'maze', 'sandbox'] },
+  { id: 'loseLife', label: 'lose a life', kinds: ['platformer', 'maze', 'sandbox'] },
+  { id: 'addLife', label: 'change lives by', num: 'lives', kinds: ['platformer', 'maze', 'sandbox'] },
+  { id: 'set', label: 'set', arg: 'setting', num: 'to', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'power', label: 'give power up', arg: 'power', num: 'seconds', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'sound', label: 'play sound', arg: 'sound', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'say', label: 'show message', arg: 'text', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'addTime', label: 'change time by', num: 'seconds', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'bounce', label: 'bounce the hero up', kinds: ['platformer'] },
-  { id: 'restart', label: 'send the hero back to the start', kinds: ['platformer', 'maze'] },
-  { id: 'win', label: 'win the game', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
-  { id: 'lose', label: 'game over', kinds: ['platformer', 'match3', 'clicker', 'maze'] },
+  { id: 'restart', label: 'send the hero back to the start', kinds: ['platformer', 'maze', 'sandbox'] },
+  { id: 'win', label: 'win the game', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'lose', label: 'game over', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
 ];
 export const POWERS: [string, string][] = [['speed', 'super speed'], ['shield', 'shield'], ['double', 'double points'], ['giant', 'giant hero'], ['freeze', 'freeze enemies'], ['scare', 'scare ghosts']];
 export const SOUNDS: [string, string][] = [['coin', 'coin'], ['boing', 'boing'], ['pop', 'pop'], ['zap', 'zap'], ['win', 'win'], ['oops', 'oops'],
@@ -183,12 +208,12 @@ export const DEFAULT_SETTINGS: Settings = { heroSpeed: 5, jumpHeight: 5, gravity
 
 export function newProject(kind: GameKind, name: string, blank = false): GameProject {
   const now = new Date().toISOString();
-  const fallback = blank ? 'My Custom Game' : `My ${KIND_INFO[kind].label}`;
+  const fallback = kind === 'sandbox' ? 'My Game' : blank ? 'My Custom Game' : `My ${KIND_INFO[kind].label}`;
   return {
     id: rid(), name: name.trim() || fallback, kind, createdAt: now, updatedAt: now, step: 'idea',
-    design: { blank, title: name.trim() || fallback, hero: kind === 'clicker' ? 'cookie' : kind === 'maze' ? 'ghost' : 'cat', heroColor: '#ffcc33', theme: kind === 'maze' ? 'space' : 'meadow', idea: '', goal: '', style: 'pixel' },
+    design: { blank: blank || kind === 'sandbox', ...(kind === 'sandbox' ? { scene: [] } : {}), title: name.trim() || fallback, hero: kind === 'clicker' ? 'cookie' : kind === 'maze' ? 'ghost' : 'cat', heroColor: '#ffcc33', theme: kind === 'maze' ? 'space' : 'meadow', idea: '', goal: '', style: 'pixel' },
     settings: { ...DEFAULT_SETTINGS, timer: kind === 'match3' ? 90 : 0 },
-    rules: blank ? [] : starterRules(kind), chat: [], plays: 0, bugsFixed: 0,
+    rules: blank || kind === 'sandbox' ? [] : starterRules(kind), chat: [], plays: 0, bugsFixed: 0,
   };
 }
 
@@ -228,6 +253,17 @@ export function gameCheck(p: GameProject): { id: string; ok: boolean; text: stri
   ];
   const acts = p.rules.flatMap((r) => r.actions.map((a) => a.do));
   const has = (w: string) => p.rules.some((r) => r.when === w);
+  if (p.kind === 'sandbox') {
+    const sc = p.design.scene ?? [];
+    return [
+      { id: 'idea', ok: !!p.design.idea, text: 'Say your idea in one sentence' },
+      { id: 'things', ok: sc.length > 0, text: 'Add the things in your game' },
+      { id: 'player', ok: sc.some((t) => t.move === 'player') || has('tap'), text: 'A way for the player to play (a thing the player moves, or something to tap)' },
+      { id: 'win', ok: acts.includes('win'), text: 'A rule that wins the game' },
+      { id: 'score', ok: acts.includes('addScore'), text: 'A way to earn points (if you want points)' },
+      { id: 'play', ok: p.plays > 0, text: 'Play test it' },
+    ];
+  }
   return [
     { id: 'idea', ok: !!p.design.idea, text: 'Say your idea in one sentence' },
     { id: 'goal', ok: !!p.design.goal, text: 'Decide how you win' },
