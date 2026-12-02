@@ -124,7 +124,12 @@ def fmt_dec(x, places):
 
 
 def candidates(ans):
+    # Build Queue 845: "$80" and "14,064" style answers (the dollar sign comes back on every choice)
     a = ans.strip()
+    if a.startswith('$'):
+        return ['$' + c for c in candidates(a[1:])]
+    if re.match(r'^\d{1,3}(,\d{3})+$', a):
+        a = a.replace(',', '')
     m = re.match(r'^(\d{1,2}):(\d{2})$', a)
     if m:
         h, mi = int(m[1]), int(m[2])

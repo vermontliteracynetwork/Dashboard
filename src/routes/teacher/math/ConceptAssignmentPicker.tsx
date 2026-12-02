@@ -28,7 +28,13 @@ export default function ConceptAssignmentPicker({ onAdd }: { onAdd: (set: Questi
   const [done, setDone] = useState('');
   useEffect(() => {
     import('../../../lib/mathCurriculum/data.json').then((m) => setData(m.default as unknown as McData));
-    import('../../../lib/mathCurriculum/placementBank.json').then((m) => setBank(m.default as unknown as PlacementBank));
+    // Build Queue 845: the assessment questions plus the practice questions pulled from the books for each concept
+    Promise.all([import('../../../lib/mathCurriculum/placementBank.json'), import('../../../lib/mathCurriculum/practiceBank.json')]).then(([a, b]) => {
+      const A = a.default as unknown as PlacementBank, B = b.default as unknown as PlacementBank;
+      const seen = new Set<string>();
+      const items = [...A.items, ...B.items].filter((i) => { const k = `${i.prompt}|${i.answer}|${i.image ?? ''}`; if (seen.has(k)) return false; seen.add(k); return true; });
+      setBank({ ...A, items });
+    });
   }, []);
   const perTopic = useMemo(() => {
     const c: Record<string, number> = {};

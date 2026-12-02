@@ -130,6 +130,7 @@ for f in sorted(glob.glob(os.path.join(S, 'items2' if PRACTICE else 'items', '*.
         fx = FIX.get(it['id'], {})
         if PRACTICE:
             fx = {'box': it['figBox']} if it.get('figBox') else {}
+            FIX[it['id']] = fx
             if it.get('kind') == 'text':
                 problems.append(f"{it['id']}: typed answer, left out"); continue
             if (it['book'].replace('key', ''), it['page'], str(it['answer'])) in seen and str(it['answer']) not in ('Yes', 'No', 'True', 'False', '<', '>', '='):
