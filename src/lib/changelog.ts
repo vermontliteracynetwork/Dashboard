@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-02-game-builder-blank",
+    date: "2026-12-02",
+    icon: "🎮",
+    title: "Game Builder: every game starts blank",
+    body: "New games start empty, so you make everything. Open Scene to add things, pick how they look and how they move, then tap Place it and tap the game where they go. Azalea builds with you: she asks where things go and how they move, gives ideas you can skip, and helps you fix what is not working. Tap Show Azalea where to point at your game.",
+  },
+  {
     id: "2026-11-20-cat-chase-bigger",
     date: "2026-11-20",
     icon: "🎄",

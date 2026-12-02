@@ -6,6 +6,7 @@ import QuestionSetsManager from './QuestionSetsManager';
 import { useSearchParams } from 'react-router-dom';
 
 import GusBoardsPanel from './GusBoardsPanel';
+const ConceptAssignmentPicker = lazy(() => import('./math/ConceptAssignmentPicker'));
 import NewDailyPlanBuilder from './NewDailyPlanBuilder';
 import { StudentPlanTabs } from './LessonPlanBuilder';
 import { StylePortrait } from '../../style/StylePortrait';
@@ -685,6 +686,13 @@ export default function AssignmentsIndex() {
               <CollapsibleZone title="Question Sets" count={questionSets.filter((s) => s.subject === subject).length} defaultOpen={false}>
                 <QuestionSetPicker subject={subject} onAdd={(task) => setPlanTasks((prev) => [...prev, task])} />
               </CollapsibleZone>
+              {subject === 'math' && (
+                <CollapsibleZone title="From Math Curriculum concepts" defaultOpen={false}>
+                  <Suspense fallback={<p style={{ opacity: 0.7 }}>Loading...</p>}>
+                    <ConceptAssignmentPicker onAdd={(set) => setPlanTasks((prev) => [...prev, questionSetToTaskSnapshot(set)])} />
+                  </Suspense>
+                </CollapsibleZone>
+              )}
             </div>
           </div>
 
