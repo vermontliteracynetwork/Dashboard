@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-02-just-right-math",
+    date: "2026-12-02",
+    icon: "🧮",
+    title: "Math questions that fit you",
+    body: "The questions in your games now come from your real math books, and they change as you play. Get one right and the next one is a little harder. Miss one and the next one is a little easier. Keep going and they grow with you.",
+  },
+  {
     id: "2026-12-02-game-builder-blank",
     date: "2026-12-02",
     icon: "🎮",
