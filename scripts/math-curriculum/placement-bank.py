@@ -14,8 +14,12 @@ sys.path.insert(0, os.path.dirname(__file__))
 from taxonomy import HEADERS, PLACEMENT_TOPICS
 
 S = sys.argv[1]
+# Build Queue 845: "practice" builds the bigger practice bank for concept assignments from <scratchpad>/items2,
+# kept apart from the assessment bank (the assessment never changes when practice questions are added).
+PRACTICE = len(sys.argv) > 2 and sys.argv[2] == 'practice'
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
-IMG_DIR = os.path.join(ROOT, 'public', 'math-placement')
+IMG_SUB = 'math-practice' if PRACTICE else 'math-placement'
+IMG_DIR = os.path.join(ROOT, 'public', IMG_SUB)
 os.makedirs(IMG_DIR, exist_ok=True)
 
 order = [t['id'] for h in HEADERS for t in h['topics']]
@@ -117,13 +121,25 @@ CROPS = {}
 items = []
 problems = []
 seen = set()
-for f in sorted(glob.glob(os.path.join(S, 'items', '*.json'))):
+if PRACTICE:
+    # never the same problem as an assessment question
+    for it in json.load(open(os.path.join(ROOT, 'src', 'lib', 'mathCurriculum', 'placementBank.json')))['items']:
+        seen.add((it['source']['book'], it['source']['page'], str(it['answer'])))
+for f in sorted(glob.glob(os.path.join(S, 'items2' if PRACTICE else 'items', '*.json'))):
     for it in json.load(open(f)):
         fx = FIX.get(it['id'], {})
+        if PRACTICE:
+            fx = {'box': it['figBox']} if it.get('figBox') else {}
+            if it.get('kind') == 'text':
+                problems.append(f"{it['id']}: typed answer, left out"); continue
+            if (it['book'].replace('key', ''), it['page'], str(it['answer'])) in seen and str(it['answer']) not in ('Yes', 'No', 'True', 'False', '<', '>', '='):
+                problems.append(f"{it['id']}: looks like an assessment question, left out"); continue
         if fx.get('drop'):
             continue
         it = {**it, **{k: v for k, v in fx.items() if k not in ('box', 'drop')}}
         key = (it['book'], it['page'], re.sub(r'\W', '', it['prompt'].lower()), str(it['answer']))
+        if PRACTICE and it.get('needsPicture') and not it.get('figBox'):
+            problems.append(f"{it['id']}: needs a picture but has no figure box, left out"); continue
         if key in seen:
             problems.append(f"{it['id']}: same problem as an earlier item, left out"); continue
         seen.add(key)
@@ -145,7 +161,7 @@ for f in sorted(glob.glob(os.path.join(S, 'items', '*.json'))):
             err = crop(it, png)
             if err:
                 problems.append(f"{it['id']}: picture {err} ({it.get('cropTop')!r} / {it.get('cropBottom')!r})"); continue
-            out['image'] = f"/math-placement/{it['id']}.png"
+            out['image'] = f"/{IMG_SUB}/{it['id']}.png"
             out['imageAlt'] = f"The picture for this problem from {lab}."
         if out['kind'] == 'mc' and out['answer'] not in out.get('choices', []):
             problems.append(f"{it['id']}: answer not among choices"); continue
@@ -153,21 +169,28 @@ for f in sorted(glob.glob(os.path.join(S, 'items', '*.json'))):
         out['prompt'] = re.sub(r'\s*(Explain( or show)? (your|how)[^.?]*[.?]|Show (your|how)[^.?]*[.?]|How do you know\?|Fill in the bubble[^.?]*[.?])', '', out['prompt']).strip()
         if '—' in out['prompt']:
             out['prompt'] = out['prompt'].replace('—', ', ')
+        if PRACTICE:
+            out['isWord'] = bool(it.get('isWord'))
+            if not out['isWord'] and (it.get('short') or '').strip():
+                out['prompt'] = it['short'].strip().replace('—', ', ')
         items.append(out)
 
 # small topic difficulty spread so two items of one topic are not identical
-dst = os.path.join(ROOT, 'src', 'lib', 'mathCurriculum', 'placementBank.json')
+dst = os.path.join(ROOT, 'src', 'lib', 'mathCurriculum', 'practiceBank.json' if PRACTICE else 'placementBank.json')
 json.dump({'items': items, 'topics': topics_out}, open(dst, 'w'), indent=1)
 per = {}
 for i in items:
     per[i['topic']] = per.get(i['topic'], 0) + 1
 short = [t['id'] for t in topics_out if per.get(t['id'], 0) < 2]
-json.dump(CROPS, open(os.path.join(S, 'crops.json'), 'w'))
+json.dump(CROPS, open(os.path.join(S, 'crops-practice.json' if PRACTICE else 'crops.json'), 'w'))
 print('items', len(items), 'topics with <2 items', short)
 print('pictures', sum(1 for i in items if 'image' in i))
 print('\n'.join(problems) or 'no problems')
 
 # Build Queue 801: every question multiple choice, word problems tagged
 import subprocess, sys
-subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placement-mc.py')], check=True)
-subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placement-figures.py')], check=True)
+if PRACTICE:
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placement-mc.py'), dst], check=True)
+else:
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placement-mc.py')], check=True)
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placement-figures.py')], check=True)

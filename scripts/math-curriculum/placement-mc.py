@@ -9,11 +9,12 @@ Runs on src/lib/mathCurriculum/placementBank.json in place (placement-bank.py ca
 - Number choices are listed from smallest to largest.
 - isWord marks story (word) problems, so the test can keep 1 word problem to 8 others.
 """
-import json, os, re, hashlib
+import json, os, re, hashlib, sys
 from fractions import Fraction
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-BANK = os.path.join(ROOT, 'src', 'lib', 'mathCurriculum', 'placementBank.json')
+BANK = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'src', 'lib', 'mathCurriculum', 'placementBank.json')
+PRACTICE = len(sys.argv) > 1  # Build Queue 845: the practice bank keeps the word problem tags from its items
 
 # Story problems (a situation with people, things or places to read through). Graph, picture,
 # model and plain number questions are not word problems.
@@ -202,14 +203,25 @@ def main():
     b = json.load(open(BANK))
     ids = {i['id'] for i in b['items']}
     missing = WORD - ids
-    assert not missing, missing
+    assert PRACTICE or not missing, missing
+    keep = []
     for it in b['items']:
         if it['kind'] != 'mc':
-            convert(it)
-        it['isWord'] = it['id'] in WORD
-        if it['id'] in PROMPTS:
+            try:
+                convert(it)
+            except (ValueError, AssertionError) as e:
+                if not PRACTICE:
+                    raise
+                print('left out (no multiple choice):', it['id'], it['answer'], e)
+                continue
+        it['isWord'] = bool(it.get('isWord')) if PRACTICE else it['id'] in WORD
+        if not PRACTICE and it['id'] in PROMPTS:
             it['prompt'] = PROMPTS[it['id']]
+        if PRACTICE and not (it['answer'] in it.get('choices', []) and len(it['choices']) >= 2):
+            print('left out (answer not a choice):', it['id']); continue
         assert it['answer'] in it['choices'] and len(it['choices']) >= 2, it['id']
+        keep.append(it)
+    b['items'] = keep
     json.dump(b, open(BANK, 'w'), indent=1)
     words = sum(1 for i in b['items'] if i['isWord'])
     print('items', len(b['items']), 'all multiple choice; word problems', words)
