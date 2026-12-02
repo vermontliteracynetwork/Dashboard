@@ -262,7 +262,7 @@ export default function NewDailyPlanBuilder({
   const [search, setSearch] = useState('');
   const [startDate, setStartDate] = useState(() => initialStartDate ?? todayISO());
   const [endDate, setEndDate] = useState(() => initialEndDate ?? todayISO());
-  const [mode, setMode] = useState<'repeat' | 'span'>(() => initialMode ?? 'repeat');
+  const [mode] = useState<'repeat' | 'span'>(() => (initialMode === 'span' ? 'repeat' : initialMode ?? 'repeat'));
 
   const toggleStudent = (id: string) =>
     setSelectedIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
@@ -287,7 +287,6 @@ export default function NewDailyPlanBuilder({
     setEditingTaskId(null);
     setStartDate(todayISO());
     setEndDate(todayISO());
-    setMode('repeat');
   };
 
   const saveToBacklogOnly = () => {
@@ -517,18 +516,9 @@ export default function NewDailyPlanBuilder({
               )}
             </div>
 
+            {/* Build Queue 841 (her words: "they shouldnt roll over unless they restart each day"): one kind only */}
             {endDate > startDate && (
-              <div className="stack" style={{ gap: 4 }}>
-                <strong style={{ fontSize: '0.85rem' }}>Over this range:</strong>
-                <label className="row" style={{ gap: 6 }}>
-                  <input type="radio" checked={mode === 'repeat'} onChange={() => setMode('repeat')} />
-                  🔁 Repeats every day, fresh checklist each day in the range
-                </label>
-                <label className="row" style={{ gap: 6 }}>
-                  <input type="radio" checked={mode === 'span'} onChange={() => setMode('span')} />
-                  📌 One assignment, they have until the end date to finish it
-                </label>
-              </div>
+              <p style={{ fontSize: '0.85rem', margin: 0 }}>Over this range it starts fresh every day. Unfinished work never carries over to the next day.</p>
             )}
 
             <strong style={{ fontSize: '0.85rem' }}>Assign to:</strong>

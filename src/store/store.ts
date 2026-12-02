@@ -692,6 +692,8 @@ interface AppState {
   // assignment that just ended or got deleted stops showing, instead of
   // its last-applied copy lingering forever.
   clearRotationIfNoLongerAssigned: (studentId: string, subject: Subject) => void;
+  // Build Queue 841: one time, clear every active and past assignment (to the Deleted tab) and every student's plan
+  clearAllAssignmentsOnce: () => void;
 
   // published plans with a date window (see Assignment)
   publishAssignment: (
@@ -2303,13 +2305,9 @@ export const useStore = create<AppState>()(
         const existing = s.progress[studentId]?.[subject];
         if (existing && existing.date === today) return existing;
 
-        // A 'span' assignment currently in its window keeps the student's
-        // progress instead of resetting it fresh each day, so a multi-day
-        // assignment doesn't lose completed work overnight.
-        const activeSpan = s.assignments.find(
-          (a) => a.studentId === studentId && a.subject === subject && a.mode === 'span' && a.startDate <= today && today <= a.endDate,
-        );
-        const fresh: SubjectProgress = activeSpan && existing ? { ...existing, date: today } : emptyProgress();
+        // Build Queue 841 (her words: "they shouldnt roll over unless they restart each day"): every day starts fresh,
+        // for every kind of assignment
+        const fresh: SubjectProgress = emptyProgress();
 
         set((st) => ({
           progress: {
@@ -3562,13 +3560,14 @@ export const useStore = create<AppState>()(
           if (lastApplied === today) return;
 
           const activeAssignment = get().assignments.find(
-            (a) => a.studentId === studentId && a.subject === subject && a.startDate <= today && today <= a.endDate,
+            (a) => !a.deletedAt && a.studentId === studentId && a.subject === subject && a.startDate <= today && today <= a.endDate,
           );
 
+          // Build Queue 841 (her words: "they shouldnt roll over unless they restart each day"): every new day the plan
+          // starts fresh. An assignment that covers today is put back from its plan fresh (both kinds), the weekly
+          // schedule is used otherwise, and with nothing for today the plan is emptied. Unfinished work never carries over.
           if (activeAssignment) {
-            if (activeAssignment.mode === 'repeat' || !activeAssignment.applied) {
-              get().applyTemplateToStudent(studentId, activeAssignment.templateId);
-            }
+            get().applyTemplateToStudent(studentId, activeAssignment.templateId);
             if (!activeAssignment.applied) {
               const updated: Assignment = { ...activeAssignment, applied: true };
               set((s) => ({ assignments: s.assignments.map((a) => (a.id === activeAssignment.id ? updated : a)) }));
@@ -3579,17 +3578,8 @@ export const useStore = create<AppState>()(
             if (templateId) {
               get().applyTemplateToStudent(studentId, templateId);
             } else if (lastApplied) {
-              // Nothing scheduled for today. If the plan that was showing
-              // as of the last day this ran was itself put there by a dated
-              // assignment (not a manual edit), that assignment's window has
-              // now ended — clear it out rather than leave an expired
-              // assignment's tasks sitting there indefinitely. A plan set
-              // by hand and never touched by the assignment system is left
-              // alone either way.
-              const wasAssignmentDriven = get().assignments.some(
-                (a) => a.studentId === studentId && a.subject === subject && a.startDate <= lastApplied && lastApplied <= a.endDate,
-              );
-              if (wasAssignmentDriven) get().clearRotationIfNoLongerAssigned(studentId, subject);
+              // Nothing for today: yesterday's plan does not roll over (Build Queue 841)
+              get().clearRotationIfNoLongerAssigned(studentId, subject);
             }
           }
 
@@ -3606,7 +3596,7 @@ export const useStore = create<AppState>()(
       clearRotationIfNoLongerAssigned: (studentId, subject) => {
         const today = todayISO();
         const stillActive = get().assignments.some(
-          (a) => a.studentId === studentId && a.subject === subject && a.startDate <= today && today <= a.endDate,
+          (a) => !a.deletedAt && a.studentId === studentId && a.subject === subject && a.startDate <= today && today <= a.endDate,
         );
         if (stillActive) return;
         const day = currentDayOfWeek();
@@ -3619,6 +3609,30 @@ export const useStore = create<AppState>()(
           return { rotations: { ...s.rotations, [studentId]: { ...studentRot, [subject]: [] } } };
         });
         pushRotation(studentId, subject, []);
+      },
+
+      clearAllAssignmentsOnce: () => {
+        const MARK = 'migration:841-clear-assignments';
+        if (get().styleLooks.some((r) => r.ownerId === MARK)) return;
+        const today = todayISO();
+        if (today > '2026-12-03') return; // only for her 2026-12-02 request, never later
+        get().mergeStyleRow(MARK, { doneAt: new Date().toISOString() });
+        const now = new Date().toISOString();
+        get().assignments.filter((a) => !a.deletedAt && a.startDate <= today).forEach((a) => get().updateAssignment(a.id, { deletedAt: now }));
+        get().students.forEach((st) => {
+          (['math', 'literacy'] as Subject[]).forEach((subject) => {
+            if ((get().rotations[st.id]?.[subject] ?? []).length) {
+              set((s) => {
+                const r = s.rotations[st.id] ?? { math: [], literacy: [] };
+                return { rotations: { ...s.rotations, [st.id]: { ...r, [subject]: [] } } };
+              });
+              pushRotation(st.id, subject, []);
+            }
+          });
+          // today counts as done, so the weekly schedule does not refill it until tomorrow
+          set((s) => ({ weeklyPlanApplied: { ...s.weeklyPlanApplied, [st.id]: { ...(s.weeklyPlanApplied[st.id] ?? {}), math: today, literacy: today } } }));
+          pushMetaFor(get, st.id);
+        });
       },
 
       publishAssignment: (studentIds, subject, tasks, name, startDate, endDate, mode) => {

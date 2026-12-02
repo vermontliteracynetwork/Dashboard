@@ -120,6 +120,10 @@ export default function App() {
     initSync();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Build Queue 841: one time, once the class data has loaded, clear the backlog of assignments
+  useEffect(() => {
+    if (hydrated) useStore.getState().clearAllAssignmentsOnce();
+  }, [hydrated]);
 
   // App-wide (not just one screen) so the dyslexia-friendly toggle covers
   // every route a student can be on — quiz questions, task instructions,
