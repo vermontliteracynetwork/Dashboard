@@ -1,3 +1,4 @@
+import { hearAdaptiveAnswer } from './adaptivePractice';
 import { useStore } from '../store/store';
 import { setQuestionWeight } from './questionPick';
 import { todayISO } from './dates';
@@ -28,6 +29,7 @@ function myStats(): Record<string, Stat> {
 }
 
 export function recordAnswer(key: string, correct: boolean) {
+  hearAdaptiveAnswer(key, correct); // Build Queue 846: the adaptive engine moves the level
   const st = useStore.getState();
   const id = st.currentStudentId;
   if (!id || st.role !== 'student' || !key) return;

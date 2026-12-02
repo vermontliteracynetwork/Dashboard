@@ -182,11 +182,14 @@ export default function PlacementResults({ data }: { data: McData }) {
           const sv = savedFor(x.id);
           const last = [...(sv.sessions ?? [])].reverse().find((x) => x.finishedAt);
           const label = sv.current ? `In progress, ${sv.current.answers.length} answered` : last ? result(bank, last).levelLabel : 'Not taken yet';
+          // Build Queue 846: where the adaptive practice in the games has them working now
+          const ad = styleLooks.find((r) => r.ownerId === `adapt:${x.id}`)?.look as { theta?: number; answered?: number; right?: number } | undefined;
           return (
             <button key={x.id} type="button" className={`mc-grade-card ${pick === x.id ? 'active im' : ''}`} onClick={() => { setPick(x.id); setSessionIdx(null); }}>
               <strong>{x.name}</strong>
               <span className="mc-meta">{label}</span>
               {last && <span className="mc-meta">{fmtDate(last.finishedAt)}</span>}
+              {ad?.answered ? <span className="mc-meta" title="Where the games' adaptive Bridges and IM practice has them working now, from their answers">Practice level {Number(ad.theta).toFixed(1)}, {ad.answered} answered, {Math.round(((ad.right ?? 0) / ad.answered) * 100)}% right</span> : null}
             </button>
           );
         })}

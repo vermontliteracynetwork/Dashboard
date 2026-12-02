@@ -1,5 +1,6 @@
 import type { MCQuestion, QuestionSet, QuizQuestion } from '../types';
 import { focusFor } from './questionFocus';
+import { drawAdaptiveQuestion } from './adaptivePractice';
 
 // How games draw a question from the teacher's question sets. Teacher 2026-10-08: "star/focus question sets
 // must occur at 5x the frequency than other question sets, distributed at an even rate amung alls focus items".
@@ -34,10 +35,18 @@ export function pickWeighted(list: MCQuestion[], rand: () => number = Math.rando
   return list[k];
 }
 
+let adaptiveOff = false;
+/** Tests turn the adaptive engine off to check the set picking by itself. */
+export function setAdaptiveOff(v: boolean) { adaptiveOff = v; }
+
 export function drawQuestion(questionSets: QuestionSet[], avoidId?: string, rand: () => number = Math.random): MCQuestion | null {
+  // with no student set (tests, previews) the engine returns null and the sets are used
   const sets = questionSets.filter((qs) => qs.kind === 'quiz').map((qs) => ({ focus: focusFor(qs), qs: mcOf(qs) })).filter((s) => s.qs.length > 0);
   if (!sets.length) return null;
   const focus = sets.filter((s) => s.focus), rest = sets.filter((s) => !s.focus);
+  // Build Queue 846 (her words: "if there is no focus set, these are the questions that students should see
+  // exclusively"): with nothing starred, every question comes from the adaptive Bridges and IM engine
+  if (!focus.length && !adaptiveOff) { const a = drawAdaptiveQuestion(avoidId); if (a) return a; }
   for (let tries = 0; tries < 6; tries++) {
     // Build Queue 262 (2026-10-20, her words: "only show students the stared question focus sets. dont shwo the others"):
     // while any starred set has questions, every question comes from the starred sets.

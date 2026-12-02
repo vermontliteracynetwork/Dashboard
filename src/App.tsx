@@ -26,6 +26,7 @@ import GameReportBubble from './components/GameReportBubble';
 import MainMenu from './components/MainMenu';
 import BreakTimerRing from './components/BreakTimerRing';
 import AssessmentPresence from './components/AssessmentPresence';
+import { loadAdaptiveBank } from './lib/adaptivePractice';
 import WeekendAlert from './components/WeekendAlert';
 import AssignmentAlert from './components/AssignmentAlert';
 import PetTrainedToast from './components/PetTrainedToast';
@@ -124,6 +125,9 @@ export default function App() {
   useEffect(() => {
     if (hydrated) useStore.getState().clearAllAssignmentsOnce();
   }, [hydrated]);
+  // Build Queue 846: a student's device loads the adaptive Bridges and IM questions in the background
+  const role = useStore((s) => s.role);
+  useEffect(() => { if (hydrated && role === 'student') void loadAdaptiveBank(); }, [hydrated, role]);
 
   // App-wide (not just one screen) so the dyslexia-friendly toggle covers
   // every route a student can be on — quiz questions, task instructions,
