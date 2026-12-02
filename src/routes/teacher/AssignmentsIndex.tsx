@@ -424,6 +424,36 @@ function questionSetToTaskSnapshot(set: QuestionSet): Task {
   };
 }
 
+// Build Queue 844 (her words: "let me add external links to assignments"): paste any website and add it to the plan
+// as a link task. Sites that allow it can open inside the dashboard; the rest open in a new tab.
+function LinkAdder({ onAdd }: { onAdd: (task: Task) => void }) {
+  const [url, setUrl] = useState('');
+  const [title, setTitle] = useState('');
+  const [embed, setEmbed] = useState(false);
+  const [msg, setMsg] = useState('');
+  const clean = (() => { const u = url.trim(); if (!u) return ''; const full = /^https?:\/\//i.test(u) ? u : `https://${u}`; try { return new URL(full).toString(); } catch { return ''; } })();
+  const add = () => {
+    if (!clean) return;
+    const name = title.trim() || new URL(clean).hostname.replace(/^www\./, '');
+    onAdd({ id: makeId(), title: name, icon: TASK_TYPE_ICONS.link, type: 'link', link: { url: clean, ...(embed ? { embed: true } : {}) }, rewardCents: DEFAULT_TASK_REWARD_CENTS });
+    setMsg(`Added "${name}".`); setUrl(''); setTitle(''); setEmbed(false);
+  };
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <input placeholder="Paste a website address, like https://www.example.com" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} style={{ width: '100%' }} />
+      <input placeholder="Name the students see (optional)" value={title} onChange={(e) => setTitle(e.target.value)} style={{ width: '100%' }} />
+      <label className="row" style={{ gap: 6, fontSize: '0.85rem' }} title="Only some sites allow this. If the page shows blank for students, turn this off so it opens in a new tab.">
+        <input type="checkbox" checked={embed} onChange={(e) => setEmbed(e.target.checked)} /> Open inside the dashboard (if the site allows it)
+      </label>
+      <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <button className="btn btn-sm btn-success" disabled={!clean} onClick={add}>Add link</button>
+        {url.trim() && !clean && <span style={{ fontSize: '0.8rem', color: '#b3261e' }}>That does not look like a website address.</span>}
+        {msg && <span role="status" style={{ fontSize: '0.8rem' }}>{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
 // The assignment builder's "insert a saved Question Set as an activity"
 // panel — direct teacher instruction, same request that asked for the
 // Activity Library panel next to it to be collapsible. Reuses the
@@ -685,6 +715,9 @@ export default function AssignmentsIndex() {
               </CollapsibleZone>
               <CollapsibleZone title="Question Sets" count={questionSets.filter((s) => s.subject === subject).length} defaultOpen={false}>
                 <QuestionSetPicker subject={subject} onAdd={(task) => setPlanTasks((prev) => [...prev, task])} />
+              </CollapsibleZone>
+              <CollapsibleZone title="External link" defaultOpen={false}>
+                <LinkAdder onAdd={(task) => setPlanTasks((prev) => [...prev, task])} />
               </CollapsibleZone>
               {subject === 'math' && (
                 <CollapsibleZone title="From Math Curriculum concepts" defaultOpen={false}>
