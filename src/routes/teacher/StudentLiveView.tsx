@@ -70,7 +70,7 @@ export default function StudentLiveView() {
   const overrideCheck = (task: Task) => {
     const rewardDesc = describeReward(task);
     completeTask(student.id, subject, task.id);
-    setOverrideNotice(`✅ Marked "${task.title}" done for ${student.name}. They were awarded ${rewardDesc}, same as if they'd finished it themselves.`);
+    setOverrideNotice(`Marked "${task.title}" done for ${student.name}. They were awarded ${rewardDesc}, same as if they'd finished it themselves.`);
     window.setTimeout(() => setOverrideNotice(null), 7000);
   };
   const overrideUncheck = (task: Task) => {
@@ -88,13 +88,13 @@ export default function StudentLiveView() {
             <h1 style={{ margin: 0 }}>{student.name}: Live View</h1>
           </div>
           <div className="row-wrap">
-            <button className="btn btn-sm" onClick={() => setShowChat(true)}>💬 Chat</button>
+            <button className="btn btn-sm" onClick={() => setShowChat(true)}>Chat</button>
             <button className="btn btn-sm" onClick={() => navigate('/teacher')}>← Overview</button>
           </div>
         </div>
         {showChat && <ChatPanel studentId={student.id} role="teacher" onClose={() => setShowChat(false)} />}
         <p style={{ opacity: 0.75, fontSize: '0.85rem' }}>
-          👁️ This mirrors {student.name}'s live checklist data as it updates. It isn't a video of their screen, so
+          This mirrors {student.name}'s live checklist data as it updates. It isn't a video of their screen, so
           it won't show mouse movement or exactly what's on their tab, but progress here is real-time and accurate.
         </p>
 
@@ -103,8 +103,8 @@ export default function StudentLiveView() {
         </div>
 
         <div className="subject-tabs">
-          <button className={`subject-tab-btn tab-math ${subject === 'math' ? 'active' : ''}`} onClick={() => setSubject('math')}>🔢 Math</button>
-          <button className={`subject-tab-btn tab-literacy ${subject === 'literacy' ? 'active' : ''}`} onClick={() => setSubject('literacy')}>📚 Literacy</button>
+          <button className={`subject-tab-btn tab-math ${subject === 'math' ? 'active' : ''}`} onClick={() => setSubject('math')}>Math</button>
+          <button className={`subject-tab-btn tab-literacy ${subject === 'literacy' ? 'active' : ''}`} onClick={() => setSubject('literacy')}>Literacy</button>
         </div>
 
         {!prog ? (
@@ -113,10 +113,10 @@ export default function StudentLiveView() {
           <>
             <SubjectProgressBar done={prog.completedTaskIds.length} total={tasks.length} />
             {activeTask && (
-              <p style={{ fontWeight: 700, textAlign: 'center' }}>👉 Currently on: {activeTask.icon} {activeTask.title}</p>
+              <p style={{ fontWeight: 700, textAlign: 'center' }}>Currently on: {activeTask.icon} {activeTask.title}</p>
             )}
             <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
-              ✅ Tap any checkbox below to mark that activity done for {student.name} yourself. It counts exactly
+              Tap any checkbox below to mark that activity done for {student.name} yourself. It counts exactly
               as if they'd finished it, reward and all, and shows up on their own to-do list right away.
             </p>
             {overrideNotice && (

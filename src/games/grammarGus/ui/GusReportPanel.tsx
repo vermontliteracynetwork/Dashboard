@@ -52,7 +52,7 @@ function printReport(name: string, level: string, r: Report, note: GusNote, chec
   <h2>Most common fixes (30 days)</h2><p>${r.topCodes.length ? r.topCodes.map((c) => `${esc(c.name)} (${c.count})`).join(', ') : 'None yet.'}</p>
   <h2>By help level (30 days)</h2><p>${Object.entries(r.levels).map(([l, v]) => `${LEVEL_NAMES[l as keyof typeof LEVEL_NAMES]}: ${v!.three} of ${v!.tries} at 3 stars`).join('; ') || 'None yet.'}</p>
   <h2>Recent 3-star sentences</h2>${r.recent.length ? `<ul>${r.recent.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>None yet.</p>'}
-  <h2>Gus's Checkup</h2>${checks.length ? `<p>${checks.map((c) => `${new Date(c.at).toLocaleDateString()}: ${c.right} of ${c.of}`).join(' · ')}</p><ul>${Object.entries(checks[checks.length - 1].skills).map(([s, ok]) => `<li>${ok ? '✅' : '⬜'} ${esc(s)}</li>`).join('')}</ul>` : '<p>Not taken yet. Students find it in Jobs, Mini games.</p>'}
+  <h2>Gus's Checkup</h2>${checks.length ? `<p>${checks.map((c) => `${new Date(c.at).toLocaleDateString()}: ${c.right} of ${c.of}`).join(' · ')}</p><ul>${Object.entries(checks[checks.length - 1].skills).map(([s, ok]) => `<li>${ok ? 'Yes: ' : 'Not yet: '}${esc(s)}</li>`).join('')}</ul>` : '<p>Not taken yet. Students find it in Jobs, Mini games.</p>'}
   <h2>Teacher notes</h2><div class="notes">${note.notes ? esc(note.notes) : 'No notes.'}</div>
   </body></html>`);
   w.document.close();
@@ -95,9 +95,9 @@ export default function GusReportPanel() {
               <span style={{ opacity: 0.75 }}>{LEVEL_NAMES[levelFor(settings, st.id)]}</span>
               <span style={{ opacity: 0.75 }}>{r.lastAt ? `Last played ${new Date(r.lastAt).toLocaleDateString()}` : 'Not played yet'}</span>
               <span style={{ flex: 1 }} />
-              {attempts.length > 0 && <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => download(st.name, attempts)}>⬇ CSV</button>}
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => printReport(st.name, LEVEL_NAMES[levelFor(settings, st.id)], r, note, checks)}>📄 PDF</button>
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setNotesFor(notesFor === st.id ? null : st.id)} aria-expanded={notesFor === st.id}>📝 Notes and goals</button>
+              {attempts.length > 0 && <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => download(st.name, attempts)}>CSV</button>}
+              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => printReport(st.name, LEVEL_NAMES[levelFor(settings, st.id)], r, note, checks)}>PDF</button>
+              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setNotesFor(notesFor === st.id ? null : st.id)} aria-expanded={notesFor === st.id}>Notes and goals</button>
               {attempts.length > 0 && <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setOpen(isOpen ? null : st.id)} aria-expanded={isOpen}>{isOpen ? 'Less' : 'More'}</button>}
             </div>
             {attempts.length > 0 && (
@@ -105,7 +105,7 @@ export default function GusReportPanel() {
                 <div className="stack" style={{ gap: 4 }}>
                   <span style={{ fontSize: '0.8rem', opacity: 0.75 }}>This week ({r.week} tries)</span>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', height: 56 }} role="img" aria-label={`This week: ${r.stars[0]} did not run, ${r.stars[1]} one star, ${r.stars[2]} two stars, ${r.stars[3]} three stars`}>
-                    {(['Leak', '1★', '2★', '3★'] as const).map((label, i) => (
+                    {(['Leak', '1', '2', '3'] as const).map((label, i) => (
                       <div key={label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: '0.72rem' }}>
                         <span>{r.stars[i]}</span>
                         <span style={{ width: 26, height: Math.max(3, (r.stars[i] / maxStars) * 34), borderRadius: 4, background: ['#b8c2cc', '#f0b37e', '#f2d06b', '#5bb04a'][i] }} />
@@ -119,7 +119,7 @@ export default function GusReportPanel() {
                 <Stat label="Words per 3-star sentence" value={r.avgWords === null ? '–' : String(r.avgWords)} />
                 <Stat label="Pulls right after the Hopper" value={pct(r.hopperRate)} />
                 <Stat label="Blueprints finished" value={String(r.blueprints)} />
-                <Stat label="🪄 Do it for me used" value={String(look.doneForMe ?? 0)} />
+                <Stat label="Do it for me used" value={String(look.doneForMe ?? 0)} />
               </div>
             )}
             {notesFor === st.id && (
@@ -140,7 +140,7 @@ export default function GusReportPanel() {
             )}
             {lastCheck && (
               <div style={{ fontSize: '0.9rem' }}>
-                <strong>🩺 Gus's Checkup:</strong> {lastCheck.right} of {lastCheck.of} on {new Date(lastCheck.at).toLocaleDateString()}{checks.length > 1 ? ` (first: ${firstCheck.right} of ${firstCheck.of} on ${new Date(firstCheck.at).toLocaleDateString()})` : ''}.
+                <strong>Gus's Checkup:</strong> {lastCheck.right} of {lastCheck.of} on {new Date(lastCheck.at).toLocaleDateString()}{checks.length > 1 ? ` (first: ${firstCheck.right} of ${firstCheck.of} on ${new Date(firstCheck.at).toLocaleDateString()})` : ''}.
                 {' '}Still learning: {Object.entries(lastCheck.skills).filter(([, ok]) => !ok).map(([s]) => s).join(', ') || 'nothing, all right!'}
               </div>
             )}

@@ -5,7 +5,6 @@ import { ActivityLibraryBrowse, activityToTaskSnapshot, CreateActivityForm } fro
 import QuestionSetsManager from './QuestionSetsManager';
 import { useSearchParams } from 'react-router-dom';
 
-import GusBoardsPanel from './GusBoardsPanel';
 const ConceptAssignmentPicker = lazy(() => import('./math/ConceptAssignmentPicker'));
 import NewDailyPlanBuilder from './NewDailyPlanBuilder';
 import { StudentPlanTabs } from './LessonPlanBuilder';
@@ -94,15 +93,15 @@ function DraftCard({
   return (
     <div className="assignment-card" style={{ cursor: 'default' }}>
       <div className={`assignment-card-banner ${template.subject === 'math' ? 'banner-math' : 'banner-literacy'}`}>
-        <span>{template.subject === 'math' ? '🔢 Math' : '📚 Literacy'}</span>
-        <span className="tag-pill">📝 Draft</span>
+        <span>{template.subject === 'math' ? 'Math' : 'Literacy'}</span>
+        <span className="tag-pill">Draft</span>
       </div>
       <div className="assignment-card-body">
         <strong className="assignment-card-title">{template.name}</strong>
         <div className="assignment-card-meta">{template.activities.length} activities</div>
         <div className="row-wrap" style={{ marginTop: 8 }}>
-          <button className="btn btn-sm" onClick={onEdit}>✏️ Edit</button>
-          <button className="btn btn-sm btn-primary" disabled={students.length === 0} onClick={quickPublish}>🚀 Publish</button>
+          <button className="btn btn-sm" onClick={onEdit}>Edit</button>
+          <button className="btn btn-sm btn-primary" disabled={students.length === 0} onClick={quickPublish}>Publish</button>
           <button className="btn btn-sm" onClick={() => duplicateTemplate(template.id)}>⧉ Duplicate</button>
           {confirmDelete ? (
             <>
@@ -110,12 +109,12 @@ function DraftCard({
               <button className="btn btn-sm" onClick={() => setConfirmDelete(false)}>Cancel</button>
             </>
           ) : (
-            <button className="btn btn-sm btn-danger" onClick={() => setConfirmDelete(true)}>🗑️</button>
+            <button className="btn btn-sm btn-danger" onClick={() => setConfirmDelete(true)}>Delete</button>
           )}
         </div>
         {published && (
           <p style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, margin: '6px 0 0' }}>
-            ✅ Published to {students.length} student{students.length === 1 ? '' : 's'} today.
+            Published to {students.length} student{students.length === 1 ? '' : 's'} today.
           </p>
         )}
       </div>
@@ -156,16 +155,16 @@ function AssignmentCard({
   return (
     <div className="assignment-card" style={{ cursor: 'default' }}>
       <div className={`assignment-card-banner ${group.subject === 'math' ? 'banner-math' : 'banner-literacy'}`}>
-        <span>{group.subject === 'math' ? '🔢 Math' : '📚 Literacy'}</span>
+        <span>{group.subject === 'math' ? 'Math' : 'Literacy'}</span>
         {isPast && <span className="tag-pill">Past</span>}
-        {isUpcoming && <span className="tag-pill">✏️ Upcoming</span>}
+        {isUpcoming && <span className="tag-pill">Upcoming</span>}
       </div>
       <div className="assignment-card-body">
         <button className="assignment-card-title" style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', font: 'inherit', cursor: 'pointer' }} onClick={onOpen}>
           <strong>{template?.name ?? '(deleted plan)'}</strong>
         </button>
         <div className="assignment-card-meta">
-          {template?.activities.length ?? 0} activities · {group.mode === 'repeat' ? '🔁 Repeats daily' : '📌 One span'}
+          {template?.activities.length ?? 0} activities · {group.mode === 'repeat' ? 'Repeats daily' : 'One span'}
         </div>
         <div className="assignment-card-meta">
           {group.startDate === group.endDate
@@ -190,7 +189,7 @@ function AssignmentCard({
         )}
 
         <div className="row-wrap" style={{ marginTop: 8 }}>
-          <button className="btn btn-sm" onClick={onOpen}>{isPast ? '👁️ View' : '✏️ Edit'}</button>
+          <button className="btn btn-sm" onClick={onOpen}>{isPast ? 'View' : 'Edit'}</button>
           <button
             className="btn btn-sm"
             onClick={() => {
@@ -206,12 +205,12 @@ function AssignmentCard({
               <button className="btn btn-sm" onClick={() => setConfirmDelete(false)}>Cancel</button>
             </>
           ) : (
-            <button className="btn btn-sm btn-danger" onClick={() => setConfirmDelete(true)}>🗑️ Delete</button>
+            <button className="btn btn-sm btn-danger" onClick={() => setConfirmDelete(true)}>Delete</button>
           )}
         </div>
         {duplicated && (
           <p style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, margin: '6px 0 0' }}>
-            ✅ Duplicated to Drafts. Find it under the Drafts tab to customize and publish.
+            Duplicated to Drafts. Find it under the Drafts tab to customize and publish.
           </p>
         )}
       </div>
@@ -232,8 +231,8 @@ function DeletedAssignmentCard({ group, onRestore, onDeleteForever }: { group: A
   return (
     <div className="assignment-card" style={{ cursor: 'default', opacity: 0.8 }}>
       <div className={`assignment-card-banner ${group.subject === 'math' ? 'banner-math' : 'banner-literacy'}`}>
-        <span>{group.subject === 'math' ? '🔢 Math' : '📚 Literacy'}</span>
-        <span className="tag-pill">🗑️ Deleted</span>
+        <span>{group.subject === 'math' ? 'Math' : 'Literacy'}</span>
+        <span className="tag-pill">Deleted</span>
       </div>
       <div className="assignment-card-body">
         <strong className="assignment-card-title">{template?.name ?? '(deleted plan)'}</strong>
@@ -251,14 +250,14 @@ function DeletedAssignmentCard({ group, onRestore, onDeleteForever }: { group: A
           </span>
         </div>
         <div className="row-wrap" style={{ marginTop: 8 }}>
-          <button className="btn btn-sm btn-primary" onClick={onRestore}>↩️ Restore</button>
+          <button className="btn btn-sm btn-primary" onClick={onRestore}>Restore</button>
           {confirmForever ? (
             <>
               <button className="btn btn-sm btn-danger" onClick={onDeleteForever}>Confirm: delete forever</button>
               <button className="btn btn-sm" onClick={() => setConfirmForever(false)}>Cancel</button>
             </>
           ) : (
-            <button className="btn btn-sm btn-danger" onClick={() => setConfirmForever(true)}>🗑️ Delete forever</button>
+            <button className="btn btn-sm btn-danger" onClick={() => setConfirmForever(true)}>Delete forever</button>
           )}
         </div>
       </div>
@@ -302,17 +301,17 @@ function AssignmentDetailModal({
     <div className="overlay-backdrop" onClick={onClose}>
       <div className="overlay-panel chrome-frame" style={{ padding: 20, maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
         <div className="space-between" style={{ marginBottom: 12 }}>
-          <h3 style={{ margin: 0 }}>{group.subject === 'math' ? '🔢' : '📚'} {template?.name ?? '(deleted plan)'}</h3>
+          <h3 style={{ margin: 0 }}>{template?.name ?? '(deleted plan)'}</h3>
           <button className="btn btn-sm" onClick={onClose}>✕</button>
         </div>
         <div className="stack">
           <div className="content-well">
-            📅{' '}
+            {' '}
             {group.startDate === group.endDate
               ? formatDateLong(group.startDate)
               : `${formatDateLong(group.startDate)} → ${formatDateLong(group.endDate)}`}
             {' · '}
-            {group.mode === 'repeat' ? '🔁 Repeats every day in this range' : '📌 One assignment, progress carries forward'}
+            {group.mode === 'repeat' ? 'Repeats every day in this range' : 'One assignment, progress carries forward'}
           </div>
 
           <strong>Activities ({ordered.length})</strong>
@@ -341,11 +340,11 @@ function AssignmentDetailModal({
               <hr className="divider" />
               <div className="row-wrap" style={{ alignItems: 'center' }}>
                 <button className="btn btn-sm btn-primary" onClick={republishForToday}>
-                  🚀 Publish again for today
+                  Publish again for today
                 </button>
                 {republished && (
                   <span style={{ fontSize: '0.8rem', color: 'var(--success)', fontWeight: 700 }}>
-                    ✅ Published to {studentList.length > 0 ? studentList.length : students.length} student
+                    Published to {studentList.length > 0 ? studentList.length : students.length} student
                     {(studentList.length > 0 ? studentList.length : students.length) === 1 ? '' : 's'} today.
                   </span>
                 )}
@@ -362,7 +361,7 @@ function AssignmentDetailModal({
             </div>
           ) : (
             <button className="btn btn-sm btn-danger" style={{ alignSelf: 'flex-start' }} onClick={() => setConfirmDelete(true)}>
-              🗑️ Delete this assignment
+              Delete this assignment
             </button>
           )}
         </div>
@@ -495,7 +494,7 @@ function QuestionSetPicker({ subject, onAdd }: { subject: Subject; onAdd: (task:
   return (
     <div className="stack">
       <input
-        placeholder="🔍 Search question sets…"
+        placeholder="Search question sets…"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         style={{ width: '100%' }}
@@ -506,7 +505,7 @@ function QuestionSetPicker({ subject, onAdd }: { subject: Subject; onAdd: (task:
         <div className="stack" style={{ gap: 6 }}>
           {sets.map((set) => (
             <div key={set.id} className="row" style={{ gap: 8, alignItems: 'center', border: '2px solid var(--content-border)', borderRadius: 10, padding: '6px 8px' }}>
-              <span aria-hidden="true" style={{ fontSize: '1.1rem', flexShrink: 0 }}>{set.kind === 'quiz' ? '🧠' : '🗂️'}</span>
+              <span aria-hidden="true" style={{ fontSize: '1.1rem', flexShrink: 0 }}></span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="set-card-title" style={{ fontSize: '0.85rem' }}>{set.name}</div>
                 <div className="set-card-meta">
@@ -572,20 +571,16 @@ export default function AssignmentsIndex() {
   const restoreAssignment = useStore((s) => s.restoreAssignment);
 
   const [subject, setSubject] = useState<Subject>('math');
-  const [creating, setCreating] = useState(false);
+  // Build Queue 850: Home's "Create an assignment" card opens the builder straight away (?create=1).
+  const [creating, setCreating] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('create') === '1');
   const [planTasks, setPlanTasks] = useState<Task[]>([]);
   const [editRequest, setEditRequest] = useState<EditRequest | null>(null);
   const [detailKey, setDetailKey] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('active');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   // Tabs right under the title (her answer to 778, item 2): Assignments, Question sets, Math Curriculum.
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const section: Section = params.get('tab') === 'math' ? 'math' : params.get('tab') === 'question-sets' ? 'question-sets' : 'assignments';
-  const setSection = (s: Section) => {
-    const next = new URLSearchParams(params);
-    if (s === 'assignments') next.delete('tab'); else next.set('tab', s);
-    setParams(next, { replace: true });
-  };
 
   const groups = useMemo(() => groupAssignments(assignments.filter((a) => !a.deletedAt)), [assignments]);
   const deletedGroups = useMemo(() => groupAssignments(assignments.filter((a) => !!a.deletedAt)), [assignments]);
@@ -675,14 +670,14 @@ export default function AssignmentsIndex() {
               disabled={!!editRequest}
               onClick={() => setSubject('math')}
             >
-              🔢 Math
+              Math
             </button>
             <button
               className={`subject-tab-btn tab-literacy ${subject === 'literacy' ? 'active' : ''}`}
               disabled={!!editRequest}
               onClick={() => setSubject('literacy')}
             >
-              📚 Literacy
+              Literacy
             </button>
           </div>
 
@@ -744,16 +739,13 @@ export default function AssignmentsIndex() {
     <div className="app-shell">
       <TeacherNav />
       <div className="container stack">
-        <h1>Academics</h1>
-        <div className="lp-tabs academics-section-tabs" role="tablist" aria-label="Academics sections">
-          {([['assignments', 'Assignments'], ['question-sets', 'Question sets'], ['math', 'Math Curriculum']] as [Section, string][]).map(([s, label]) => (
-            <button key={s} role="tab" aria-selected={section === s} className={`lp-tab-btn ${section === s ? 'active' : ''}`} onClick={() => setSection(s)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <h1>{section === 'math' ? 'Math' : section === 'question-sets' ? 'Library' : 'Assignments'}</h1>
 
-        {section === 'question-sets' && <QuestionSetsManager />}
+        {section === 'question-sets' && (<>
+          {/* Build Queue 850: one Library for question sets and activities (they were in three places). */}
+          <QuestionSetsManager />
+          <ActivitiesPanel />
+        </>)}
         {section === 'math' && (
           <Suspense fallback={<p style={{ opacity: 0.7 }}>Loading the curriculum...</p>}>
             <MathCurriculum />
@@ -834,7 +826,7 @@ export default function AssignmentsIndex() {
           <>
             <div className="assignment-card-grid">
               <button className="assignment-card assignment-card-create" onClick={startCreateNew}>
-                <span style={{ fontSize: '2rem' }}>➕</span>
+                <span style={{ fontSize: '2rem' }}>+</span>
                 <strong>Create Assignment</strong>
               </button>
               {filter === 'drafts'
@@ -851,20 +843,18 @@ export default function AssignmentsIndex() {
 
             {filter === 'drafts' && planTemplates.length === 0 && (
               <p style={{ opacity: 0.7 }}>
-                No drafts yet. Save a plan as a draft from any student's Assignments page ("📜 History &amp; Drafts"),
-                or build one here and use "💾 Save as Draft only" instead of publishing.
+                No drafts yet. Save a plan as a draft from any student's Assignments page ("History &amp; Drafts"),
+                or build one here and use "Save as Draft only" instead of publishing.
               </p>
             )}
             {filter !== 'drafts' && filteredGroups.length === 0 && (
               <p style={{ opacity: 0.7 }}>
-                No {filter === 'all' ? '' : filter} assignments yet. Tap "➕ Create Assignment" to build one.
+                No {filter === 'all' ? '' : filter} assignments yet. Tap "Create Assignment" to build one.
               </p>
             )}
           </>
         )}
 
-        <ActivitiesPanel />
-        <GusBoardsPanel />
         </>)}
       </div>
 

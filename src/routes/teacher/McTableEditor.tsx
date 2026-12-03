@@ -54,7 +54,7 @@ export default function McTableEditor({ subject, questions, onChange }: { subjec
           </tbody>
         </table>
       </div>
-      <button type="button" className="btn btn-primary" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => onChange([...mcs, blankMC()])}>➕ Add a question</button>
+      <button type="button" className="btn btn-primary" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => onChange([...mcs, blankMC()])}>Add a question</button>
       {picQ && (
         <div className="pf-overlay mct-lightbox" onClick={() => { setPicId(null); setBroken(false); }}>
           <div className="pf-panel" role="dialog" aria-label={`Question ${mcs.indexOf(picQ) + 1} picture`} onClick={(e) => e.stopPropagation()}>

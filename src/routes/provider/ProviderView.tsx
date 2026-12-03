@@ -179,7 +179,7 @@ export default function ProviderView() {
   return ok ? <ProviderReports onLock={() => { try { sessionStorage.removeItem(PASS_KEY); } catch { /* fine */ } setOk(false); }} /> : <ProviderGate onOk={() => setOk(true)} />;
 }
 
-function ProviderReports({ onLock }: { onLock: () => void }) {
+export function ProviderReports({ onLock, embedded = false }: { onLock: () => void; embedded?: boolean }) {
   const navigate = useNavigate();
   const students = useStore((s) => s.students);
   const selCheckIns = useStore((s) => s.selCheckIns);
@@ -213,12 +213,12 @@ function ProviderReports({ onLock }: { onLock: () => void }) {
   const topBar = (
     <header className="pv-top">
       <div>
-        <h1>Service Provider View</h1>
+        <h1>{embedded ? 'Provider reports' : 'Service Provider View'}</h1>
         <p>Read only reports for speech language pathologists, occupational therapists, therapists and counselors. Everything here can be downloaded as a PDF or printed, and every log can be saved as a spreadsheet.</p>
       </div>
       <div className="pv-top-btns">
         {sid && <button type="button" className="pv-btn" onClick={() => { setSid(''); setPreview(null); }}>All students</button>}
-        <button type="button" className="pv-btn" onClick={() => { onLock(); navigate('/'); }}>Sign out of this view</button>
+        {!embedded && <button type="button" className="pv-btn" onClick={() => { onLock(); navigate('/'); }}>Sign out of this view</button>}
       </div>
     </header>
   );

@@ -92,17 +92,17 @@ export default function QuestionSetImport() {
   const exportSet = questionSets.find((s) => s.id === exportId);
   return (
     <div className="stack" style={{ gap: 10, padding: 12, border: '2px dashed var(--content-border, #ccc)', borderRadius: 12 }}>
-      <strong>⬆️⬇️ CSV files</strong>
+      <strong>CSV files</strong>
       <div className="row-wrap" style={{ gap: 8, alignItems: 'center' }}>
-        <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => downloadCSV('question-set-template.csv', QUIZ_TEMPLATE_ROWS)}>⬇️ Download the template</button>
-        <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => downloadCSV('mad-lib-template.csv', MADLIB_TEMPLATE_ROWS)} title="One sentence per row. Put [brackets] around the words to fill in.">⬇️ Mad Lib template</button>
+        <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => downloadCSV('question-set-template.csv', QUIZ_TEMPLATE_ROWS)}>Download the template</button>
+        <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => downloadCSV('mad-lib-template.csv', MADLIB_TEMPLATE_ROWS)} title="One sentence per row. Put [brackets] around the words to fill in.">Mad Lib template</button>
         <select value={exportId} onChange={(e) => setExportId(e.target.value)} style={{ minHeight: 44 }} aria-label="Pick a set to download">
           <option value="">Download a set as CSV…</option>
           {questionSets.filter((s) => s.kind === 'quiz').map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} disabled={!exportSet} onClick={() => exportSet && downloadCSV(`${exportSet.name}.csv`, setToRows(exportSet))}>⬇️ Download</button>
+        <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} disabled={!exportSet} onClick={() => exportSet && downloadCSV(`${exportSet.name}.csv`, setToRows(exportSet))}>Download</button>
         <label className="btn btn-sm btn-primary" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}>
-          ⬆️ Upload a CSV
+          Upload a CSV
           <input type="file" accept=".csv,text/csv" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) void onCsv(f); e.target.value = ''; }} />
         </label>
       </div>
@@ -110,7 +110,7 @@ export default function QuestionSetImport() {
         <div className="stack" style={{ gap: 10 }}>
           <div className="row-wrap" style={{ gap: 8, alignItems: 'center' }}>
             <label className="btn btn-sm" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}>
-              🖼️ Upload a zip of pictures (optional)
+              Upload a zip of pictures (optional)
               <input type="file" accept=".zip,application/zip" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) void onZip(f); e.target.value = ''; }} />
             </label>
             <small style={{ opacity: 0.75 }}>Pictures go on the questions in file name order: 1.png on question 1, 2.png on question 2...</small>
@@ -121,14 +121,14 @@ export default function QuestionSetImport() {
             </label>
             <label className="stack" style={{ gap: 4 }}><strong>Subject</strong>
               <select value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value as Subject })} style={{ minHeight: 44 }}>
-                <option value="literacy">📚 Literacy</option><option value="math">🔢 Math</option>
+                <option value="literacy">Literacy</option><option value="math">Math</option>
               </select>
             </label>
           </div>
           <strong>Preview: check and edit every question before saving ({draft.questions.length})</strong>
           <QuizEditor subject={draft.subject} questions={draft.questions} onChange={(questions) => setDraft({ ...draft, questions })} />
           <div className="row-wrap" style={{ gap: 8 }}>
-            <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : '💾 Save question set'}</button>
+            <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save question set'}</button>
             <button type="button" className="btn" style={{ minHeight: 44 }} disabled={saving} onClick={() => { images.forEach((im) => URL.revokeObjectURL(im.url)); setDraft(null); setImages([]); setMsg(''); }}>Cancel</button>
           </div>
         </div>

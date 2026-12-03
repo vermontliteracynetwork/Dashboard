@@ -562,7 +562,7 @@ nav.teacher-nav {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 14px 24px;
+  padding: 12px 24px;
   background: var(--ink);
 }
 nav.teacher-nav a {
@@ -571,43 +571,86 @@ nav.teacher-nav a {
   font-weight: 700;
   padding: 8px 14px;
   border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 nav.teacher-nav a.active, nav.teacher-nav a:hover { background: var(--purple); }
+nav.teacher-nav .teacher-nav-btn { display: inline-flex; align-items: center; gap: 6px; }
 
-.teacher-nav-more { position: relative; }
-.teacher-nav-more summary {
-  color: white;
-  font-weight: 700;
-  padding: 8px 14px;
-  border-radius: 10px;
-  cursor: pointer;
-  list-style: none;
-}
-.teacher-nav-more summary::-webkit-details-marker { display: none; }
-.teacher-nav-more[open] summary { background: var(--purple); }
-.teacher-nav-more-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 20;
+/* Build Queue 850: one row of subtabs under the top tabs, styled differently from the tabs (GOV.UK and NN/g advice). */
+.teacher-subnav {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  background: var(--ink);
-  border: 2px solid var(--purple);
-  border-radius: 10px;
-  padding: 6px;
-  min-width: 180px;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 24px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--content-border);
 }
-.teacher-nav-more-menu a {
-  color: white;
+.teacher-subnav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 12px 9px;
+  color: var(--ink);
+  opacity: 0.75;
   text-decoration: none;
   font-weight: 700;
-  padding: 8px 14px;
-  border-radius: 8px;
-  white-space: nowrap;
+  font-size: 0.92rem;
+  border-bottom: 3px solid transparent;
 }
-.teacher-nav-more-menu a.active, .teacher-nav-more-menu a:hover { background: var(--purple); }
+.teacher-subnav a:hover { opacity: 1; }
+.teacher-subnav a.active { opacity: 1; color: var(--purple); border-bottom-color: var(--purple); }
+.t-icon { flex: none; vertical-align: -3px; }
+
+/* Shared teacher building blocks (Build Queue 849 to 851). */
+.t-card {
+  background: var(--content-bg);
+  border: 1px solid var(--content-border);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 1px 2px rgba(31, 17, 71, 0.04), 0 4px 14px rgba(31, 17, 71, 0.06);
+}
+.t-card h2 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+.t-muted { opacity: 0.72; }
+.t-table { width: 100%; border-collapse: collapse; background: var(--content-bg); border: 1px solid var(--content-border); border-radius: 12px; overflow: hidden; }
+.t-table th, .t-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--content-border); vertical-align: top; font-size: 0.92rem; }
+.t-table th { background: #f1f0fa; }
+.settings-gate { max-width: 440px; margin: 40px auto; display: flex; flex-direction: column; gap: 14px; }
+.settings-gate h1 { margin: 0; }
+.settings-gate-icon { width: 52px; height: 52px; border-radius: 12px; background: #eef0fa; color: var(--purple); display: grid; place-items: center; }
+.settings-gate-label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+.settings-gate-bad { color: var(--danger); font-weight: 700; margin: 0; }
+
+/* Build Queue 850: Home is a directory of cards. */
+.th-section-title { margin: 8px 0 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; }
+.th-students { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.th-student { display: flex; flex-direction: column; gap: 12px; }
+.th-student-top { display: flex; align-items: center; gap: 12px; }
+.th-student-name { font-weight: 800; font-size: 1.05rem; }
+.th-student-meta { font-size: 0.85rem; opacity: 0.75; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.th-needs { color: var(--danger); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+.th-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.th-actions .btn { display: inline-flex; align-items: center; gap: 6px; }
+.th-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.th-grid.big { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.th-card {
+  display: flex; gap: 14px; align-items: flex-start; text-align: left; text-decoration: none; color: var(--ink);
+  background: var(--content-bg); border: 1px solid var(--content-border); border-radius: 12px; padding: 16px;
+  box-shadow: 0 1px 2px rgba(31, 17, 71, 0.04), 0 4px 14px rgba(31, 17, 71, 0.06);
+  cursor: pointer; font: inherit; min-height: 84px;
+}
+.th-card:hover { border-color: var(--purple); box-shadow: 0 2px 4px rgba(31, 17, 71, 0.06), 0 8px 20px rgba(79, 70, 229, 0.12); }
+.th-card-icon { flex: none; width: 42px; height: 42px; border-radius: 10px; background: #eef0fa; color: var(--purple); display: grid; place-items: center; }
+.th-grid.big .th-card { min-height: 104px; }
+.th-grid.big .th-card-icon { width: 50px; height: 50px; background: var(--purple); color: white; }
+.th-card-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.th-card-title { font-weight: 800; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+.th-card-text { font-size: 0.86rem; opacity: 0.72; }
+.th-count { background: var(--danger); color: white; border-radius: 999px; font-size: 0.75rem; padding: 1px 8px; font-weight: 800; }
+.th-card.locked .th-card-icon { background: var(--ink); color: white; }
+.th-foot { text-align: center; font-size: 0.8rem; opacity: 0.6; margin-top: 24px; }
+.th-foot a { color: inherit; }
 
 ::-webkit-scrollbar { height: 10px; width: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--content-border); border-radius: 6px; }

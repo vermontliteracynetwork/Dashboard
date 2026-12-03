@@ -88,13 +88,13 @@ export default function TeacherStudentBank() {
 
         {flash && (
           <div className="content-well" style={{ background: '#e8fff0', textAlign: 'center', fontWeight: 700, color: 'var(--success)' }}>
-            ✅ {flash}
+            {flash}
           </div>
         )}
 
         <div className="row-wrap" style={{ alignItems: 'flex-start' }}>
           <div className="chrome-frame stack" style={{ padding: 16, flex: 1, minWidth: 240 }}>
-            <h3 style={{ marginTop: 0 }}>💰 Give a bonus</h3>
+            <h3 style={{ marginTop: 0 }}>Give a bonus</h3>
             <div className="row" style={{ gap: 4 }}>
               <span>$</span>
               <input type="number" min={0} step={0.25} value={addAmount} onChange={(e) => setAddAmount(e.target.value)} style={{ width: 90 }} />
@@ -110,12 +110,12 @@ export default function TeacherStudentBank() {
                 showFlash(`Added ${formatMoney(cents)}`);
               }}
             >
-              ➕ Add to balance
+              Add to balance
             </button>
           </div>
 
           <div className="chrome-frame stack" style={{ padding: 16, flex: 1, minWidth: 240 }}>
-            <h3 style={{ marginTop: 0 }}>➖ Subtract</h3>
+            <h3 style={{ marginTop: 0 }}>Subtract</h3>
             <div className="row" style={{ gap: 4 }}>
               <span>$</span>
               <input type="number" min={0} step={0.25} value={subAmount} onChange={(e) => { setSubAmount(e.target.value); setConfirmSub(false); }} placeholder="0.00" style={{ width: 90 }} />
@@ -141,13 +141,13 @@ export default function TeacherStudentBank() {
               </div>
             ) : (
               <button className="btn btn-danger" disabled={!subAmount || (parseFloat(subAmount) || 0) <= 0} onClick={() => setConfirmSub(true)}>
-                ➖ Subtract from balance
+                Subtract from balance
               </button>
             )}
           </div>
 
           <div className="chrome-frame stack" style={{ padding: 16, flex: 1, minWidth: 240 }}>
-            <h3 style={{ marginTop: 0 }}>✏️ Set exact balance</h3>
+            <h3 style={{ marginTop: 0 }}>Set exact balance</h3>
             <div className="row" style={{ gap: 4 }}>
               <span>$</span>
               <input type="number" min={0} step={0.25} value={exactAmount} onChange={(e) => setExactAmount(e.target.value)} placeholder={(student.coins / 100).toFixed(2)} style={{ width: 90 }} />
@@ -180,7 +180,7 @@ export default function TeacherStudentBank() {
 
         <div className="row-wrap" style={{ alignItems: 'flex-start' }}>
           <div className="chrome-frame stack" style={{ padding: 16, flex: 1, minWidth: 240 }}>
-            <h3 style={{ marginTop: 0 }}>🔥 Streak</h3>
+            <h3 style={{ marginTop: 0 }}>Streak</h3>
             <p style={{ fontSize: '0.75rem', opacity: 0.7, margin: 0 }}>
               Drives the daily streak-interest bonus and the growth line on this student's Charts tab.
             </p>
@@ -227,7 +227,7 @@ export default function TeacherStudentBank() {
           </div>
 
           <div className="chrome-frame stack" style={{ padding: 16, flex: 1, minWidth: 240 }}>
-            <h3 style={{ marginTop: 0 }}>🎫 Skip Passes</h3>
+            <h3 style={{ marginTop: 0 }}>Skip Passes</h3>
             <p style={{ fontSize: '0.75rem', opacity: 0.7, margin: 0 }}>
               Lets this student skip one non-required to-do item. Earned from the daily wheel or bought in the Marketplace.
             </p>
@@ -237,7 +237,7 @@ export default function TeacherStudentBank() {
                 disabled={student.skipTokens <= 0}
                 onClick={() => {
                   updateStudent(student.id, { skipTokens: Math.max(0, student.skipTokens - 1) });
-                  recordTransaction(student.id, 0, '🎫 Skip Pass removed by teacher', '🎫', 'teacher-adjustment');
+                  recordTransaction(student.id, 0, 'Skip Pass removed by teacher', '', 'teacher-adjustment');
                 }}
               >
                 −
@@ -247,7 +247,7 @@ export default function TeacherStudentBank() {
                 className="btn btn-sm"
                 onClick={() => {
                   updateStudent(student.id, { skipTokens: student.skipTokens + 1 });
-                  recordTransaction(student.id, 0, '🎫 Skip Pass given by teacher', '🎫', 'teacher-adjustment');
+                  recordTransaction(student.id, 0, 'Skip Pass given by teacher', '', 'teacher-adjustment');
                 }}
               >
                 +
@@ -256,7 +256,7 @@ export default function TeacherStudentBank() {
           </div>
 
           <div className="chrome-frame stack" style={{ padding: 16, flex: 1, minWidth: 240 }}>
-            <h3 style={{ marginTop: 0 }}>🎡 Daily Spin</h3>
+            <h3 style={{ marginTop: 0 }}>Daily Spin</h3>
             <p style={{ fontSize: '0.75rem', opacity: 0.7, margin: 0 }}>
               {student.lastSpinDate === todayISO()
                 ? 'Already spun today.'
@@ -276,10 +276,10 @@ export default function TeacherStudentBank() {
         </div>
 
         <div className="row-wrap" style={{ alignItems: 'center' }}>
-          <h3 style={{ margin: 0 }}>📒 Full Register</h3>
+          <h3 style={{ margin: 0 }}>Full Register</h3>
           <div className="row-wrap" style={{ marginLeft: 'auto' }}>
-            <button className={`btn btn-sm ${view === 'register' ? 'btn-primary' : ''}`} onClick={() => setView('register')}>📒 Register</button>
-            <button className={`btn btn-sm ${view === 'charts' ? 'btn-primary' : ''}`} onClick={() => setView('charts')}>📊 Charts</button>
+            <button className={`btn btn-sm ${view === 'register' ? 'btn-primary' : ''}`} onClick={() => setView('register')}>Register</button>
+            <button className={`btn btn-sm ${view === 'charts' ? 'btn-primary' : ''}`} onClick={() => setView('charts')}>Charts</button>
           </div>
         </div>
 
@@ -325,7 +325,7 @@ export default function TeacherStudentBank() {
                       </div>
                     ) : (
                       <button className="btn btn-sm" title="Remove this entry" onClick={() => setConfirmDeleteTxId(t.id)}>
-                        🗑️
+                        
                       </button>
                     )}
                   </div>

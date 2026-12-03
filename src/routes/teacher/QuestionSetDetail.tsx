@@ -90,7 +90,7 @@ export default function QuestionSetDetail() {
 
         <div className="space-between">
           <div>
-            <span className="tag-pill">{set.subject === 'math' ? '🔢 Math' : '📚 Literacy'}</span>
+            <span className="tag-pill">{set.subject === 'math' ? 'Math' : 'Literacy'}</span>
             <h1 style={{ margin: '6px 0 0' }}>{set.name}</h1>
           </div>
           <div className="row-wrap">
@@ -101,7 +101,7 @@ export default function QuestionSetDetail() {
                 if (newId) navigate(`/teacher/question-sets/${newId}`);
               }}
             >
-              📄 Duplicate
+              Duplicate
             </button>
             {confirmDelete ? (
               <>
@@ -117,7 +117,7 @@ export default function QuestionSetDetail() {
                 <button className="btn btn-sm" onClick={() => setConfirmDelete(false)}>Cancel</button>
               </>
             ) : (
-              <button className="btn btn-sm btn-danger" onClick={() => setConfirmDelete(true)}>🗑️ Delete</button>
+              <button className="btn btn-sm btn-danger" onClick={() => setConfirmDelete(true)}>Delete</button>
             )}
           </div>
         </div>
@@ -134,11 +134,11 @@ export default function QuestionSetDetail() {
             </label>
             <div className="qsd-focus">
               <button type="button" className={`btn btn-sm ${set.isFocus ? 'btn-primary' : ''}`} onClick={() => setFocusOpen((v) => !v)} aria-expanded={focusOpen}>
-                {set.isFocus ? `⭐ Focus${focusMap[set.id]?.length ? `: ${focusMap[set.id].length} student${focusMap[set.id].length === 1 ? '' : 's'}` : ': all students'}` : '☆ Not a focus'}
+                {set.isFocus ? `Focus${focusMap[set.id]?.length ? `: ${focusMap[set.id].length} student${focusMap[set.id].length === 1 ? '' : 's'}` : ': all students'}` : 'Not a focus'}
               </button>
               {focusOpen && <FocusMenu set={set} onClose={() => setFocusOpen(false)} />}
             </div>
-            {(justSaved || justSavedDescription) && <span className="qsd-saved">✅ Saved</span>}
+            {(justSaved || justSavedDescription) && <span className="qsd-saved">Saved</span>}
           </div>
           <label className="qsd-field"><span>Description</span>
             <input className="input" placeholder="What this set covers (shown under the title)" value={descriptionDraft}
@@ -191,7 +191,7 @@ export default function QuestionSetDetail() {
         </div>
 
         <div className="content-well stack">
-          <strong>{set.kind === 'quiz' ? '🧠 Questions' : '🗂️ Cards'}</strong>
+          <strong>{set.kind === 'quiz' ? 'Questions' : 'Cards'}</strong>
           {set.kind === 'quiz' ? (
             <QuizEditor
               subject={set.subject}
@@ -212,7 +212,7 @@ export default function QuestionSetDetail() {
           role="status"
         >
           <span style={{ fontWeight: 700 }}>
-            {itemsDirty ? `✏️ Changes not saved yet` : justSavedItems ? '✅ Saved. Games, quizzes and assigned activities from this set now use these questions.' : '✅ All changes saved'}
+            {itemsDirty ? `Changes not saved yet` : justSavedItems ? 'Saved. Games, quizzes and assigned activities from this set now use these questions.' : 'All changes saved'}
           </span>
           <div className="row" style={{ gap: 8 }}>
             {itemsDirty && (
@@ -230,7 +230,7 @@ export default function QuestionSetDetail() {
                 setJustSavedItems(true);
               }}
             >
-              💾 Save {set.kind === 'quiz' ? 'questions' : 'cards'}
+              Save {set.kind === 'quiz' ? 'questions' : 'cards'}
             </button>
           </div>
         </div>

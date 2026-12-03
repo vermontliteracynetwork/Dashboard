@@ -106,7 +106,7 @@ export default function CinemaVideosManager() {
 
   return (
     <div className="content-well stack">
-      <strong>🎬 Cinema Videos</strong>
+      <strong>Cinema Videos</strong>
       <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
         Videos shown in the in-world Cinema. Add a YouTube link or upload your own file, and students can watch any of these anytime, unlimited replay, and heart their favorites. Tags let kids search and filter the shelf.
       </p>
@@ -133,7 +133,7 @@ export default function CinemaVideosManager() {
         </div>
         <div className="row" style={{ gap: 8, alignItems: 'center' }}>
           <label className="btn btn-sm" style={{ minHeight: 44, cursor: uploading ? 'default' : 'pointer' }}>
-            {uploading ? '⏳ Uploading…' : '📤 Upload a video file'}
+            {uploading ? 'Uploading…' : 'Upload a video file'}
             <input
               type="file"
               accept="video/*"
@@ -183,7 +183,7 @@ export default function CinemaVideosManager() {
                   className={`btn chip-filter-sm ${tagFilter === t ? 'btn-primary' : ''}`}
                   onClick={() => setTagFilter(tagFilter === t ? null : t)}
                 >
-                  🏷️ {t}
+                  {t}
                 </button>
               ))}
             </div>
@@ -284,7 +284,7 @@ function CinemaVideoRow({ video, onDelete, allTags }: { video: CinemaVideo; onDe
           <input className="input" value={editUrl} onChange={(e) => setEditUrl(e.target.value)} placeholder="YouTube link" />
         ) : (
           <label className="btn btn-sm" style={{ minHeight: 44, alignSelf: 'flex-start', cursor: replacing ? 'default' : 'pointer' }}>
-            {replacing ? '⏳ Uploading…' : '📤 Replace video file'}
+            {replacing ? 'Uploading…' : 'Replace video file'}
             <input
               type="file"
               accept="video/*"
@@ -316,11 +316,11 @@ function CinemaVideoRow({ video, onDelete, allTags }: { video: CinemaVideo; onDe
             />
           </div>
         ) : (
-          editDurationMinutes && <p style={{ fontSize: '0.72rem', opacity: 0.6, margin: 0 }}>⏱️ ~{editDurationMinutes} min (read from the video file)</p>
+          editDurationMinutes && <p style={{ fontSize: '0.72rem', opacity: 0.6, margin: 0 }}>~{editDurationMinutes} min (read from the video file)</p>
         )}
         {error && <p style={{ color: '#c0392b', fontSize: '0.8rem', margin: 0 }}>{error}</p>}
         <div className="row" style={{ gap: 8 }}>
-          <button className="btn btn-sm btn-primary" style={{ minHeight: 44 }} disabled={!editTitle.trim()} onClick={save}>✅ Save</button>
+          <button className="btn btn-sm btn-primary" style={{ minHeight: 44 }} disabled={!editTitle.trim()} onClick={save}>Save</button>
           <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setEditing(false)}>Cancel</button>
         </div>
       </div>
@@ -332,7 +332,7 @@ function CinemaVideoRow({ video, onDelete, allTags }: { video: CinemaVideo; onDe
       {thumb ? (
         <img src={thumb} alt="" style={{ width: 64, height: 36, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />
       ) : (
-        <div style={{ width: 64, height: 36, borderRadius: 6, background: '#eee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0 }}>🎬</div>
+        <div style={{ width: 64, height: 36, borderRadius: 6, background: '#eee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0 }}></div>
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{video.title}</div>
@@ -348,7 +348,7 @@ function CinemaVideoRow({ video, onDelete, allTags }: { video: CinemaVideo; onDe
           </div>
         )}
       </div>
-      <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={startEdit} aria-label={`Edit ${video.title}`}>✏️ Edit</button>
+      <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={startEdit} aria-label={`Edit ${video.title}`}>Edit</button>
       {confirmDelete ? (
         <>
           <button className="btn btn-sm btn-danger" style={{ minHeight: 44 }} onClick={onDelete}>Confirm</button>
@@ -356,7 +356,7 @@ function CinemaVideoRow({ video, onDelete, allTags }: { video: CinemaVideo; onDe
         </>
       ) : (
         <button className="btn btn-sm btn-danger" style={{ minHeight: 44 }} onClick={() => setConfirmDelete(true)} aria-label={`Delete ${video.title}`}>
-          🗑️
+          
         </button>
       )}
     </div>

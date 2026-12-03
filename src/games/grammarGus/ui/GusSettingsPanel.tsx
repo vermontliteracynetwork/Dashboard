@@ -53,8 +53,8 @@ export default function GusSettingsPanel() {
     <section className="chrome-frame stack" style={{ padding: 16, gap: 12 }}>
       <h2 style={{ margin: 0 }}>Grammar Gus's Contraption</h2>
       <div className="row-wrap" style={{ gap: 8, alignItems: 'center' }}>
-        <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} onClick={() => navigate('/teacher/grammar-gus')}>🖥️ Open my Workboard (share live with a code)</button>
-        <span style={{ opacity: 0.8 }}>Use it on your screen, or tap 📡 Share to give students a 4-number code. You can lock their screens to view only.</span>
+        <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} onClick={() => navigate('/teacher/grammar-gus')}>Open my Workboard (share live with a code)</button>
+        <span style={{ opacity: 0.8 }}>Use it on your screen, or tap Share to give students a 4-number code. You can lock their screens to view only.</span>
       </div>
       <p style={{ margin: 0, opacity: 0.8 }}>How much the machine does for each student, and how strict Gus's star review is. Changes reach students right away.</p>
       <div className="stack" style={{ gap: 8 }}>
@@ -107,7 +107,7 @@ export default function GusSettingsPanel() {
           </div>
         </div>
         <div className="stack" style={{ gap: 6 }}>
-          <strong>🪄 Do it for me (after 2 hints)</strong>
+          <strong>Do it for me (after 2 hints)</strong>
           <div className="row-wrap" style={{ gap: 6 }}>
             {pill(settings.doItForMe !== false, 'Allowed', () => save({ doItForMe: true }))}
             {pill(settings.doItForMe === false, 'Off', () => save({ doItForMe: false }))}
@@ -147,7 +147,7 @@ export default function GusSettingsPanel() {
             {tw.pos === 'N' && <input value={tw.plural ?? ''} onChange={(e) => setTw({ ...tw, plural: e.target.value })} placeholder="more than one (optional)" style={{ minHeight: 44, width: 170 }} aria-label="More than one" />}
             {tw.pos === 'V' && <input value={tw.past ?? ''} onChange={(e) => setTw({ ...tw, past: e.target.value })} placeholder="past form (optional)" style={{ minHeight: 44, width: 150 }} aria-label="Past form" />}
             <input value={tw.emoji ?? ''} onChange={(e) => setTw({ ...tw, emoji: e.target.value })} placeholder="picture: an emoji" style={{ minHeight: 44, width: 130 }} aria-label="Picture emoji" />
-            <button type="button" className="btn btn-sm btn-primary" style={{ minHeight: 44 }} onClick={addWord} disabled={!tw.word.trim()}>➕ Add word</button>
+            <button type="button" className="btn btn-sm btn-primary" style={{ minHeight: 44 }} onClick={addWord} disabled={!tw.word.trim()}>Add word</button>
           </div>
           {words.length > 0 && <div className="row-wrap" style={{ gap: 6 }}>{words.map((x, i) => (
             <span key={`${x.pos}-${x.word}`} className="tag-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -171,12 +171,12 @@ export default function GusSettingsPanel() {
             <select value={op.tense} onChange={(e) => setOp({ ...op, tense: e.target.value as OrderPick['tense'] })} style={{ minHeight: 44 }} aria-label="When">
               <option value="past">Past</option><option value="present">Present</option><option value="future">Future</option>
             </select>
-            <button type="button" className="btn btn-sm btn-primary" style={{ minHeight: 44 }} onClick={addOrder}>➕ Add card</button>
+            <button type="button" className="btn btn-sm btn-primary" style={{ minHeight: 44 }} onClick={addOrder}>Add card</button>
           </div>
           {opErr && <span style={{ color: '#c0392b', fontWeight: 700 }}>{opErr}</span>}
           {orders.length > 0 && <div className="stack" style={{ gap: 4 }}>{orders.map((o, i) => { const c = orderCard(o.key); return (
             <div key={o.id} className="row-wrap" style={{ gap: 8, alignItems: 'center', fontSize: '0.9rem' }}>
-              <span>📜 <b>Who</b> {c.who.emoji} {c.who.words} <b>Did</b> {c.did}{c.obj ? <> <b>What</b> {c.obj.emoji} {c.obj.words}</> : null}{c.where ? <> <b>Where</b> {c.where.prep} {c.where.emoji} {c.where.words}</> : null}{c.how ? <> <b>How</b> {c.how}</> : null} <b>When</b> {c.time}</span>
+              <span><b>Who</b> {c.who.emoji} {c.who.words} <b>Did</b> {c.did}{c.obj ? <> <b>What</b> {c.obj.emoji} {c.obj.words}</> : null}{c.where ? <> <b>Where</b> {c.where.prep} {c.where.emoji} {c.where.words}</> : null}{c.how ? <> <b>How</b> {c.how}</> : null} <b>When</b> {c.time}</span>
               <span style={{ opacity: 0.6 }}>(example: {o.text})</span>
               <button type="button" className="btn btn-sm" style={{ minHeight: 36 }} onClick={() => save({ teacherOrders: orders.filter((_, k) => k !== i) })} aria-label="Remove this card">✕</button>
             </div>

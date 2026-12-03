@@ -115,7 +115,7 @@ export default function SetLibraryControls(props: QuizProps | DrillProps) {
         {!props.minimal && (
           <>
             <select value={insertId} onChange={(e) => setInsertId(e.target.value)}>
-              <option value="">📥 Insert from a saved set...</option>
+              <option value="">Insert from a saved set...</option>
               {matching.map((s) => (
                 <option key={s.id} value={s.id}>{s.name} ({props.kind === 'quiz' ? s.questions.length : s.cards.length})</option>
               ))}
@@ -124,7 +124,7 @@ export default function SetLibraryControls(props: QuizProps | DrillProps) {
           </>
         )}
 
-        <button className="btn btn-sm" onClick={() => fileRef.current?.click()}>📤 Upload a CSV</button>
+        <button className="btn btn-sm" onClick={() => fileRef.current?.click()}>Upload a CSV</button>
         {props.kind === 'quiz' && props.onPictures && (
           <button className="btn btn-sm" disabled={picBusy || !props.current.length} title="Pick all the pictures at once. Name each one with its question number, like 1.png or Question 1.png." onClick={() => picRef.current?.click()}>
             {picBusy ? 'Uploading pictures...' : 'Upload pictures'}
@@ -137,7 +137,7 @@ export default function SetLibraryControls(props: QuizProps | DrillProps) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          📄 Get CSV template
+          Get CSV template
         </a>
         <input
           ref={fileRef}
@@ -154,7 +154,7 @@ export default function SetLibraryControls(props: QuizProps | DrillProps) {
               disabled={props.current.length === 0}
               onClick={() => setSavingName('')}
             >
-              💾 Save these as a set
+              Save these as a set
             </button>
           ) : (
             <>
@@ -165,7 +165,7 @@ export default function SetLibraryControls(props: QuizProps | DrillProps) {
           )
         )}
       </div>
-      {uploadNotice && <p style={{ fontSize: '0.8rem', color: 'var(--success)', fontWeight: 700, margin: 0 }}>✅ {uploadNotice}</p>}
+      {uploadNotice && <p style={{ fontSize: '0.8rem', color: 'var(--success)', fontWeight: 700, margin: 0 }}>{uploadNotice}</p>}
     </div>
   );
 }

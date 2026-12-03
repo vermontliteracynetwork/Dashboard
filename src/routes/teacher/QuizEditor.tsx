@@ -163,7 +163,7 @@ function MadLibPaste({ onAdd }: { onAdd: (texts: string[]) => void }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  if (!open) return <button type="button" className="btn btn-sm" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => setOpen(true)}>📝 Add Mad Libs: one sentence per line</button>;
+  if (!open) return <button type="button" className="btn btn-sm" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => setOpen(true)}>Add Mad Libs: one sentence per line</button>;
   return (
     <div className="stack madlib-settings" style={{ display: 'flex' }}>
       <label style={{ fontWeight: 700 }}>One sentence per line. Put [brackets] around words to fill in, or leave them out and tap words after.</label>
@@ -197,13 +197,13 @@ function QuestionRow({
       <div className="quiz-question-header space-between">
         <div className="row" style={{ gap: 10 }}>
           <span className="quiz-question-number">Question {index + 1}</span>
-          <span className="tag-pill" style={{ background: '#fff' }}>{q.kind === 'mc' ? '☑️ Multiple choice' : q.kind === 'matching' ? '🔗 Matching' : q.kind === 'madlib' ? '📝 Mad Lib (typed words)' : q.kind === 'speak' ? '🗣️ Say it' : '✏️ Fill in the blank'}</span>
+          <span className="tag-pill" style={{ background: '#fff' }}>{q.kind === 'mc' ? 'Multiple choice' : q.kind === 'matching' ? 'Matching' : q.kind === 'madlib' ? 'Mad Lib (typed words)' : q.kind === 'speak' ? 'Say it' : 'Fill in the blank'}</span>
         </div>
         <button className="btn btn-sm btn-danger" onClick={onDelete}>Delete question</button>
       </div>
       {issue && (
         <div style={{ padding: '8px 16px', background: '#fdecea', color: 'var(--danger)', fontWeight: 700, fontSize: '0.82rem' }}>
-          ⚠️ {issue}
+          {issue}
         </div>
       )}
       <div className="stack" style={{ padding: 16, background: '#fff' }}>
@@ -285,7 +285,7 @@ function QuestionRow({
             disabled={q.choices.length >= ANSWER_LETTERS.length}
             onClick={() => onUpdate({ ...q, choices: [...q.choices, ''] })}
           >
-            ➕ Add more answers
+            Add more answers
           </button>
         </div>
       )}
@@ -324,7 +324,7 @@ function QuestionRow({
             </div>
           ))}
           <button className="btn btn-sm" onClick={() => onUpdate({ ...q, pairs: [...q.pairs, { left: '', right: '' }] })}>
-            ➕ Add pair
+            Add pair
           </button>
         </div>
       )}
@@ -403,7 +403,7 @@ export default function QuizEditor({ subject, questions, onChange, simplified }:
             <option value="speak">Say it (answer out loud)</option>
             <option value="madlib">Mad Lib (type the missing words)</option>
           </select>
-          <button className="btn btn-sm btn-primary" onClick={add}>➕ Add question</button>
+          <button className="btn btn-sm btn-primary" onClick={add}>Add question</button>
         </div>
       )}
     </div>

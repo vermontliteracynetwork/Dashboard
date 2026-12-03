@@ -43,7 +43,7 @@ export default function EconomySettingsPanel() {
   );
   return (
     <section className="chrome-frame stack" style={{ padding: 16, gap: 12 }}>
-      <h2 style={{ margin: 0 }}>💰 Economy Settings</h2>
+      <h2 style={{ margin: 0 }}>Economy Settings</h2>
       <p style={{ margin: 0, opacity: 0.8 }}>The numbers behind game pay, the Daily Streak and the Daily Spin. Each one starts at what the app does today. Changes reach students right away.</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14 }}>
         {row('Game pay per right answer', 'Every native game, Quiz Mode and the Gas Pump.', money(draft.perCorrectCents, (c) => set({ perCorrectCents: c })))}

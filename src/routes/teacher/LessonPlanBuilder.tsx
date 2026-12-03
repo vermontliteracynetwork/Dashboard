@@ -32,7 +32,7 @@ function SetCard({ subject }: { subject: Subject }) {
             title={set.kind === 'quiz' ? 'Quiz set' : 'Drill set'}
             style={{ position: 'absolute', top: 6, left: 6, zIndex: 1, minHeight: 36, minWidth: 36, width: 36, height: 36, padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', background: '#fff' }}
           >
-            {set.kind === 'quiz' ? '🧠' : '🗂️'}
+            
           </span>
           <div className="set-card-body" style={{ paddingTop: 34 }}>
             <div className="set-card-title">{set.name}</div>
@@ -82,7 +82,7 @@ function Importer({ subject, kind }: { subject: Subject; kind: 'quiz' | 'drill' 
 
   return (
     <div className="content-well stack">
-      <strong>{kind === 'quiz' ? '🧠 Import quiz questions' : '🗂️ Import flashcards'}</strong>
+      <strong>{kind === 'quiz' ? 'Import quiz questions' : 'Import flashcards'}</strong>
       <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
         {kind === 'quiz'
           ? 'Columns: Question, ChoiceA, ChoiceB, ChoiceC, ChoiceD, CorrectAnswer, ImageURL. CorrectAnswer can be a letter (A–D) or a number (1–4, meaning ChoiceA–D).'
@@ -90,8 +90,8 @@ function Importer({ subject, kind }: { subject: Subject; kind: 'quiz' | 'drill' 
       </p>
       {kind === 'quiz' && (
         <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
-          1️⃣ Copy the template and fill in your questions → 2️⃣ In Google Sheets: File → Download → Comma-separated
-          values (.csv) → 3️⃣ Upload that CSV file below.
+          Copy the template and fill in your questions → In Google Sheets: File → Download → Comma-separated
+          values (.csv) → Upload that CSV file below.
         </p>
       )}
       <div className="row-wrap">
@@ -102,18 +102,18 @@ function Importer({ subject, kind }: { subject: Subject; kind: 'quiz' | 'drill' 
             target="_blank"
             rel="noopener noreferrer"
           >
-            📋 Copy the Google Sheet template
+            Copy the Google Sheet template
           </a>
         )}
         <button
           className="btn btn-sm"
           onClick={() => downloadCSV(kind === 'quiz' ? 'question-set-template.csv' : 'drill-set-template.csv', kind === 'quiz' ? QUIZ_TEMPLATE_ROWS : DRILL_TEMPLATE_ROWS)}
         >
-          ⬇️ Or download a blank CSV instead
+          Or download a blank CSV instead
         </button>
       </div>
       <div>
-        <label style={{ fontSize: '0.8rem' }}>4️⃣ Upload your filled-in CSV here</label>
+        <label style={{ fontSize: '0.8rem' }}>Upload your filled-in CSV here</label>
         <input ref={fileRef} type="file" accept=".csv,text/csv" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
       </div>
       {fileName && <p style={{ fontSize: '0.85rem', opacity: 0.75 }}>Loaded: {fileName}, found {count} {kind === 'quiz' ? 'question(s)' : 'card(s)'}</p>}
@@ -122,7 +122,7 @@ function Importer({ subject, kind }: { subject: Subject; kind: 'quiz' | 'drill' 
         <div className="row-wrap">
           <input placeholder="Set name" value={name} onChange={(e) => setName(e.target.value)} />
           <button className="btn btn-sm btn-primary" disabled={!name.trim() || count === 0} onClick={save}>
-            💾 Save Set
+            Save Set
           </button>
         </div>
       )}
@@ -135,7 +135,7 @@ function ContentLibrary({ subject }: { subject: Subject }) {
   return (
     <div className="chrome-frame stack" style={{ padding: 14 }}>
       <button className="btn btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen((o) => !o)}>
-        {open ? '▾' : '▸'} 📚 Question & Drill Sets (reusable content you can insert into any quiz/drill activity)
+        {open ? '▾' : '▸'} Question & Drill Sets (reusable content you can insert into any quiz/drill activity)
       </button>
       {open && (
         <div className="stack">
@@ -177,7 +177,7 @@ function WeeklyCalendar({ studentId, subject, studentName }: { studentId: string
 
   return (
     <div className="zone zone-week stack">
-      <div className="zone-header-bar">📅 This Week: {studentName}'s recurring plan</div>
+      <div className="zone-header-bar">This Week: {studentName}'s recurring plan</div>
       <div style={{ padding: 14 }} className="stack">
         <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
           Assign a draft to each weekday. It loads into "Today's Plan" below automatically the first time{' '}
@@ -239,7 +239,7 @@ function WeeklyCalendar({ studentId, subject, studentName }: { studentId: string
               if (entry) applyTemplateToStudent(studentId, entry.id);
             }}
           >
-            ▶️ Load {WEEKDAY_LABELS[today]}'s plan now
+            Load {WEEKDAY_LABELS[today]}'s plan now
           </button>
         )}
       </div>
@@ -280,12 +280,12 @@ function BacklogPanel({ studentId, subject, currentTasks }: { studentId: string;
   return (
     <div className="zone zone-backlog stack">
       <button className="zone-header-btn zone-header-bar" onClick={() => setOpen((o) => !o)}>
-        {open ? '▾' : '▸'} 📜 History &amp; Drafts ({pastAssignments.length + backlog.length}): past assignments and reusable plans
+        {open ? '▾' : '▸'} History &amp; Drafts ({pastAssignments.length + backlog.length}): past assignments and reusable plans
       </button>
       <div style={{ padding: 14 }} className="stack">
         {pastAssignments.length > 0 && (
           <div className="stack">
-            <strong>⏪ Past Assignments</strong>
+            <strong>Past Assignments</strong>
             {pastAssignments.map((a) => {
               const t = planTemplates.find((pt) => pt.id === a.templateId);
               return (
@@ -308,13 +308,13 @@ function BacklogPanel({ studentId, subject, currentTasks }: { studentId: string;
             <hr className="divider" />
           </div>
         )}
-        <strong>📝 Drafts: reusable plans not currently scheduled</strong>
+        <strong>Drafts: reusable plans not currently scheduled</strong>
         <button
           className="btn btn-sm"
           disabled={currentTasks.length === 0}
           onClick={() => addTemplate(defaultBacklogName(currentTasks), subject, currentTasks)}
         >
-          💾 Save today's plan as a draft
+          Save today's plan as a draft
         </button>
         {open && (
           backlog.length === 0 ? (
@@ -345,7 +345,7 @@ function BacklogPanel({ studentId, subject, currentTasks }: { studentId: string;
                       )}
                       {applyTargetId !== t.id && (
                         <div className="row-wrap">
-                          <button className="btn btn-sm" onClick={() => { setRenamingId(t.id); setRenameDraft(t.name); }}>✏️ Rename</button>
+                          <button className="btn btn-sm" onClick={() => { setRenamingId(t.id); setRenameDraft(t.name); }}>Rename</button>
                           <button className="btn btn-sm" onClick={() => setExpandedId(expanded ? null : t.id)}>
                             {expanded ? '▾ Hide activities' : '▸ Edit activities'}
                           </button>
@@ -357,7 +357,7 @@ function BacklogPanel({ studentId, subject, currentTasks }: { studentId: string;
                               setApplyToIds([studentId]);
                             }}
                           >
-                            ▶️ Load into Today's Plan
+                            Load into Today's Plan
                           </button>
                           <button className="btn btn-sm btn-danger" onClick={() => deleteTemplate(t.id)}>Delete</button>
                         </div>
@@ -408,7 +408,7 @@ function BacklogPanel({ studentId, subject, currentTasks }: { studentId: string;
                                     updateTemplate(t.id, { activities: next });
                                   }}
                                 >
-                                  ⬆️
+                                  
                                 </button>
                                 <button
                                   className="btn btn-sm"
@@ -419,7 +419,7 @@ function BacklogPanel({ studentId, subject, currentTasks }: { studentId: string;
                                     updateTemplate(t.id, { activities: next });
                                   }}
                                 >
-                                  ⬇️
+                                  
                                 </button>
                                 <button className="btn btn-sm" onClick={() => setEditingActivityId(editingActivityId === a.id ? null : a.id)}>Edit</button>
                                 <button
@@ -511,7 +511,7 @@ function TodaysPlanView({ studentId, subject, studentName }: { studentId: string
 
   return (
     <div className="zone zone-today stack">
-      <div className="zone-header-bar">✅ Today's Plan: exactly what {studentName} sees right now</div>
+      <div className="zone-header-bar">Today's Plan: exactly what {studentName} sees right now</div>
       <div style={{ padding: 14 }} className="stack">
         <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
           Give an activity a number to require that order (1, 2, 3…). Leave the number blank and it becomes a free
@@ -520,7 +520,7 @@ function TodaysPlanView({ studentId, subject, studentName }: { studentId: string
 
         <div style={{ position: 'relative' }}>
           <input
-            placeholder={`🔍 Search ${subject === 'math' ? 'Math' : 'Literacy'} activities to add to today's plan…`}
+            placeholder={`Search ${subject === 'math' ? 'Math' : 'Literacy'} activities to add to today's plan…`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ width: '100%' }}
@@ -538,7 +538,7 @@ function TodaysPlanView({ studentId, subject, studentName }: { studentId: string
                 >
                   <span>{a.icon}</span>
                   <span style={{ flex: 1, textAlign: 'left' }}>{a.title || '(untitled)'}</span>
-                  <span className="tag-pill" style={{ fontSize: '0.65rem' }}>➕ Add</span>
+                  <span className="tag-pill" style={{ fontSize: '0.65rem' }}>Add</span>
                 </button>
               ))}
             </div>
@@ -562,7 +562,7 @@ function TodaysPlanView({ studentId, subject, studentName }: { studentId: string
         >
           {tasks.length === 0 && (
             <p className="chrome-frame" style={{ padding: 14, opacity: 0.7, textAlign: 'center' }}>
-              No activities yet. Search above, or head to the 🗂️ Activity Library or 📜 History & Drafts tabs to add a full set at once.
+              No activities yet. Search above, or head to the Activity Library or History & Drafts tabs to add a full set at once.
             </p>
           )}
           {tasks.map((t, i) => (
@@ -598,16 +598,16 @@ function TodaysPlanView({ studentId, subject, studentName }: { studentId: string
                       {t.type === 'drill' && `Flashcard drill · ${t.drill?.cards.length ?? 0} card(s)`}
                       {t.type === 'wordchain' && `Word chain · ${t.wordchain?.steps.length ?? 0} step(s)`}
                       {t.type === 'sentenceEdit' && `Editing sentences`}
-                      {t.type === 'platformer' && `🎮 Platformer · ${t.quiz?.questions.length ?? 0} question(s)`}
-                      {t.referenceLinkUrl && ' · 🔗'}
-                      {t.isDaily && ' · ⭐'}
-                      {t.isFinalCheck && ' · 🏁 Final Check'}
+                      {t.type === 'platformer' && `Platformer · ${t.quiz?.questions.length ?? 0} question(s)`}
+                      {t.referenceLinkUrl && ' · '}
+                      {t.isDaily && ' · '}
+                      {t.isFinalCheck && ' · Final Check'}
                     </div>
                   </div>
                 </div>
                 <div className="row-wrap">
-                  <button className="btn btn-sm" disabled={i === 0} onClick={() => reorderTasks(studentId, subject, i, i - 1)}>⬆️</button>
-                  <button className="btn btn-sm" disabled={i === tasks.length - 1} onClick={() => reorderTasks(studentId, subject, i, i + 1)}>⬇️</button>
+                  <button className="btn btn-sm" disabled={i === 0} onClick={() => reorderTasks(studentId, subject, i, i - 1)}>Up</button>
+                  <button className="btn btn-sm" disabled={i === tasks.length - 1} onClick={() => reorderTasks(studentId, subject, i, i + 1)}>Down</button>
                   <button className="btn btn-sm" onClick={() => setEditingTaskId(editingTaskId === t.id ? null : t.id)}>
                     {editingTaskId === t.id ? 'Close' : 'Edit'}
                   </button>
@@ -645,18 +645,18 @@ export function StudentPlanTabs({ studentId, studentName }: { studentId: string;
   const tasks = rotations[studentId]?.[subj] ?? [];
 
   const TABS: { id: ViewTab; label: string }[] = [
-    { id: 'today', label: `✅ Today's Plan${tasks.length ? ` (${tasks.length})` : ''}` },
-    { id: 'week', label: '📅 Weekly Schedule' },
-    { id: 'backlog', label: '📜 History & Drafts' },
-    { id: 'library', label: '🗂️ Activity Library' },
-    { id: 'sets', label: '📚 Content Sets' },
+    { id: 'today', label: `Today's Plan${tasks.length ? ` (${tasks.length})` : ''}` },
+    { id: 'week', label: 'Weekly Schedule' },
+    { id: 'backlog', label: 'History & Drafts' },
+    { id: 'library', label: 'Activity Library' },
+    { id: 'sets', label: 'Content Sets' },
   ];
 
   return (
     <div className="stack">
       <div className="subject-tabs">
-        <button className={`subject-tab-btn tab-math ${subj === 'math' ? 'active' : ''}`} onClick={() => setSubj('math')}>🔢 Math</button>
-        <button className={`subject-tab-btn tab-literacy ${subj === 'literacy' ? 'active' : ''}`} onClick={() => setSubj('literacy')}>📚 Literacy</button>
+        <button className={`subject-tab-btn tab-math ${subj === 'math' ? 'active' : ''}`} onClick={() => setSubj('math')}>Math</button>
+        <button className={`subject-tab-btn tab-literacy ${subj === 'literacy' ? 'active' : ''}`} onClick={() => setSubj('literacy')}>Literacy</button>
       </div>
 
       <div className="lp-tabs">
@@ -702,7 +702,7 @@ export default function LessonPlanBuilder() {
         <div className="space-between">
           <h1><StylePortrait studentId={student.id} size={38} /> {student.name}: Assignments</h1>
           <div className="row-wrap">
-            <button className="btn btn-sm btn-primary" onClick={() => navigate('/teacher/assignments')}>📋 All Assignments</button>
+            <button className="btn btn-sm btn-primary" onClick={() => navigate('/teacher/assignments')}>All Assignments</button>
             <button className="btn btn-sm" onClick={() => navigate('/teacher')}>← Overview</button>
           </div>
         </div>

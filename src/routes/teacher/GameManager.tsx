@@ -5,8 +5,6 @@ import TeacherNav from '../../components/TeacherNav';
 import GameTabs from './GameTabs';
 import EconomySettingsPanel from './EconomySettingsPanel';
 import GusSettingsPanel from '../../games/grammarGus/ui/GusSettingsPanel';
-import GusReportPanel from '../../games/grammarGus/ui/GusReportPanel';
-import GusLibraryPanel from '../../games/grammarGus/reading/GusLibraryPanel';
 
 // A dedicated home for pure play-for-fun content — direct teacher
 // request, splitting this out of Activities (which is academic tasks/
@@ -20,15 +18,11 @@ export default function GameManager() {
       <TeacherNav />
       <div className="container stack">
         <GameTabs />
-        <h1>🎮 Game</h1>
+        <h1>Game play</h1>
 
         <EconomySettingsPanel />
 
         <GusSettingsPanel />
-
-        <GusLibraryPanel />
-
-        <GusReportPanel />
 
         <CinemaVideosManager />
 
