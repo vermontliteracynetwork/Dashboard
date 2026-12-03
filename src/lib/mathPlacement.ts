@@ -164,6 +164,23 @@ export function conceptNeeds(bank: PlacementBank, sessions: PlacementSession[], 
   }).sort((a, b) => order.indexOf(a.call) - order.indexOf(b.call) || (b.missed - b.right) - (a.missed - a.right));
 }
 
+/** Build Queue 863 (her words: "always log time of test start and total compution in mins to reporsts"): when the
+ *  assessment started (clock time) and how many minutes it took from the start to the last answer (breaks included). */
+export function sessionTiming(s: PlacementSession): { startClock: string; minutes: number; endISO: string } {
+  const lastAt = [...s.answers].reverse().find((a) => a.at)?.at;
+  const endISO = s.finishedAt ?? lastAt ?? s.stoppedAt ?? s.startedAt;
+  const start = new Date(s.startedAt);
+  // a test picked up again on another day does not count the days in between: a gap over 20 minutes between two
+  // answers counts as that answer's own time only
+  const times = [start.getTime(), ...s.answers.map((a) => (a.at ? Date.parse(a.at) : NaN)).filter(Number.isFinite)];
+  let ms = 0;
+  for (let i = 1; i < times.length; i++) { const gap = times[i] - times[i - 1]; ms += gap > 20 * 60000 ? (s.answers[i - 1]?.ms ?? 0) : Math.max(0, gap); }
+  if (times.length === 1) ms = s.answers.reduce((a, x) => a + x.ms, 0);
+  const minutes = Math.max(0, Math.round(ms / 60000));
+  return { startClock: start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), minutes, endISO };
+}
+export const minutesText = (m: number) => `${m} min`;
+
 /** Build Queue 859 (her words: "students should never see the same questions in assessments when adminstered as they
  *  did in the preiovus time they took the test"): the questions an earlier assessment already asked. */
 export function earlierQuestions(sessions: PlacementSession[] | undefined): { avoid: string[]; avoidLast: string[] } {

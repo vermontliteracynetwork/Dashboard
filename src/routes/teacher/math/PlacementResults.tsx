@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { useStore } from '../../../store/store';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
-import { CONCEPT_CALL_LABEL, SUPPORT_LABELS, conceptNeeds, placementOwner, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
+import { CONCEPT_CALL_LABEL, SUPPORT_LABELS, conceptNeeds, minutesText, placementOwner, sessionTiming, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
 import { loadAdaptiveBank, setSkillByHand, skillStatus, type AdaptState, type SkillStatus } from '../../../lib/adaptivePractice';
 import { driveUrl } from './mathCurriculumTypes';
@@ -138,6 +138,8 @@ function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: Place
           <div className="mc-meta">Questions</div>
           <div className="mp-level">{r.correct} of {r.total} right</div>
           <div className="mc-meta">{s.finishedAt ? `Finished ${fmtDate(s.finishedAt)}` : `Started ${fmtDate(s.startedAt)}, not finished`}</div>
+          {/* Build Queue 863: start time and total minutes */}
+          <div className="mc-meta">Started at {sessionTiming(s).startClock}, {minutesText(sessionTiming(s).minutes)} in all</div>
         </div>
       </div>
 
@@ -297,7 +299,7 @@ export default function PlacementResults({ data }: { data: McData }) {
             {/* Build Queue 839: Star 360 style growth chart */}
             <GrowthChart bank={bank} sessions={sessions} name={st.name} />
             <table className="mp-table">
-              <thead><tr><th>Date</th><th>Started at</th><th>Ended at</th><th>Change</th><th>Questions</th><th>Accuracy</th><th>Log</th></tr></thead>
+              <thead><tr><th>Date</th><th title="The clock time the assessment started">Start time</th><th title="From the start to the last answer, breaks included">Minutes</th><th>Started at</th><th>Ended at</th><th>Change</th><th>Questions</th><th>Accuracy</th><th>Log</th></tr></thead>
               <tbody>
                 {sessions.map((x, i) => {
                   const r = x.answers.length ? result(bank, x) : null;
@@ -306,6 +308,8 @@ export default function PlacementResults({ data }: { data: McData }) {
                   return (
                     <tr key={x.id} className={shown === x ? 'pl-latest' : ''} onClick={() => setSessionIdx(i)} style={{ cursor: 'pointer' }} title="Show this assessment below">
                       <td>{fmtDate(x.finishedAt ?? x.startedAt)}{x.finishedAt ? '' : x.stoppedAt ? ' (stopped early)' : ' (in progress)'}</td>
+                      <td>{sessionTiming(x).startClock}</td>
+                      <td>{minutesText(sessionTiming(x).minutes)}</td>
                       <td>{from.toFixed(1)}</td>
                       <td>{r ? `${r.level.toFixed(1)}, ${r.levelLabel}` : 'no answers yet'}</td>
                       <td>{r ? `${ch >= 0 ? '+' : ''}${ch.toFixed(1)}` : ''}</td>
