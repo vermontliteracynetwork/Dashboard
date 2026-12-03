@@ -12,7 +12,9 @@ import DailySpinWheel from '../../components/DailySpinWheel';
 import ToolsPanel from '../../components/ToolsPanel';
 import ChatPanel from '../../components/ChatPanel';
 import { formatMoney } from '../../lib/money';
-import WebpageFrame from '../../components/WebpageFrame';
+import WhatsNewBook from '../../components/WhatsNewBook';
+import { useStreakCardDue } from '../../components/StreakLayer';
+import { hasUnseenChangelog } from '../../lib/changelog';
 import { extractYouTubeId, youtubeThumbnailUrl } from '../../lib/youtube';
 import { Icon } from '../../components/Icon';
 import MusicPicker from '../../components/MusicPicker';
@@ -80,6 +82,7 @@ export default function StudentHome() {
   const [showWhatNow, setShowWhatNow] = useState(false);
   const [showBadges, setShowBadges] = useState(false);
   const [showSpinWheel, setShowSpinWheel] = useState(false);
+  const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const transactions = useStore((s) => s.transactions);
   const cinemaVideos = useStore((s) => s.cinemaVideos);
@@ -104,9 +107,24 @@ export default function StudentHome() {
     return () => clearInterval(id);
   }, []);
 
-  // The daily wheel now greets the student in Town Square the first time
-  // they land there each day (direct teacher instruction 2026-10-04), not
-  // here on the Computer; the Spin widget below still opens it any time.
+  // Build Queue 848 (her words: "on launch, students should launch to their computer dashboard"): the Computer is
+  // where every student starts now, so the arrival greetings that used to wait for Town Square happen here, one at a
+  // time: the Daily Streak card first (StreakLayer), then What's New if something new shipped, then the Daily Spin.
+  const streakDue = useStreakCardDue();
+  const onboardedIds = useStore((s) => s.onboardedIds);
+  const [greeted, setGreeted] = useState<{ news: boolean; spin: boolean }>({ news: false, spin: false });
+  const me = students.find((s) => s.id === currentStudentId);
+  useEffect(() => {
+    if (!me || streakDue || showWhatsNew || showSpinWheel) return;
+    if (!greeted.news) {
+      setGreeted((g) => ({ ...g, news: true }));
+      if (hasUnseenChangelog(me.lastSeenChangelogId)) { setShowWhatsNew(true); return; }
+    }
+    if (!greeted.spin) {
+      setGreeted((g) => ({ ...g, spin: true }));
+      if (onboardedIds.includes(me.id) && (me.lastSpinDate !== todayISO() || me.bonusSpinAvailable)) setShowSpinWheel(true);
+    }
+  }, [me, streakDue, showWhatsNew, showSpinWheel, greeted, onboardedIds]);
 
   if (!student) return null;
 
@@ -164,7 +182,6 @@ export default function StudentHome() {
           web browser, not just another app screen. Now the shared
           WebpageFrame every "webpage" screen uses — this is the one
           screen closed back to Town Square rather than to itself. */}
-      <WebpageFrame url="my-computer" backTo="/world/town" backLabel="✕ Close, back to Town Square" />
       <ToolsPanel student={student} subject="both" />
       <Onboarding studentId={student.id} />
       {showHelp && <HelpOverlay studentId={student.id} onClose={() => setShowHelp(false)} />}
@@ -215,6 +232,7 @@ export default function StudentHome() {
 
 
       {showSpinWheel && <DailySpinWheel studentId={student.id} onClose={() => setShowSpinWheel(false)} />}
+      {showWhatsNew && <WhatsNewBook studentId={student.id} onClose={() => setShowWhatsNew(false)} />}
       {showChat && <ChatPanel studentId={student.id} role="student" onClose={() => setShowChat(false)} />}
 
       <div className="chrome-frame space-between" style={{ padding: '14px 20px' }}>
@@ -513,7 +531,7 @@ export default function StudentHome() {
             Town Square. */}
         <button
           className="widget-card widget-icon-card widget-whatsnew"
-          onClick={() => navigate('/world/town?openChangelog=1')}
+          onClick={() => setShowWhatsNew(true)}
           aria-label="What's New"
         >
           <span className="widget-icon">📖</span>

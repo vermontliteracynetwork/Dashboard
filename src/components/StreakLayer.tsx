@@ -210,12 +210,12 @@ export default function StreakLayer() {
     return () => window.removeEventListener(OPEN_STREAK_EVENT, open);
   }, []);
   useEffect(() => { setCardDone(false); }, [studentId]);
-  const msgDue = role === 'student' && !!studentId && selDone === selLoginKey(studentId) && location.pathname === '/world/town' && !!checkinMessage(msgs, seenIds.ids, studentId);
+  const msgDue = role === 'student' && !!studentId && selDone === selLoginKey(studentId) && (location.pathname === '/student/home' || location.pathname === '/world/town') && !!checkinMessage(msgs, seenIds.ids, studentId);
   const cmsg = msgDue ? checkinMessage(msgs, seenIds.ids, studentId) : null;
   streakOverlay.open = view || !!r.chestsPending || msgDue;
   if (role !== 'student' || !studentId) return null;
   // Build Queue 224: the floating meter is gone; My Streak lives in the one main menu (which shows the count).
-  const cardDue = !msgDue && !HIDE_ON.includes(location.pathname) && r.cardShownDay !== todayISO() && !cardDone && location.pathname === '/world/town';
+  const cardDue = !msgDue && !HIDE_ON.includes(location.pathname) && r.cardShownDay !== todayISO() && !cardDone && (location.pathname === '/student/home' || location.pathname === '/world/town');
   return (
     <>
       {cmsg && <ClassMessagePopup msg={cmsg} tts={student?.ttsSettings} onDone={() => seenIds.mark(cmsg.id)} />}

@@ -20,7 +20,7 @@ export default function StudentLogin() {
       <SelZoneCheckIn
         studentId={checkingInStudent.id}
         studentName={checkingInStudent.name}
-        onDone={() => navigate('/world/town')}
+        onDone={() => navigate('/student/home')}
       />
     );
   }

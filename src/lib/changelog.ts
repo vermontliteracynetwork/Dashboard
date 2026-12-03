@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-03-computer-first",
+    date: "2026-12-03",
+    icon: "🖥️",
+    title: "Your Computer is your home",
+    body: "When you log in, you start on your Computer. Want to visit Town Square? Tap the Town Square app on your Computer.",
+  },
+  {
     id: "2026-12-02-just-right-math",
     date: "2026-12-02",
     icon: "🧮",

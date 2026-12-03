@@ -12,8 +12,8 @@ export default function PetsClosed({ title = 'Pet Shelter' }: { title?: string }
         <p style={{ margin: 0, fontSize: '1.05rem' }}>
           Pets are getting a full overhaul and will be back bigger and better than ever. If you had a pet, the money it was worth is already in your bank.
         </p>
-        <button className="btn btn-primary btn-lg" style={{ minHeight: 52 }} onClick={() => navigate('/world/town')}>
-          🏘️ Back to Town
+        <button className="btn btn-primary btn-lg" style={{ minHeight: 52 }} onClick={() => navigate('/student/home')}>
+          Back to my Computer
         </button>
       </div>
     </div>
