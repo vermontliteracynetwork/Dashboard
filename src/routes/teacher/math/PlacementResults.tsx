@@ -7,6 +7,7 @@ import type { McData } from './mathCurriculumTypes';
 import { loadAdaptiveBank, setSkillByHand, skillStatus, type AdaptState, type SkillStatus } from '../../../lib/adaptivePractice';
 import { driveUrl } from './mathCurriculumTypes';
 import AssessmentLauncher from './AssessmentLauncher';
+import ReportsShelf from './AssessmentReports';
 import { GrowthChart, openLog } from './AssessmentGrowth';
 import { PersonalPlanSection, ReportCardSection, ReviewsSection, SkillsReportButton } from './PlacementReports';
 
@@ -324,6 +325,7 @@ export default function PlacementResults({ data }: { data: McData }) {
           </div>
           <ConceptNeedsPanel bank={bank} sessions={sessions} name={st.name} />
           <PracticeSkillGrid bank={bank} studentId={st.id} name={st.name} />
+          <ReportsShelf bank={bank} data={data} sessions={sessions} shown={shown} name={st.name} studentId={st.id} />
           <SessionDetail data={data} bank={bank} s={shown} name={st.name} all={sessions} />
           {saved?.current && (
             <button type="button" className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => { if (window.confirm(`Mark ${st.name}'s unfinished assessment as stopped? Every answer is kept, and the next one starts fresh.`) && saved?.current) mergeStyleRow(placementOwner(st.id), { current: null, sessions: [...(saved.sessions ?? []), { ...saved.current, stoppedAt: new Date().toISOString(), currentId: undefined }] }); }}>

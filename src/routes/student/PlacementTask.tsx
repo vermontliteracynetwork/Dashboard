@@ -40,6 +40,8 @@ import './PlacementTask.css';
 export interface SavedPlacement {
   current?: PlacementSession;
   sessions?: PlacementSession[];
+  /** Build Queue 864: the progress monitoring goal she sets (a grade equivalent by a date) */
+  goal?: { level: number; by: string } | null;
 }
 
 // Build Queue 801 (her words: "questions should always be multiple choice (even if its just two opens) never an input field"):
