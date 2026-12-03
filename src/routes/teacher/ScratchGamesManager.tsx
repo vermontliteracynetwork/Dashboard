@@ -59,7 +59,7 @@ export default function ScratchGamesManager() {
 
   return (
     <div className="content-well stack">
-      <strong>🕹️ Arcade Games</strong>
+      <strong>Arcade Games</strong>
       <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
         MIT Scratch projects shown in the in-world Arcade. Paste a project link (like scratch.mit.edu/projects/1214576217/) and students can play any of these anytime, unlimited replay, and heart their favorites. Tags let kids search and filter the shelf.
       </p>
@@ -129,7 +129,7 @@ export default function ScratchGamesManager() {
                   className={`btn chip-filter-sm ${tagFilter === t ? 'btn-primary' : ''}`}
                   onClick={() => setTagFilter(tagFilter === t ? null : t)}
                 >
-                  🏷️ {t}
+                  {t}
                 </button>
               ))}
             </div>
@@ -220,7 +220,7 @@ function ScratchGameRow({ game, onDelete }: { game: ScratchGame; onDelete: () =>
         </div>
         {error && <p style={{ color: '#c0392b', fontSize: '0.8rem', margin: 0 }}>{error}</p>}
         <div className="row" style={{ gap: 8 }}>
-          <button className="btn btn-sm btn-primary" style={{ minHeight: 44 }} disabled={!editTitle.trim()} onClick={save}>✅ Save</button>
+          <button className="btn btn-sm btn-primary" style={{ minHeight: 44 }} disabled={!editTitle.trim()} onClick={save}>Save</button>
           <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setEditing(false)}>Cancel</button>
         </div>
       </div>
@@ -241,7 +241,7 @@ function ScratchGameRow({ game, onDelete }: { game: ScratchGame; onDelete: () =>
           </div>
         )}
       </div>
-      <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={startEdit} aria-label={`Edit ${game.title}`}>✏️ Edit</button>
+      <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={startEdit} aria-label={`Edit ${game.title}`}>Edit</button>
       {confirmDelete ? (
         <>
           <button className="btn btn-sm btn-danger" style={{ minHeight: 44 }} onClick={onDelete}>Confirm</button>
@@ -249,7 +249,7 @@ function ScratchGameRow({ game, onDelete }: { game: ScratchGame; onDelete: () =>
         </>
       ) : (
         <button className="btn btn-sm btn-danger" style={{ minHeight: 44 }} onClick={() => setConfirmDelete(true)} aria-label={`Delete ${game.title}`}>
-          🗑️
+          
         </button>
       )}
     </div>

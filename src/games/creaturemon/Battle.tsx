@@ -16,6 +16,23 @@ import { IMG, abName, abv, LINES, STRONG, TYPE_COLOR, battleXp, displayName, for
 type MoveId = 'tackle' | 'special' | 'guard' | 'berry' | 'dodge';
 interface F { name: string; formId: string; level: number; type: CType; hp: number; max: number; atk: number; def: number; spd: number; guard: boolean; berry: boolean; abs: AbilityId[] }
 const UI = `${IMG}ui/`;
+// Build Queue 865 (her words: "creaturemon battles add move buttons, students want more action, physical movements, need
+// to choose specific power ups, and general more control and less automation of their creature they are playing"):
+// the student walks their creature left and right on the island and jumps, Tackle only reaches when it is close, hits
+// push the other creature back, and the student picks 2 power ups before the battle and fires each one when they want.
+// Power up orbs also drop on the island now and then: walk over one to get another use.
+type PowerId = 'boots' | 'shell' | 'gem' | 'spring' | 'focus' | 'berry';
+const POWER_UPS: { id: PowerId; name: string; icon: string; how: string }[] = [
+  { id: 'boots', name: 'Speed boots', icon: 'play', how: 'Run 2 times as fast and moves recharge faster, for 8 seconds.' },
+  { id: 'shell', name: 'Iron shell', icon: 'shield', how: 'Every hit on you is half as strong, for 8 seconds.' },
+  { id: 'gem', name: 'Power gem', icon: 'star', how: 'Your hits are 50% stronger, for 8 seconds.' },
+  { id: 'spring', name: 'Spring legs', icon: 'target_2', how: 'Jump higher and stay up longer, so dodging is easier, for 8 seconds.' },
+  { id: 'focus', name: 'Focus charm', icon: 'thunder', how: 'Your special move recharges 3 times faster, for 8 seconds.' },
+  { id: 'berry', name: 'Extra berry', icon: 'meat', how: 'One more Berry snack, right away.' },
+];
+const PW_SECS = 8000;
+const TACKLE_REACH = 34; // how close (in parts of the island, out of 100) a Tackle reaches
+const START = { me: 30, foe: 70 };
 const fighter = (formId: string, level: number, name: string, abs: AbilityId[] = []): F => {
   const s = statsAt(form(formId), level); const max = Math.round(s.hp * 1.5);
   return { name, formId, level, type: line(formId).type, hp: max, max, atk: s.atk, def: s.def, spd: s.spd, guard: false, berry: true, abs };
@@ -61,6 +78,15 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const [windup, setWindup] = useState<'me' | 'foe' | null>(null);
   const [dodging, setDodging] = useState<{ me?: boolean; foe?: boolean }>({});
   const dodgeUntil = useRef({ me: 0, foe: 0 });
+  // 865: where each creature stands on the island (0 is the left edge, 100 the right), and the power ups
+  const [pos, setPos] = useState(START); const posR = useRef(START); posR.current = pos;
+  const held = useRef<{ left: boolean; right: boolean }>({ left: false, right: false });
+  const foeGoal = useRef<number | null>(null);
+  const [pwPick, setPwPick] = useState<PowerId[]>(() => { try { return JSON.parse(localStorage.getItem('cm-powers') || '') as PowerId[]; } catch { return ['boots', 'gem']; } });
+  const [pwUses, setPwUses] = useState<Partial<Record<PowerId, number>>>({});
+  const [pwOn, setPwOn] = useState<Partial<Record<PowerId, number>>>({}); const pwOnR = useRef(pwOn); pwOnR.current = pwOn;
+  const pwActive = (id: PowerId) => (pwOnR.current[id] ?? 0) > Date.now();
+  const [orb, setOrb] = useState<{ x: number; kind: PowerId } | null>(null); const orbR = useRef(orb); orbR.current = orb;
   const hop = (s: 'me' | 'foe', ms = 650) => { setDodging((d) => ({ ...d, [s]: true })); window.setTimeout(() => setDodging((d) => ({ ...d, [s]: false })), ms); };
   const dealt = useRef(0); const taken = useRef(0);
   const arenaRef = useRef<HTMLDivElement>(null); const meRef = useRef<HTMLDivElement>(null); const foeRef = useRef<HTMLDivElement>(null);
@@ -121,7 +147,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     return false;
   };
   const beginTeam = (list: Mon[], foes: { formId: string; level: number }[]) => {
-    used.current = []; myQ.current = list.slice(1); foeQ.current = foes.slice(1);
+    used.current = []; myQ.current = list.slice(1); foeQ.current = foes.slice(1); startPowers();
     const a = mkMe(list[0]), b = mkFoe(foes[0]);
     setMe(a); setFoe(b); setPhase('fight'); setStage('choose'); setRound(0); focusRef.current = 0.6; sfx.chime(); dealt.current = 0; taken.current = 0;
     meR.current = a; foeR.current = b;
@@ -129,7 +155,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     wait(1200, () => next(a));
   };
   const begin = (m: Mon, f: { formId: string; level: number }) => {
-    used.current = []; myQ.current = []; foeQ.current = [];
+    used.current = []; myQ.current = []; foeQ.current = []; startPowers();
     const fresh = cm.sRef.current.mons.find((x) => x.uid === m.uid) ?? m; used.current.push(fresh);
     const foeAb = Math.random() < 0.35 ? [rollAbility({})!].filter(Boolean) : [];
     const a = fighter(fresh.formId, fresh.level, displayName(fresh), fresh.abilities ?? []), b = fighter(f.formId, f.level, `${wildFoe ? 'Wild ' : ''}${form(f.formId).name}`, foeAb);
@@ -139,6 +165,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     add(`${a.name} faces ${b.name}!${abWords} Ready, go!`);
     wait(1200, () => next(a));
   };
+  function startPowers() { setPwUses(Object.fromEntries(pwPick.map((id) => [id, 1]))); setPwOn({}); setOrb(null); orbR.current = null; }
   const pickMine = (m: Mon) => { setMine(m); uiSound('cursor-1'); if (foePick) begin(m, foePick); else setPhase('foe'); };
   const pickFoe = (f: { formId: string; level: number }) => { setFoePick(f); if (mine) begin(mine, f); };
 
@@ -223,7 +250,21 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
         add(`${a2.name} uses ${moveName(a2, m)}, but ${d2.name} jumps out of the way!${other === 'me' ? ' Great dodge!' : ''}`, false);
         return;
       }
+      // 865: a Tackle only reaches a creature that is close
+      if (m === 'tackle' && Math.abs(posR.current.foe - posR.current.me) > TACKLE_REACH) {
+        sfx.boing(); add(side === 'me' ? `${a2.name} tackles the air. Too far! Walk closer with the arrows.` : `${a2.name} tackles, but ${d2.name} is too far away!`, false);
+        return;
+      }
       const r = doMove({ ...a2, guard: m === 'guard' ? false : a2.guard }, d2, m, side, foc);
+      const lost = d2.hp - r.d.hp;
+      if (lost > 0) {
+        // power ups: the gem hits harder, the shell takes half
+        let k = 1; if (side === 'me' && pwActive('gem')) k *= 1.5; if (side === 'foe' && pwActive('shell')) k *= 0.5;
+        if (k !== 1) { const n = Math.max(1, Math.round(lost * k)); r.d = { ...r.d, hp: Math.max(0, d2.hp - n) }; if (side === 'me') dealt.current += n - lost; else taken.current += n - lost; }
+        // a hit pushes the other creature back
+        const push = m === 'special' ? 7 : 11;
+        setPos((p) => { const q = side === 'me' ? { ...p, foe: Math.min(92, p.foe + push) } : { ...p, me: Math.max(8, p.me - push) }; posR.current = q; return q; });
+      }
       const na = nap(r.a, side);
       if (side === 'me') { meR.current = na; foeR.current = r.d; setMe(na); setFoe(r.d); } else { foeR.current = na; meR.current = r.d; setFoe(na); setMe(r.d); }
       add(r.text, false);
@@ -241,14 +282,16 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const act = (m: MoveId) => {
     if (m === 'dodge') {
       if (!meR.current || !live.current || hold.current || Date.now() < ready.dodge) return;
-      uiSound('select-1'); sfx.pop(); dodgeUntil.current.me = Date.now() + (cm.calm ? 900 : 700); hop('me', cm.calm ? 900 : 700);
-      setReady((r) => ({ ...r, dodge: Date.now() + CD.dodge })); return;
+      const air = (cm.calm ? 900 : 700) * (pwActive('spring') ? 1.6 : 1);
+      uiSound('select-1'); sfx.pop(); dodgeUntil.current.me = Date.now() + air; hop('me', air);
+      setReady((r) => ({ ...r, dodge: Date.now() + CD.dodge * (pwActive('boots') ? 0.6 : 1) })); return;
     }
     const a = meR.current; if (!a || !live.current || hold.current || busy.current.me || (m === 'berry' && !a.berry) || Date.now() < ready[m]) return;
     uiSound('select-1');
     const go = (foc: number) => {
       if ((m === 'tackle' || m === 'special') && foeR.current && Math.random() < Math.min(0.22, 0.06 + foeR.current.spd * 0.004)) window.setTimeout(() => { dodgeUntil.current.foe = Date.now() + 500; hop('foe', 600); }, 120);
-      busy.current.me = true; setReady((r) => ({ ...r, [m]: Date.now() + CD[m] })); if (foc >= 1 && m !== 'guard' && m !== 'berry') showGlow('me', 'power'); applyHit('me', m, foc); };
+      const cdk = (pwActive('boots') ? 0.6 : 1) * (m === 'special' && pwActive('focus') ? 0.33 : 1);
+      busy.current.me = true; setReady((r) => ({ ...r, [m]: Date.now() + CD[m] * cdk })); if (foc >= 1 && m !== 'guard' && m !== 'berry') showGlow('me', 'power'); applyHit('me', m, foc); };
     if (m === 'special' && learn) {
       if (chargesRef.current > 0) { setCharges((c) => c - 1); go(1); return; }
       hold.current = true; setStage('power');
@@ -273,6 +316,10 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
         const m: MoveId = f2.hp < f2.max * 0.4 && f2.berry ? 'berry'
           : f2.hp <= myHit && !f2.guard && Math.random() < 0.3 ? 'guard'
           : tm >= 1 && Math.random() < 0.45 ? 'special' : 'tackle';
+        // 865: the other creature walks in to tackle, and backs off after
+        const far = Math.abs(posR.current.foe - posR.current.me) > TACKLE_REACH - 4;
+        if (m === 'tackle' && far) { foeGoal.current = posR.current.me + 24; if (phaseRef.current === 'fight') foeThink(); return; }
+        if (m !== 'tackle' && Math.random() < 0.4) foeGoal.current = Math.min(90, posR.current.me + 40 + Math.random() * 15);
         busy.current.foe = true;
         if (m === 'tackle' || m === 'special') {
           // the wind up: a clear warning before every attack, longer in calm mode
@@ -285,7 +332,50 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   };
   const phaseRef = useRef(phase); phaseRef.current = phase;
   useEffect(() => () => window.clearTimeout(foeLoop.current), []);
+  // 865: walking. Held arrow buttons (or the arrow keys) move the student's creature; the other creature walks to its goal.
+  useEffect(() => {
+    if (phase !== 'fight') return;
+    let raf = 0, last = performance.now(), nextOrb = performance.now() + 12000;
+    const step = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (live.current && !hold.current) {
+        const p = posR.current; let { me: mx, foe: fx2 } = p;
+        const mySpd = (14 + (meR.current?.spd ?? 30) * 0.12) * (pwActive('boots') ? 2 : 1) * (cm.calm ? 0.8 : 1);
+        const dir = (held.current.right ? 1 : 0) - (held.current.left ? 1 : 0);
+        if (dir) mx = Math.max(8, Math.min(fx2 - 12, mx + dir * mySpd * dt));
+        const g = foeGoal.current;
+        if (g !== null) {
+          const fs = (12 + (foeR.current?.spd ?? 30) * 0.1) * (cm.calm ? 0.7 : 1);
+          const d = g - fx2; if (Math.abs(d) < 1) foeGoal.current = null; else fx2 = Math.max(mx + 12, Math.min(92, fx2 + Math.sign(d) * Math.min(Math.abs(d), fs * dt)));
+        }
+        if (mx !== p.me || fx2 !== p.foe) { const q = { me: mx, foe: fx2 }; posR.current = q; setPos(q); }
+        // a power up orb drops on the island now and then; walk over it to get one more use
+        if (now > nextOrb && !orbR.current) { nextOrb = now + 15000 + Math.random() * 8000; const kinds = pwPick.length ? pwPick : POWER_UPS.map((x) => x.id); const o = { x: 12 + Math.random() * 40, kind: kinds[Math.floor(Math.random() * kinds.length)] }; orbR.current = o; setOrb(o); sfx.pop(); }
+        const o = orbR.current;
+        if (o && Math.abs(o.x - mx) < 6) { orbR.current = null; setOrb(null); sfx.coin(); setPwUses((u) => ({ ...u, [o.kind]: (u[o.kind] ?? 0) + 1 })); add(`You got a ${POWER_UPS.find((x) => x.id === o.kind)?.name}! Tap it when you want it.`, false); }
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    const key = (e: KeyboardEvent, down: boolean) => {
+      if (e.key === 'ArrowLeft') held.current.left = down; else if (e.key === 'ArrowRight') held.current.right = down;
+      else if (down && (e.key === 'ArrowUp' || e.key === ' ')) act('dodge'); else return;
+      e.preventDefault();
+    };
+    const kd = (e: KeyboardEvent) => key(e, true), ku = (e: KeyboardEvent) => key(e, false);
+    window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); held.current = { left: false, right: false }; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+  const firePower = (id: PowerId) => {
+    if (!live.current || hold.current || !(pwUses[id] ?? 0)) return;
+    setPwUses((u) => ({ ...u, [id]: (u[id] ?? 0) - 1 })); uiSound('select-1'); sfx.chime(); showGlow('me', 'power');
+    const pw = POWER_UPS.find((x) => x.id === id)!;
+    if (id === 'berry') { const a = meR.current; if (a) { const n = { ...a, berry: true }; meR.current = n; setMe(n); } add(`Extra berry! ${meR.current?.name} can have one more Berry snack.`, false); return; }
+    setPwOn((o) => ({ ...o, [id]: Date.now() + PW_SECS })); add(`${pw.name}! ${pw.how}`, false);
+  };
   const next = (a: F) => {
+    setPos(START); posR.current = START; foeGoal.current = null;
     setStage('choose'); setRound((x) => x + 1); busy.current = { me: false, foe: false };
     live.current = true; add(`Go, ${a.name}! Tap your moves.`); foeThink();
   };
@@ -296,8 +386,8 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     : phase === 'foe' ? 'Tap Battle under the creature you want to battle. Or tap New opponents.'
     : phase === 'done' ? (won ? (wildFoe ? 'You won! Tap Throw orb to catch it.' : 'You won! Tap Battle again or Done.') : 'Good try! Tap Battle again or Done.')
     : stage === 'power' ? 'Answer the question to charge your special move. The battle waits for you.'
-    : learn ? `Battle! When the other creature flashes !, tap Dodge. Your special move needs a charge${charges ? ` (${charges} left)` : ': tap it to answer a question'}.`
-    : 'Battle! When the other creature flashes !, tap Dodge. Guard blocks for 2 seconds.';
+    : learn ? `Walk with the arrows, get close to Tackle, and Jump when the other creature flashes !. Your special move needs a charge${charges ? ` (${charges} left)` : ': tap it to answer a question'}.`
+    : 'Walk with the arrows, get close to Tackle, and Jump when the other creature flashes !. Guard blocks for 2 seconds.';
   useEffect(() => { if (phase === 'pick' || phase === 'foe') say(doNow); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [phase]);
 
   // Build Queue 729 (her words: "battles should be heart related and xp bar. show health meters on left and right sides.
@@ -306,7 +396,8 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const side = (f: F, s: 'me' | 'foe') => {
     const ff = form(f.formId); const back = s === 'me' && !!ff.sprite.back;
     return (
-      <div className={`cmb-side side-${s}${fx?.side === s ? (fx.hit ? ' hit' : ' miss') : ''}${lunge === s ? ' lunge' : ''}${falling[s] ? ' falling' : ''}${windup === s ? ' windup' : ''}${dodging[s] ? ' dodging' : ''}`}>
+      <div className={`cmb-side side-${s}${fx?.side === s ? (fx.hit ? ' hit' : ' miss') : ''}${lunge === s ? ' lunge' : ''}${falling[s] ? ' falling' : ''}${windup === s ? ' windup' : ''}${dodging[s] ? ' dodging' : ''}${s === 'me' && (pwActive('boots') || pwActive('gem') || pwActive('shell')) ? ' powered' : ''}`}
+        style={{ left: `calc(${pos[s]}% - 110px)`, right: 'auto' }}>
         <div className="cmb-stand" ref={s === 'me' ? meRef : foeRef}>
           {back ? <img className="cmb-back" src={`${IMG}forms/${ff.id}_back.png`} alt="" style={{ height: Math.min(170, ff.sprite.fh * Math.max(1, Math.floor(150 / ff.sprite.fh))) }} />
             : <Sprite f={ff} px={Math.min(150, 60 + ff.stage * 26)} anim={fx?.side === s && fx.hit ? 'hurt' : 'idle'} style={s === 'me' ? { transform: 'scaleX(-1)' } : undefined} />}
@@ -325,7 +416,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     { id: 'special', icon: 'thunder', name: (f) => line(f.formId).special.name, how: (f) => `${f.type} move. Strong vs ${STRONG[f.type].join(' and ')}`, cls: 'orange' },
     { id: 'guard', icon: 'shield', name: () => 'Guard', how: () => 'Block most of the next hit', cls: 'grey' },
     { id: 'berry', icon: 'meat', name: () => 'Berry snack', how: (f) => (f.berry ? 'Get health back (once)' : 'Eaten'), cls: 'grey' },
-    { id: 'dodge', icon: 'target_2', name: () => 'Dodge', how: () => 'Jump out of the way when the other creature winds up', cls: 'grey' },
+    { id: 'dodge', icon: 'target_2', name: () => 'Jump', how: () => 'Jump out of the way when the other creature winds up', cls: 'grey' },
   ];
 
   return (
@@ -385,6 +476,20 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
                   <div className="lo-skill"><img src={`${UI}i_thunder.png`} alt="" /><span><small>Special move</small><b>{line(sf.id).special.name}</b><em>Strong vs {STRONG[line(sf.id).type].join(' and ')}</em></span></div>
                   <div className="lo-abs">{(selM.abilities ?? []).length ? (selM.abilities ?? []).map((a) => <span key={a} className="cm-ab">{abName(a, sf.stage)}</span>) : <small>No abilities yet</small>}</div>
                   <span className="lo-xp"><small>XP to Lv {selM.level + 1}</small><XpBar m={selM} /></span>
+                  <div className="lo-pw" role="group" aria-label="Pick 2 power ups">
+                    <small>Pick 2 power ups for this battle ({pwPick.length} of 2)</small>
+                    <div className="lo-pw-grid">
+                      {POWER_UPS.map((pw) => {
+                        const on = pwPick.includes(pw.id);
+                        return (
+                          <button key={pw.id} type="button" className={`lo-pw-btn${on ? ' on' : ''}`} aria-pressed={on} title={pw.how}
+                            onClick={() => { uiSound('cursor-1'); setPwPick((cur) => { const n = on ? cur.filter((x) => x !== pw.id) : [...cur, pw.id].slice(-2); try { localStorage.setItem('cm-powers', JSON.stringify(n)); } catch { /* fine */ } return n; }); }}>
+                            <img src={`${UI}i_${pw.icon}.png`} alt="" /><b>{pw.name}</b><em>{pw.how}</em>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   <button type="button" className="lo-go" disabled={teamMode ? !picks.length : false} onClick={confirm}>{teamMode ? `Confirm team (${picks.length})` : 'Confirm'}</button>
                 </>
               )}
@@ -406,7 +511,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
       )}
       {(phase === 'fight' || phase === 'done') && me && foe && (
         <div className="cmb-arena" ref={arenaRef}>
-          <IslandStage calm={cm.calm} falling={falling}>{side(foe, 'foe')}{side(me, 'me')}</IslandStage>
+          <IslandStage calm={cm.calm} falling={falling}>{side(foe, 'foe')}{side(me, 'me')}{orb && phase === 'fight' && <span className="cmb-orb" style={{ left: `${orb.x}%` }} aria-label={`${POWER_UPS.find((x) => x.id === orb.kind)?.name} power up orb. Walk over it.`}><img src={`${UI}i_${POWER_UPS.find((x) => x.id === orb.kind)?.icon}.png`} alt="" /></span>}</IslandStage>
           <FightHud round={round} left={{ name: me.name, level: me.level, type: me.type, hp: me.hp, max: me.max, guard: me.guard, abs: me.abs, stage: stg(me), formId: me.formId, sub: myQ.current.length ? `${myQ.current.length} more` : undefined }}
             right={{ name: foe.name, level: foe.level, type: foe.type, hp: foe.hp, max: foe.max, guard: foe.guard, abs: foe.abs, stage: stg(foe), formId: foe.formId, sub: foeQ.current.length ? `${foeQ.current.length} more` : undefined }} />
           {mine && <span className="fh-xp"><img src={`${UI}i_star.png`} alt="" /><small>XP</small><XpBar m={cm.sRef.current.mons.find((m) => m.uid === mine.uid) ?? mine} /></span>}
@@ -416,20 +521,42 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
             <>
               {/* 743: round action buttons in the bottom corners, like her mobile fighter: Guard and Berry on the left,
                   the special move and a big Tackle on the right */}
+              {/* 865: walk and jump on the left, the power ups in the middle, the moves on the right */}
               <div className="fb fb-left">
-                {MOVES.filter((mv) => mv.id === 'dodge' || mv.id === 'guard' || mv.id === 'berry').map((mv) => (
-                  <button key={mv.id} type="button" className={`fb-btn ${mv.id}`} disabled={stage !== 'choose' || (mv.id === 'berry' && !me.berry)} onClick={() => act(mv.id)} title={mv.how(me)} aria-label={`${mv.name(me)}: ${mv.how(me)}`}
-                    style={{ ['--cd' as string]: `${cdPct(mv.id)}%` } as React.CSSProperties} data-cooling={cdPct(mv.id) > 0 || undefined}>
+                {(['left', 'right'] as const).map((d) => (
+                  <button key={d} type="button" className={`fb-btn walk ${d}`} disabled={stage !== 'choose'} aria-label={d === 'left' ? 'Walk left' : 'Walk right'}
+                    onPointerDown={(e) => { e.preventDefault(); held.current[d] = true; }} onPointerUp={() => { held.current[d] = false; }} onPointerLeave={() => { held.current[d] = false; }} onPointerCancel={() => { held.current[d] = false; }}
+                    onContextMenu={(e) => e.preventDefault()} style={d === 'right' ? { order: 3 } : undefined}>
+                    <span className="fb-arrow" aria-hidden>{d === 'left' ? '◀' : '▶'}</span><small>{d === 'left' ? 'Left' : 'Right'}</small>
+                  </button>
+                ))}
+                {MOVES.filter((mv) => mv.id === 'dodge').map((mv) => (
+                  <button key={mv.id} type="button" className="fb-btn dodge" disabled={stage !== 'choose'} onClick={() => act(mv.id)} aria-label={`${mv.name(me)}: ${mv.how(me)}`} title={mv.how(me)}
+                    style={{ ['--cd' as string]: `${cdPct(mv.id)}%`, order: 2 } as React.CSSProperties} data-cooling={cdPct(mv.id) > 0 || undefined}>
                     <img src={`${UI}i_${mv.icon}.png`} alt="" /><small>{mv.name(me)}</small>
                   </button>
                 ))}
               </div>
+              {pwPick.length + Object.keys(pwUses).length > 0 && (
+                <div className="fb fb-mid">
+                  {POWER_UPS.filter((pw) => pwPick.includes(pw.id) || (pwUses[pw.id] ?? 0) > 0).map((pw) => {
+                    const left = pwUses[pw.id] ?? 0, on = pwActive(pw.id);
+                    return (
+                      <button key={pw.id} type="button" className={`fb-btn pw${on ? ' on' : ''}`} disabled={stage !== 'choose' || !left || on} onClick={() => firePower(pw.id)} aria-label={`${pw.name}: ${pw.how} ${left} left`} title={pw.how}>
+                        <img src={`${UI}i_${pw.icon}.png`} alt="" /><small>{pw.name}</small>
+                        <span className="fb-charge">{on ? 'on' : `x${left}`}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <div className="fb fb-right">
-                {MOVES.filter((mv) => mv.id === 'special' || mv.id === 'tackle').map((mv) => (
-                  <button key={mv.id} type="button" className={`fb-btn ${mv.id}`} disabled={stage !== 'choose'} onClick={() => act(mv.id)} title={mv.how(me)} aria-label={`${mv.name(me)}: ${mv.how(me)}`}
+                {MOVES.filter((mv) => mv.id === 'guard' || mv.id === 'berry' || mv.id === 'special' || mv.id === 'tackle').map((mv) => (
+                  <button key={mv.id} type="button" className={`fb-btn ${mv.id}`} disabled={stage !== 'choose' || (mv.id === 'berry' && !me.berry)} onClick={() => act(mv.id)} title={mv.how(me)} aria-label={`${mv.name(me)}: ${mv.how(me)}`}
                     style={{ ['--cd' as string]: `${cdPct(mv.id)}%`, ...(mv.id === 'special' ? { background: `radial-gradient(circle at 35% 30%, #fff8, ${TYPE_COLOR[me.type]} 55%, #1d2238)` } : {}) } as React.CSSProperties} data-cooling={cdPct(mv.id) > 0 || undefined}>
                     <img src={`${UI}i_${mv.icon}.png`} alt="" /><small>{mv.name(me)}</small>
                     {mv.id === 'special' && learn && <span className="fb-charge" aria-label={`${charges} charges`}>{charges ? `x${charges}` : 'Q'}</span>}
+                    {mv.id === 'tackle' && Math.abs(pos.foe - pos.me) > TACKLE_REACH && <span className="fb-far">too far</span>}
                   </button>
                 ))}
               </div>

@@ -71,7 +71,7 @@ export default function SelCheckInLog() {
     return (
       <div className="sel-print-area">
         <div className="sel-print-toolbar">
-          <button className="btn" onClick={() => window.print()}>🖨️ Print / Save as PDF</button>
+          <button className="btn" onClick={() => window.print()}>Print / Save as PDF</button>
           <button className="btn" onClick={() => setPrinting(null)}>✕ Close</button>
         </div>
         {printing.map((c) => (
@@ -114,7 +114,7 @@ export default function SelCheckInLog() {
         </p>
 
         <div className="content-well stack selr-builder" style={{ gap: 10 }}>
-          <h2 style={{ margin: 0 }}>📈 Team report (PDF)</h2>
+          <h2 style={{ margin: 0 }}>Team report (PDF)</h2>
           <p style={{ margin: 0, opacity: 0.8 }}>Line graphs on top, then the zone, time of day, energy, feeling and tool counts, every note word for word, and one row per check-in with every field. For the student's therapists, SLP, OT and BCBA.</p>
           <div className="row-wrap" style={{ gap: 10, alignItems: 'flex-end' }}>
             <label className="stack" style={{ gap: 4 }}>Student
@@ -141,7 +141,7 @@ export default function SelCheckInLog() {
             ))}
           </div>
           <div className="row-wrap" style={{ gap: 10, alignItems: 'center' }}>
-            <button type="button" className="btn btn-primary" disabled={!repStudent || !zones.length} onClick={() => setReport(true)} style={{ minHeight: 44 }}>📈 Make the report</button>
+            <button type="button" className="btn btn-primary" disabled={!repStudent || !zones.length} onClick={() => setReport(true)} style={{ minHeight: 44 }}>Make the report</button>
             {repStudent && <span style={{ opacity: 0.8 }}>{reportRows.length} check-in{reportRows.length === 1 ? '' : 's'} match</span>}
           </div>
         </div>
@@ -154,7 +154,7 @@ export default function SelCheckInLog() {
             ))}
           </select>
           <button className="btn btn-sm" disabled={selectedIds.length === 0} onClick={() => setPrinting(rows.filter((r) => selectedIds.includes(r.id)))}>
-            🖨️ Print selected ({selectedIds.length})
+            Print selected ({selectedIds.length})
           </button>
         </div>
 
@@ -172,11 +172,11 @@ export default function SelCheckInLog() {
                   </div>
                   <div className="score-meta">
                     {new Date(c.timestamp).toLocaleString()}
-                    {c.noteText ? ' · ✏️ note attached' : ''}
+                    {c.noteText ? ' · note attached' : ''}
                     {c.recheckDueAt ? (c.recheckCompleted ? ` · re-check done (${c.recheckZone ? SEL_ZONE_LABELS[c.recheckZone] : '—'})` : ' · re-check pending') : ''}
                   </div>
                 </div>
-                <button className="btn btn-sm" onClick={() => setPrinting([c])}>🖨️ View / Print</button>
+                <button className="btn btn-sm" onClick={() => setPrinting([c])}>View / Print</button>
               </div>
             ))}
           </div>

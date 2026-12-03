@@ -11,7 +11,7 @@ import { dayOf, useQuestionLog, type QLogEntry } from '../../lib/questionLog';
 // day in order, per student, with totals. Print and CSV on both.
 type E = QLogEntry & { studentId: string };
 const secs = (ms: number) => (ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))}s` : `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`);
-const OUT: Record<E['outcome'], string> = { right: '✅ Right', skipped: '⏭️ Skipped', left: '🚪 Left' };
+const OUT: Record<E['outcome'], string> = { right: 'Right', skipped: 'Skipped', left: 'Left' };
 const firstTry = (e: E) => e.outcome === 'right' && e.tries.length === 1;
 const longDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
@@ -64,12 +64,12 @@ export default function QuestionReports() {
     <div className="app-shell">
       <TeacherNav />
       <div className="container stack qr">
-        <h1>📝 Question reports</h1>
+        <h1>Question reports</h1>
         <p style={{ margin: 0, opacity: 0.75 }}>Every question students see in every game: their answers in order, how many tries, and how long each took. Logging started October 14, 2026.</p>
         <div className="qr-controls">
           <div className="az-log-tabs big" role="tablist">
-            <button type="button" role="tab" aria-selected={view === 'game'} className={view === 'game' ? 'on' : ''} onClick={() => setView('game')}>🎮 By game</button>
-            <button type="button" role="tab" aria-selected={view === 'day'} className={view === 'day' ? 'on' : ''} onClick={() => setView('day')}>📅 By day</button>
+            <button type="button" role="tab" aria-selected={view === 'game'} className={view === 'game' ? 'on' : ''} onClick={() => setView('game')}>By game</button>
+            <button type="button" role="tab" aria-selected={view === 'day'} className={view === 'day' ? 'on' : ''} onClick={() => setView('day')}>By day</button>
           </div>
           <label>Student <select id="qr-who" value={who} onChange={(e) => setWho(e.target.value)}><option value="all">Every student</option>{students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           {view === 'game' ? (
@@ -82,8 +82,8 @@ export default function QuestionReports() {
             <label>Day <select id="qr-day" value={dayPick} onChange={(e) => setDay(e.target.value)}>{days.length ? days.map((d) => <option key={d} value={d}>{longDay(d)}</option>) : <option value="">No days yet</option>}</select></label>
           )}
           <span style={{ flex: 1 }} />
-          <button type="button" className="btn" onClick={csv} disabled={!list.length}>⬇️ Download CSV</button>
-          <button type="button" className="btn" onClick={() => window.print()} disabled={!list.length}>🖨️ Print</button>
+          <button type="button" className="btn" onClick={csv} disabled={!list.length}>Download CSV</button>
+          <button type="button" className="btn" onClick={() => window.print()} disabled={!list.length}>Print</button>
         </div>
 
         {!list.length && <p style={{ opacity: 0.7 }}>No questions here yet. They show up as soon as a student answers questions in a game.</p>}

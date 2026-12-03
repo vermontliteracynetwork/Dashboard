@@ -1,4 +1,4 @@
-import { SUPPORT_LABELS, result, type PlacementBank, type PlacementSession } from '../../../lib/mathPlacement';
+import { SUPPORT_LABELS, result, sessionTiming, type PlacementBank, type PlacementSession } from '../../../lib/mathPlacement';
 import { esc, printPage } from './PlacementReports';
 
 // Build Queue 839 (her words: "show prior logs so i can open them in a new view and also download and print. when we
@@ -108,8 +108,8 @@ function rowsHtml(bank: PlacementBank, sessions: PlacementSession[]) {
     const r = s.answers.length ? result(bank, s) : null;
     const t = Date.parse(s.finishedAt ?? s.stoppedAt ?? s.startedAt);
     const right = s.answers.filter((a) => a.correct).length;
-    const mins = Math.round(s.answers.reduce((a, x) => a + x.ms, 0) / 60000);
-    return `<tr><td>${new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td><td>${s.finishedAt ? 'Finished' : s.stoppedAt ? 'Stopped early' : 'In progress'}</td><td class="c">${(s.startTheta ?? 5).toFixed(1)}</td><td class="c">${r ? r.level.toFixed(1) : ''}</td><td>${r && s.finishedAt ? bandOf(r.level, t).label : ''}</td><td class="c">${s.answers.length}</td><td class="c">${s.answers.length ? Math.round((right / s.answers.length) * 100) + '%' : ''}</td><td class="c">${mins} min</td></tr>`;
+    const tm = sessionTiming(s); // Build Queue 863
+    return `<tr><td>${new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td><td class="c">${tm.startClock}</td><td>${s.finishedAt ? 'Finished' : s.stoppedAt ? 'Stopped early' : 'In progress'}</td><td class="c">${(s.startTheta ?? 5).toFixed(1)}</td><td class="c">${r ? r.level.toFixed(1) : ''}</td><td>${r && s.finishedAt ? bandOf(r.level, t).label : ''}</td><td class="c">${s.answers.length}</td><td class="c">${s.answers.length ? Math.round((right / s.answers.length) * 100) + '%' : ''}</td><td class="c">${tm.minutes} min</td></tr>`;
   }).join('');
 }
 
@@ -123,7 +123,7 @@ export function printGrowth(bank: PlacementBank, sessions: PlacementSession[], n
     <p class="small">${legend()}</p>
     <p><b>Latest grade equivalent:</b> ${pts.length ? pts[pts.length - 1].level.toFixed(1) : 'none'} &nbsp; <b>Growth per month:</b> ${rate === null ? 'needs two assessments' : (rate >= 0 ? '+' : '') + rate.toFixed(2)} (a grade 5 student is expected to gain about 0.09 a month)</p>
     <h2>Assessment history</h2>
-    <table><thead><tr><th>Date</th><th>Status</th><th class="c">Started at</th><th class="c">Grade equivalent</th><th>Benchmark</th><th class="c">Questions</th><th class="c">Accuracy</th><th class="c">Time</th></tr></thead><tbody>${rowsHtml(bank, sessions)}</tbody></table>
+    <table><thead><tr><th>Date</th><th class="c">Start time</th><th>Status</th><th class="c">Started at</th><th class="c">Grade equivalent</th><th>Benchmark</th><th class="c">Questions</th><th class="c">Accuracy</th><th class="c">Minutes</th></tr></thead><tbody>${rowsHtml(bank, sessions)}</tbody></table>
     <p class="small">Benchmark categories compare the result with where a grade 5 student is expected to be on that date: At/Above Benchmark (within 0.1 of a grade below or higher), On Watch (0.1 to 0.5 below), Intervention (0.5 to 1.0 below), Urgent Intervention (more than 1.0 below).</p>`, true);
 }
 
@@ -150,6 +150,6 @@ export function openLog(bank: PlacementBank, s: PlacementSession, name: string) 
     </div>
     <style>@media print { .noprint { display: none } }</style>
     <h1>${esc(name)}: Math Assessment, ${day}</h1>
-    <p><b>Status:</b> ${s.finishedAt ? 'Finished' : s.stoppedAt ? 'Stopped early' : 'In progress'} &nbsp; <b>Started at:</b> ${(s.startTheta ?? 5).toFixed(1)} &nbsp; <b>Grade equivalent:</b> ${r ? `${r.level.toFixed(1)} (${r.levelLabel})` : 'no answers'} &nbsp; <b>Right:</b> ${s.answers.filter((a) => a.correct).length} of ${s.answers.length}</p>
+    <p><b>Status:</b> ${s.finishedAt ? 'Finished' : s.stoppedAt ? 'Stopped early' : 'In progress'} &nbsp; <b>Started at:</b> ${(s.startTheta ?? 5).toFixed(1)} &nbsp; <b>Grade equivalent:</b> ${r ? `${r.level.toFixed(1)} (${r.levelLabel})` : 'no answers'} &nbsp; <b>Right:</b> ${s.answers.filter((a) => a.correct).length} of ${s.answers.length} &nbsp; <b>Start time:</b> ${sessionTiming(s).startClock} &nbsp; <b>Total:</b> ${sessionTiming(s).minutes} min</p>
     <table><thead><tr><th class="c">#</th><th>Question</th><th>Their answer</th><th>Correct answer</th><th class="c">Result</th><th class="c">Time</th><th>Tools used</th></tr></thead><tbody>${rows}</tbody></table>`, true, false);
 }

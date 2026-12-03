@@ -9,15 +9,18 @@ import { formatMoney } from '../../lib/money';
 import type { EarnMethod, MarketplaceItem, MarketplaceItemKind } from '../../types';
 
 const KIND_LABELS: Record<MarketplaceItemKind, string> = {
-  font: '🔤 Font',
-  color: '🎨 Color',
-  voice: '🔊 Voice',
-  powerup: '🎫 Power-Up',
-  prize: '🎁 Prize',
-  furniture: '🛋️ Home/Furniture',
+  font: 'Font',
+  color: 'Color',
+  voice: 'Voice',
+  powerup: 'Power-Up',
+  prize: 'Prize',
+  furniture: 'Home/Furniture',
 };
+// Build Queue 857 (her words: "remove home/furniture from marketplace"): furniture can no longer be made or sold. The
+// label stays so the type is complete; every picker below skips it.
+const KINDS = (Object.keys(KIND_LABELS) as MarketplaceItemKind[]).filter((k) => k !== 'furniture');
 
-const STARTER_CATEGORIES = ['Free Time', 'Pets', 'Build a House', 'Tools', 'Fonts', 'Text Colors', 'Highlight Colors', 'Whiteboard Markers', 'Voices', 'Power-Ups', 'Seasonal'];
+const STARTER_CATEGORIES = ['Free Time', 'Pets', 'Tools', 'Fonts', 'Text Colors', 'Highlight Colors', 'Whiteboard Markers', 'Voices', 'Power-Ups', 'Seasonal'];
 
 // A separate, class-wide bonus for finishing the WHOLE day's assignment
 // (both Math and Literacy complete) — on top of the per-activity rewards
@@ -48,7 +51,7 @@ function AssignmentRewardSettings() {
 
   return (
     <div className="chrome-frame stack" style={{ padding: 16 }}>
-      <h3 style={{ marginTop: 0 }}>🎉 Whole-Assignment Completion Reward</h3>
+      <h3 style={{ marginTop: 0 }}>Whole-Assignment Completion Reward</h3>
       <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
         An extra bonus given the moment a student finishes BOTH Math and Literacy for the day, on top of what
         every activity already pays.
@@ -74,9 +77,9 @@ function AssignmentRewardSettings() {
               save({ enabled, type: next, amount, itemId });
             }}
           >
-            <option value="coins">💰 Extra Class Cash</option>
-            <option value="marketplaceItem">🎁 A marketplace item</option>
-            <option value="spin">🎡 A bonus daily spin</option>
+            <option value="coins">Extra Class Cash</option>
+            <option value="marketplaceItem">A marketplace item</option>
+            <option value="spin">A bonus daily spin</option>
           </select>
           {type === 'coins' && (
             <div className="row" style={{ gap: 4 }}>
@@ -126,7 +129,7 @@ function EmotePricesSettings() {
 
   return (
     <div className="chrome-frame stack" style={{ padding: 16 }}>
-      <h3 style={{ marginTop: 0 }}>😊 Emote Prices</h3>
+      <h3 style={{ marginTop: 0 }}>Emote Prices</h3>
       <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
         Emotes use bundled art, not the catalog below, but you can still reprice them here. Standard is{' '}
         {formatMoney(STANDARD_PRICE_CENTS.emote)}–{formatMoney(specialtyPrice('emote'))}.
@@ -234,7 +237,7 @@ function ItemRow({ item }: { item: MarketplaceItem }) {
               <span style={{ fontSize: '0.6rem', opacity: 0.55 }}>standard: {formatMoney(std)}</span>
             ) : (
               <span style={{ fontSize: '0.6rem', color: 'var(--danger)', fontWeight: 700 }} title={`Standard for ${item.kind} is ${formatMoney(std)} (${formatMoney(specialty)} for specialty)`}>
-                ⚠️ standard is {formatMoney(std)}
+                standard is {formatMoney(std)}
               </span>
             );
           })()}
@@ -245,7 +248,7 @@ function ItemRow({ item }: { item: MarketplaceItem }) {
             <button className="btn btn-sm" onClick={() => setConfirmDelete(false)}>Cancel</button>
           </>
         ) : (
-          <button className="btn btn-sm btn-danger" style={{ marginLeft: 'auto' }} onClick={() => setConfirmDelete(true)}>🗑️</button>
+          <button className="btn btn-sm btn-danger" style={{ marginLeft: 'auto' }} onClick={() => setConfirmDelete(true)}>Delete</button>
         )}
       </div>
       <div className="row-wrap" style={{ alignItems: 'center', gap: 8 }}>
@@ -359,6 +362,7 @@ export default function MarketplaceManager() {
   const existingCategories = [...new Set([...STARTER_CATEGORIES, ...marketplaceItems.map((it) => it.category)])];
   const searchLower = search.trim().toLowerCase();
   const visibleItems = marketplaceItems.filter((it) => {
+    if (it.kind === 'furniture') return false;
     if (kindFilter !== 'all' && it.kind !== kindFilter) return false;
     if (!searchLower) return true;
     return (
@@ -403,7 +407,7 @@ export default function MarketplaceManager() {
     <div className="app-shell">
       <TeacherNav />
       <div className="container stack">
-        <h1>🛍️ Marketplace</h1>
+        <h1>Marketplace</h1>
         <p style={{ opacity: 0.75, fontSize: '0.85rem', margin: 0 }}>
           Full control over everything students can buy: fonts, colors, voices, power-ups, and prizes. Set prices,
           categories, tags, and an optional date window for seasonal or limited-time items. (Characters and Emotes
@@ -414,7 +418,7 @@ export default function MarketplaceManager() {
         <EmotePricesSettings />
 
         <div className="chrome-frame stack" style={{ padding: 16 }}>
-          <h3 style={{ marginTop: 0 }}>➕ New Item</h3>
+          <h3 style={{ marginTop: 0 }}>New Item</h3>
           <div className="row-wrap" style={{ alignItems: 'flex-end' }}>
             <div>
               <label>Type</label>
@@ -433,7 +437,7 @@ export default function MarketplaceManager() {
                   }
                 }}
               >
-                {(Object.keys(KIND_LABELS) as MarketplaceItemKind[]).map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
+                {KINDS.map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
               </select>
             </div>
             <div>
@@ -444,7 +448,7 @@ export default function MarketplaceManager() {
               <label>Category</label>
               <select value={category} onChange={(e) => setCategory(e.target.value)}>
                 {existingCategories.map((c) => <option key={c} value={c}>{c}</option>)}
-                <option value="__custom">➕ New category…</option>
+                <option value="__custom">New category…</option>
               </select>
               {category === '__custom' && (
                 <input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} placeholder="Category name" style={{ marginTop: 4 }} />
@@ -472,7 +476,7 @@ export default function MarketplaceManager() {
                       setPrice(((checked ? specialtyPrice(k) : STANDARD_PRICE_CENTS[k]) / 100).toFixed(2));
                     }}
                   />
-                  ✨ Specialty / seasonal (+25%)
+                  Specialty / seasonal (+25%)
                 </label>
               )}
             </div>
@@ -517,13 +521,13 @@ export default function MarketplaceManager() {
 
         <div className="row-wrap" style={{ alignItems: 'center' }}>
           <button className={`btn btn-sm ${kindFilter === 'all' ? 'btn-primary' : ''}`} onClick={() => setKindFilter('all')}>All</button>
-          {(Object.keys(KIND_LABELS) as MarketplaceItemKind[]).map((k) => (
+          {KINDS.map((k) => (
             <button key={k} className={`btn btn-sm ${kindFilter === k ? 'btn-primary' : ''}`} onClick={() => setKindFilter(k)}>{KIND_LABELS[k]}</button>
           ))}
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="🔍 Search name, category, or tag…"
+            placeholder="Search name, category, or tag…"
             style={{ marginLeft: 'auto', minWidth: 220 }}
           />
         </div>

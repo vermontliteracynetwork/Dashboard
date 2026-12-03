@@ -81,20 +81,20 @@ export default function GusLibraryPanel() {
       <div className="stack" style={{ gap: 8 }}>
         {all.map((a) => (
           <div key={a.id} className="row-wrap" style={{ gap: 8, alignItems: 'center', opacity: a.hidden ? 0.55 : 1 }}>
-            <span style={{ flex: '1 1 240px' }}><strong>{a.title}</strong>{a.builtIn ? ' (built in)' : ''}<br /><small>❓ {a.question} · ✍️ "{a.starter}"</small></span>
-            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => navigate('/student/library')}>👀 Preview</button>
-            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => { setDraft(toDraft(a)); setMsg(''); }}>✏️ Edit</button>
-            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => toggleHidden(a)}>{a.hidden ? '🙈 Hidden: show it' : '👁️ Showing: hide it'}</button>
-            {!a.builtIn && <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => remove(a)}>🗑️ Delete</button>}
+            <span style={{ flex: '1 1 240px' }}><strong>{a.title}</strong>{a.builtIn ? ' (built in)' : ''}<br /><small>{a.question} · "{a.starter}"</small></span>
+            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => navigate('/student/library')}>Preview</button>
+            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => { setDraft(toDraft(a)); setMsg(''); }}>Edit</button>
+            <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => toggleHidden(a)}>{a.hidden ? 'Hidden: show it' : 'Showing: hide it'}</button>
+            {!a.builtIn && <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => remove(a)}>Delete</button>}
           </div>
         ))}
       </div>
-      {!draft && <button type="button" className="btn btn-primary" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => { setDraft({ ...EMPTY }); setMsg(''); }}>➕ Add an article</button>}
+      {!draft && <button type="button" className="btn btn-primary" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => { setDraft({ ...EMPTY }); setMsg(''); }}>Add an article</button>}
       {draft && (
         <div className="stack" style={{ gap: 10, padding: 12, border: '2px solid var(--border, #ccc)', borderRadius: 12 }}>
           <div className="row-wrap" style={{ gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: '1 1 320px' }}>{field('Article link', draft.url, (v) => setDraft({ ...draft, url: v }), 'https://kids.kiddle.co/...')}</div>
-            <button type="button" className="btn" style={{ minHeight: 44 }} onClick={importLink} disabled={busy || !draft.url.trim()}>{busy ? 'Fetching…' : draft.blocks?.length ? '🔄 Fetch again' : '⬇️ Fetch the article'}</button>
+            <button type="button" className="btn" style={{ minHeight: 44 }} onClick={importLink} disabled={busy || !draft.url.trim()}>{busy ? 'Fetching…' : draft.blocks?.length ? 'Fetch again' : 'Fetch the article'}</button>
           </div>
           {field('Title', draft.title, (v) => setDraft({ ...draft, title: v }))}
           {field('Question students answer', draft.question, (v) => setDraft({ ...draft, question: v }), 'Why do cats purr?')}
@@ -104,9 +104,9 @@ export default function GusLibraryPanel() {
           {field('Naming words that mean more than one (cats, kittens)', draft.plurals, (v) => setDraft({ ...draft, plurals: v }))}
           <small style={{ opacity: 0.75 }}>Use "be" in action words for answers like "they are happy". Words Gus does not know yet are added for this article.</small>
           <div className="row-wrap" style={{ gap: 8 }}>
-            <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} onClick={save}>💾 Save article</button>
+            <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} onClick={save}>Save article</button>
             <button type="button" className="btn" style={{ minHeight: 44 }} onClick={() => { setDraft(null); setMsg(''); }}>Cancel</button>
-            {draft.builtIn && <button type="button" className="btn" style={{ minHeight: 44 }} onClick={() => { const seed = SEED_ARTICLES.find((x) => x.id === draft.id); if (seed) { saveAll(mine.filter((x) => x.id !== seed.id)); setDraft(null); setMsg('Back to the built-in version.'); } }}>↩ Reset to built in</button>}
+            {draft.builtIn && <button type="button" className="btn" style={{ minHeight: 44 }} onClick={() => { const seed = SEED_ARTICLES.find((x) => x.id === draft.id); if (seed) { saveAll(mine.filter((x) => x.id !== seed.id)); setDraft(null); setMsg('Back to the built-in version.'); } }}>Reset to built in</button>}
           </div>
         </div>
       )}

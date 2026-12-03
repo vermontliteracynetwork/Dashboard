@@ -18,6 +18,10 @@ import {
   type PlacementItem,
   type PlacementSession,
   startLevelFor,
+  earlierQuestions,
+  conceptEvidence,
+  withReserve,
+  breakLengths,
 } from '../../lib/mathPlacement';
 import { makeId } from '../../lib/id';
 import { type BreakOption } from '../../lib/assessmentBreak';
@@ -36,6 +40,8 @@ import './PlacementTask.css';
 export interface SavedPlacement {
   current?: PlacementSession;
   sessions?: PlacementSession[];
+  /** Build Queue 864: the progress monitoring goal she sets (a grade equivalent by a date) */
+  goal?: { level: number; by: string } | null;
 }
 
 // Build Queue 801 (her words: "questions should always be multiple choice (even if its just two opens) never an input field"):
@@ -83,7 +89,8 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   /** Build Queue 787: what is on screen, for the teacher's live view */
   onLive?: (l: LiveScreen) => void;
   /** Build Queue 789: the student picked a break on the choice board (the Assessments app waits for the teacher's timer) */
-  onBreakChoice?: (c: BreakOption | null) => void;
+  /** Build Queue 861: with the break length from the settings (fixed, or the one the student picked) */
+  onBreakChoice?: (c: BreakOption | null, minutes?: number) => void;
   /** changes when the teacher answers "no break now": close the choice board */
   closeBoardSignal?: number;
   /** Build Queue 827: the join code this test runs under */
@@ -106,9 +113,13 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   // Build Queue 789: the break choice board, and the break picked while the teacher sets the time
   const [breakBoard, setBreakBoard] = useState(false);
   const [breakPicked, setBreakPicked] = useState<BreakOption | null>(null);
+  // Build Queue 861: the break picked, waiting for the student to pick how long
+  const [breakAct, setBreakAct] = useState<BreakOption | null>(null);
+  const lengths = breakLengths(settings);
   const [boardOptions, setBoardOptions] = useState<BreakOption[]>([]);
   const lastOffered = useRef<string[]>([]);
-  useEffect(() => { if (closeBoardSignal) { setBreakBoard(false); setBreakPicked(null); } }, [closeBoardSignal]);
+  useEffect(() => { if (closeBoardSignal) { setBreakBoard(false); setBreakPicked(null); setBreakAct(null); } }, [closeBoardSignal]);
+  const takeBreak = (o: BreakOption, minutes: number) => { setBreakAct(null); setBreakPicked(o); onBreakChoice?.(o, minutes); };
   const breaksOn = !!onBreakChoice && settings.breakEvery >= 3;
   // Build Queue 835: every tool open at any point during a question is recorded with its answer
   const usedTools = useRef<Set<string>>(new Set());
@@ -209,8 +220,12 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       return;
     }
     const from = settings.startAt ?? startLevelFor(bank, saved.sessions);
-    const first = nextItem(bank, { ...newSession('', settings.maxItems, from), wordEvery: settings.wordEvery ?? 8 });
-    const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id, code, wordEvery: settings.wordEvery ?? 8 };
+    // Build Queue 859: no question from an earlier assessment (the one set aside here counts too)
+    const before = [...(saved.sessions ?? []), ...(left && !left.finishedAt ? [left] : [])];
+    // Build Queue 860: and it starts from what the earlier ones showed about each concept
+    const earlier = preview ? {} : { ...earlierQuestions(before), prior: conceptEvidence(bank, before) };
+    const first = nextItem(bank, { ...newSession('', settings.maxItems, from), wordEvery: settings.wordEvery ?? 8, ...earlier });
+    const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id, code, wordEvery: settings.wordEvery ?? 8, ...earlier };
     setSession(s);
     setItem(first);
     // Build Queue 838 (her words: "keep all logs of prior assessment"): an unfinished one is kept as stopped early
@@ -262,6 +277,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       setBoardOptions(opts);
       setBreakBoard(true);
       setBreakPicked(null);
+      setBreakAct(null);
     }
     setSession(final);
     setValue('');
@@ -409,13 +425,24 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       {breakBoard && (
         <div className="mp-overlay">
           <div className="mp-card mp-break-card">
-            {!breakPicked ? (
+            {breakAct && !breakPicked ? (
+              <>
+                <div className="mp-prompt-row"><h2 className="mp-title">{breakAct.title}</h2><Listen text="How long do you need a break?" /></div>
+                <p className="mp-text-lg">How long do you need a break?</p>
+                <div className="mp-board">
+                  {lengths.map((m) => (
+                    <button key={m} type="button" className="mp-board-choice" onClick={() => { listen(`${m} minutes`); takeBreak(breakAct, m); }}>{m} min</button>
+                  ))}
+                </div>
+                <button type="button" className="mp-idk" onClick={() => setBreakAct(null)}>Pick a different break</button>
+              </>
+            ) : !breakPicked ? (
               <>
                 <div className="mp-prompt-row"><h2 className="mp-title">Break time!</h2><Listen text="Break time! Pick your break." /></div>
                 <p className="mp-text-lg">You filled your meter. Pick your break.</p>
                 <div className="mp-board">
                   {boardOptions.map((o) => (
-                    <button key={o.id} type="button" className="mp-board-choice" onClick={() => { setBreakPicked(o); onBreakChoice?.(o); listen(o.title); }}>
+                    <button key={o.id} type="button" className="mp-board-choice" onClick={() => { listen(o.title); if (lengths.length > 1) setBreakAct(o); else takeBreak(o, lengths[0]); }}>
                       {o.cover ? <img src={o.cover} alt="" className="mp-board-cover" /> : <span className="mp-board-icon" aria-hidden>{o.icon}</span>}
                       {o.title}
                     </button>
@@ -425,8 +452,8 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
               </>
             ) : (
               <>
-                <div className="mp-prompt-row"><h2 className="mp-title">{breakPicked.title}</h2><Listen text="Your teacher is setting your break time." /></div>
-                <p className="mp-text-lg">Your teacher is setting your break time. Your spot is saved.</p>
+                <div className="mp-prompt-row"><h2 className="mp-title">{breakPicked.title}</h2><Listen text="Your break is starting. Your spot is saved." /></div>
+                <p className="mp-text-lg">Your break is starting. Your spot is saved.</p>
                 <div className="as-wait" aria-hidden><span /><span /><span /></div>
                 <button type="button" className="mp-idk" onClick={() => setBreakPicked(null)}>Pick a different break</button>
               </>
@@ -460,8 +487,10 @@ export function usePlacementBank() {
   const [bank, setBank] = useState<PlacementBank | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    import('../../lib/mathCurriculum/placementBank.json')
-      .then((m) => setBank(m.default as unknown as PlacementBank))
+    // Build Queue 859: the practice bank rides along as a reserve, so a student who has taken many assessments still
+    // gets questions they have never seen in one
+    Promise.all([import('../../lib/mathCurriculum/placementBank.json'), import('../../lib/mathCurriculum/practiceBank.json')])
+      .then(([a, b]) => setBank(withReserve(a.default as unknown as PlacementBank, b.default as unknown as PlacementBank)))
       .catch(() => setFailed(true));
   }, []);
   return { bank, failed };

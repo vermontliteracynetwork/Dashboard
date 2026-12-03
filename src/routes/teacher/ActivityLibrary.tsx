@@ -1,3 +1,4 @@
+import TeacherIcon from '../../components/TeacherIcon';
 import { useState } from 'react';
 import { useStore } from '../../store/store';
 import QuizEditor, { validateQuizQuestions, sanitizeQuizQuestions } from './QuizEditor';
@@ -68,7 +69,7 @@ function ArticleEditor({ articles, onChange }: { articles: ArticleSnapshot[]; on
                 onChange={(e) => setUrls((prev) => prev.map((u, idx) => (idx === i ? e.target.value : u)))}
               />
               <button className="btn btn-sm btn-primary" disabled={loadingIndex === i || !url.trim()} onClick={() => fetchArticle(i)}>
-                {loadingIndex === i ? 'Fetching…' : fetched ? '🔄 Re-fetch' : '📥 Fetch Article'}
+                {loadingIndex === i ? 'Fetching…' : fetched ? 'Re-fetch' : 'Fetch Article'}
               </button>
               {urls.length > 1 && (
                 <button
@@ -82,7 +83,7 @@ function ArticleEditor({ articles, onChange }: { articles: ArticleSnapshot[]; on
                 </button>
               )}
             </div>
-            {errors[i] && <p style={{ color: 'var(--danger)', fontSize: '0.82rem', margin: 0 }}>⚠️ {errors[i]}</p>}
+            {errors[i] && <p style={{ color: 'var(--danger)', fontSize: '0.82rem', margin: 0 }}>{errors[i]}</p>}
             {fetched && (
               <div className="row" style={{ gap: 8 }}>
                 <span className="tag-pill" style={{ background: 'var(--success)', color: '#fff' }}>✓ Ready</span>
@@ -95,7 +96,7 @@ function ArticleEditor({ articles, onChange }: { articles: ArticleSnapshot[]; on
       })}
       {urls.length < MAX_ARTICLES_PER_TASK && (
         <button className="btn btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setUrls((prev) => [...prev, ''])}>
-          ➕ Add another article to compare
+          Add another article to compare
         </button>
       )}
       <p style={{ fontSize: '0.78rem', opacity: 0.7, margin: 0 }}>
@@ -206,8 +207,8 @@ function SentenceBuilderEditor({ parts, onChange }: { parts: SentencePart[]; onC
 
       {parts.length < MAX_ORGANIZER_PARTS && (
         <div className="row-wrap">
-          <button className="btn btn-sm" onClick={addBlank}>➕ Add a colored blank</button>
-          <button className="btn btn-sm" onClick={addConnector}>➕ Add a connecting word</button>
+          <button className="btn btn-sm" onClick={addBlank}>Add a colored blank</button>
+          <button className="btn btn-sm" onClick={addConnector}>Add a connecting word</button>
         </div>
       )}
       <p style={{ fontSize: '0.78rem', opacity: 0.7, margin: 0 }}>
@@ -281,7 +282,7 @@ function LinkChoiceEditor({ content, onChange }: { content: LinkChoiceContent; o
                 {!videoId && opt.url && (
                   <label className="row" style={{ gap: 6, fontSize: '0.72rem', marginTop: 4 }}>
                     <input type="checkbox" checked={opt.embed ?? false} onChange={(e) => updateOption(opt.id, { embed: e.target.checked })} />
-                    📺 Play right here (only sites built for embedding, like Scratch's <code>/embed</code> links)
+                    Play right here (only sites built for embedding, like Scratch's <code>/embed</code> links)
                   </label>
                 )}
               </div>
@@ -311,7 +312,7 @@ function LinkChoiceEditor({ content, onChange }: { content: LinkChoiceContent; o
       </div>
 
       {options.length < MAX_LINK_CHOICE_OPTIONS && (
-        <button className="btn btn-sm" style={{ alignSelf: 'flex-start' }} onClick={addOption}>➕ Add another option</button>
+        <button className="btn btn-sm" style={{ alignSelf: 'flex-start' }} onClick={addOption}>Add another option</button>
       )}
       <p style={{ fontSize: '0.78rem', opacity: 0.7, margin: 0 }}>
         The student sees these as cards with the cover image and duration, and picks just one. They're never asked to do all of them.
@@ -383,7 +384,7 @@ export const activityToTaskSnapshot = (a: ActivityLibraryItem): Task => ({
 // exactly as before, nothing is deleted or migrated.
 const CREATABLE_TASK_TYPES: TaskType[] = ['quiz', 'link', 'video', 'platformer', 'diary', 'placement']; // Build Queue 582: Diary entry; 780: math check-in
 const CREATABLE_TASK_TYPE_LABELS: Partial<Record<TaskType, string>> = {
-  platformer: '🎮 Native Game (in-game quiz, e.g. Platformer)',
+  platformer: 'Native Game (in-game quiz, e.g. Platformer)',
 };
 
 export function TaskEditor({
@@ -450,7 +451,7 @@ export function TaskEditor({
             placeholder="e.g. Sound Drill Review"
           />
           {matchedNotice && (
-            <p style={{ fontSize: '0.78rem', color: 'var(--purple-dark)', margin: '4px 0 0' }}>↩️ {matchedNotice}</p>
+            <p style={{ fontSize: '0.78rem', color: 'var(--purple-dark)', margin: '4px 0 0' }}>{matchedNotice}</p>
           )}
         </div>
         <div>
@@ -477,7 +478,7 @@ export function TaskEditor({
         <div className="stack">
           {task.type === 'platformer' && (
             <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
-              🎮 These are the questions that pop up during the game, every time the character gets hit, or every
+              These are the questions that pop up during the game, every time the character gets hit, or every
               minute if they haven't been hit yet. Add at least one. Pull in a saved set below to reuse questions
               from a regular quiz.
             </p>
@@ -511,7 +512,7 @@ export function TaskEditor({
               checked={task.link?.embed ?? false}
               onChange={(e) => setTask({ ...task, link: { url: task.link?.url ?? '', embed: e.target.checked } })}
             />
-            📺 Play right here in the app (only works for sites built for it, like Scratch's{' '}
+            Play right here in the app (only works for sites built for it, like Scratch's{' '}
             <code>/embed</code> project links, most sites block this and will show a blank box)
           </label>
         </div>
@@ -591,7 +592,7 @@ export function TaskEditor({
               onChange={(e) => setTask({ ...task, offscreen: { instructions: task.offscreen?.instructions ?? '', photoRequired: e.target.checked } })}
               style={{ marginRight: 6 }}
             />
-            📸 Require a photo of their work before they can check this off
+            Require a photo of their work before they can check this off
           </label>
         </div>
       )}
@@ -658,7 +659,7 @@ export function TaskEditor({
                   setTask({ ...task, quiz: { questions: task.quiz?.questions ?? [], shuffleAnswers: task.quiz?.shuffleAnswers, shuffleQuestions: e.target.checked } })
                 }
               />
-              🔀 Shuffle question order each time
+              Shuffle question order each time
             </label>
             <label className="row" style={{ gap: 6 }}>
               <input
@@ -668,7 +669,7 @@ export function TaskEditor({
                   setTask({ ...task, quiz: { questions: task.quiz?.questions ?? [], shuffleQuestions: task.quiz?.shuffleQuestions, shuffleAnswers: e.target.checked } })
                 }
               />
-              🔀 Shuffle multiple-choice answer order
+              Shuffle multiple-choice answer order
             </label>
           </div>
         </div>
@@ -733,7 +734,7 @@ export function TaskEditor({
               setTask({ ...task, wordchain: { startWord: task.wordchain?.startWord ?? '', steps } });
             }}
           >
-            ➕ Add step
+            Add step
           </button>
         </div>
       )}
@@ -802,7 +803,7 @@ export function TaskEditor({
           <div className="stack">
             {quizIssues.length > 0 && (
               <div className="content-well" style={{ background: '#fdecea', color: 'var(--danger)' }}>
-                <strong style={{ fontSize: '0.85rem' }}>⚠️ Fix before saving:</strong>
+                <strong style={{ fontSize: '0.85rem' }}>Fix before saving:</strong>
                 <ul style={{ margin: '4px 0 0', paddingLeft: 20, fontSize: '0.8rem' }}>
                   {quizIssues.map((issue) => <li key={issue}>{issue}</li>)}
                 </ul>
@@ -823,7 +824,7 @@ export function TaskEditor({
                   onSave(cleaned);
                 }}
               >
-                💾 Save Activity
+                Save Activity
               </button>
               <button className="btn" onClick={onCancel}>Cancel</button>
             </div>
@@ -860,11 +861,11 @@ export function CreateActivityForm({ subject }: { subject?: Subject }) {
         </p>
         {!subject && creating && (
           <div className="subject-tabs">
-            <button className={`subject-tab-btn tab-math ${pickedSubject === 'math' ? 'active' : ''}`} onClick={() => setPickedSubject('math')}>🔢 Math</button>
-            <button className={`subject-tab-btn tab-literacy ${pickedSubject === 'literacy' ? 'active' : ''}`} onClick={() => setPickedSubject('literacy')}>📚 Literacy</button>
+            <button className={`subject-tab-btn tab-math ${pickedSubject === 'math' ? 'active' : ''}`} onClick={() => setPickedSubject('math')}>Math</button>
+            <button className={`subject-tab-btn tab-literacy ${pickedSubject === 'literacy' ? 'active' : ''}`} onClick={() => setPickedSubject('literacy')}>Literacy</button>
           </div>
         )}
-        {!creating && <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => setCreating(true)}>➕ New Activity</button>}
+        {!creating && <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => setCreating(true)}>New Activity</button>}
         {creating && (
           <>
             <TaskEditor
@@ -944,10 +945,10 @@ export function ActivityLibraryBrowse({
       <div className="zone-header-bar">Activity Library — build it once, use it everywhere</div>
       <div style={{ padding: 14 }} className="stack">
         <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
-          Tap "Add" to send a card into a plan (or drag it, on a larger screen). ⭐ marks daily activities, set from Edit.
+          Tap "Add" to send a card into a plan (or drag it, on a larger screen). marks daily activities, set from Edit.
         </p>
         <input
-          placeholder={subject ? "🔍 Search this subject's activities…" : '🔍 Search activities…'}
+          placeholder={subject ? "Search this subject's activities…" : 'Search activities…'}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ width: '100%' }}
@@ -983,7 +984,7 @@ export function ActivityLibraryBrowse({
                 style={{ minHeight: 32, fontSize: '0.75rem' }}
                 onClick={() => setActiveTagFilters((f) => (f.includes(t) ? f.filter((x) => x !== t) : [...f, t]))}
               >
-                🏷️ {t}
+                {t}
               </button>
             ))}
             {activeTagFilters.length > 0 && (
@@ -1036,16 +1037,16 @@ export function ActivityLibraryBrowse({
                   </div>
                   <div className="library-card-body">
                         <div className="row-wrap" style={{ gap: 4 }}>
-                          {!subject && <span className="tag-pill">{a.subject === 'math' ? '🔢 Math' : '📚 Literacy'}</span>}
-                          {a.isDaily && <span className="badge-pill badge-daily">⭐ Daily</span>}
-                          {onTodaysPlan && <span className="badge-pill badge-onplan">📌 On today's plan</span>}
+                          {!subject && <span className="tag-pill">{a.subject === 'math' ? 'Math' : 'Literacy'}</span>}
+                          {a.isDaily && <span className="badge-pill badge-daily">Daily</span>}
+                          {onTodaysPlan && <span className="badge-pill badge-onplan">On today's plan</span>}
                         </div>
                         <div className="set-card-title">{a.title || '(untitled)'}</div>
                         {!compact && <div className="set-card-meta">{TASK_TYPE_LABELS[a.type]}</div>}
                         {!compact && (a.tags?.length ?? 0) > 0 && (
                           <div className="row-wrap" style={{ gap: 3 }}>
                             {a.tags!.map((t) => (
-                              <span key={t} className="tag-pill" style={{ fontSize: '0.62rem', padding: '2px 8px' }}>🏷️ {t}</span>
+                              <span key={t} className="tag-pill" style={{ fontSize: '0.62rem', padding: '2px 8px' }}>{t}</span>
                             ))}
                           </div>
                         )}
@@ -1085,10 +1086,10 @@ export function ActivityLibraryBrowse({
                               onClick={() => { setEditingId(a.id); setEditingTags(a.tags ?? []); }}
                               title="Edit"
                             >
-                              {compact ? '✏️' : 'Edit'}
+                              {compact ? <TeacherIcon name="pencil" label="Edit" /> : 'Edit'}
                             </button>
                             <button className="btn btn-sm btn-danger" onClick={() => deleteLibraryActivity(a.id)} title="Delete">
-                              {compact ? '🗑️' : 'Delete'}
+                              {compact ? <TeacherIcon name="trash" label="Delete" /> : 'Delete'}
                             </button>
                             <button
                               className="btn btn-sm btn-success library-card-add-btn"

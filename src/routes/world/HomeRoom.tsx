@@ -1047,7 +1047,9 @@ export default function HomeRoom() {
   // way to discover it exists. Interior-only for v1 (yard is its own,
   // outdoor-themed catalog); the free STARTER_ITEMS set is unaffected.
   const marketplaceFurniture: PlaceableItem[] = marketplaceItems
-    .filter((it) => it.kind === 'furniture' && it.modelPath)
+    // Build Queue 857 (her words: "remove home/furniture from marketplace"; owned pieces "Keep as is"): only the pieces
+    // a student already bought still show, ready to place. Nothing new to buy.
+    .filter((it) => it.kind === 'furniture' && it.modelPath && !!student?.ownedHomeItemIds.includes(it.id))
     .map((it) => ({
       id: it.id,
       modelPath: it.modelPath!,

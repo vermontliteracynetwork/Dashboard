@@ -42,8 +42,8 @@ export default function ScoreHistory() {
     <div className="app-shell">
       <TeacherNav />
       <div className="container stack">
-        <h1>📊 Scores</h1>
-        <p style={{ margin: 0 }}><a href="#/teacher/question-reports">📝 Every question by game and by day: open Question reports</a></p>
+        <h1>Scores</h1>
+        <p style={{ margin: 0 }}><a href="#/teacher/question-reports">Every question by game and by day: open Question reports</a></p>
         <p style={{ opacity: 0.75, marginTop: -8 }}>
           Every finished quiz attempt. Students can retake a quiz any number of times, and each pass logs its own record here.
         </p>
@@ -57,8 +57,8 @@ export default function ScoreHistory() {
           </select>
           <select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value as 'all' | Subject)}>
             <option value="all">All subjects</option>
-            <option value="math">🔢 Math</option>
-            <option value="literacy">📚 Literacy</option>
+            <option value="math">Math</option>
+            <option value="literacy">Literacy</option>
           </select>
         </div>
 
@@ -74,7 +74,7 @@ export default function ScoreHistory() {
                   <div className="score-body">
                     <div className="score-title">{nameFor(a.studentId)}: {a.taskTitle}</div>
                     <div className="score-meta">
-                      {a.subject === 'math' ? '🔢 Math' : '📚 Literacy'} · {new Date(a.completedAt).toLocaleString()} · ⏱ {formatDuration(a.durationMs)}
+                      {a.subject === 'math' ? 'Math' : 'Literacy'} · {new Date(a.completedAt).toLocaleString()} · {formatDuration(a.durationMs)}
                     </div>
                   </div>
                   <div className="score-figure">

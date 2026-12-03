@@ -84,7 +84,7 @@ function MiniScreen({ live, item, finished, frame }: { live?: LiveScreen; item?:
 type Mode = 'watch' | 'draw' | 'control';
 const INKS = ['#6d5bd0', '#e0442e', '#1d6fe0', '#1f8a4c'];
 
-function ScreenControl({ frame, frozen, setFrozen, strokes, setStrokes, setDraft, onTap, fallback }: {
+export function ScreenControl({ frame, frozen, setFrozen, strokes, setStrokes, setDraft, onTap, fallback }: {
   frame: ScreenFrame | null; frozen: boolean; setFrozen: (v: boolean) => void; strokes: Stroke[]; setStrokes: (s: Stroke[]) => void; setDraft: (s: Stroke | null) => void;
   onTap: (x: number, y: number) => void; fallback: React.ReactNode;
 }) {

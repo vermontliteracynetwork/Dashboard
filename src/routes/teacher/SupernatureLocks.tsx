@@ -11,9 +11,9 @@ const REGION_LABEL: Record<string, string> = {
   antarctica: 'Antarctica', atlantic: 'Atlantic Ocean', pacific: 'Pacific Ocean', indian: 'Indian Ocean', arctic: 'Arctic Ocean', southern: 'Southern Ocean',
 };
 const OPTIONS: { id: Lock; label: string; does: string }[] = [
-  { id: 'hidden', label: '🚫 Hidden', does: 'Students never see it.' },
-  { id: 'explore', label: '📖 Explore only', does: 'Read and learn about it. No Habitat, no remix.' },
-  { id: 'remix', label: '🧬 Remix ok', does: 'Habitat, Creature Maker remix and battles.' },
+  { id: 'hidden', label: 'Hidden', does: 'Students never see it.' },
+  { id: 'explore', label: 'Explore only', does: 'Read and learn about it. No Habitat, no remix.' },
+  { id: 'remix', label: 'Remix ok', does: 'Habitat, Creature Maker remix and battles.' },
 ];
 
 export default function SupernatureLocks() {
@@ -29,7 +29,7 @@ export default function SupernatureLocks() {
       <TeacherNav />
       <div className="container stack">
         <div className="content-well stack" style={{ gap: 6 }}>
-          <h1 style={{ margin: 0 }}>🔮 Supernature creature approvals</h1>
+          <h1 style={{ margin: 0 }}>Supernature creature approvals</h1>
           <p style={{ margin: 0 }}>Choose how students can use each creature. Changes reach students right away.</p>
           <div className="row-wrap" style={{ gap: 8 }}>
             {OPTIONS.map((o) => <span key={o.id} className="tag-pill"><b>{o.label}</b>&nbsp;{o.does} ({counts(o.id)})</span>)}

@@ -12,12 +12,10 @@ export default function Passport() {
   const navigate = useNavigate();
   const currentStudentId = useStore((s) => s.currentStudentId);
   const students = useStore((s) => s.students);
-  const badges = useStore((s) => s.badges);
   const styleLooks = useStore((s) => s.styleLooks);
   const student = students.find((s) => s.id === currentStudentId);
   if (!student) return null;
 
-  const earnedBadges = badges.filter((b) => student.badgeIds.includes(b.id));
 
   return (
     <div className="container stack">
@@ -58,20 +56,6 @@ export default function Passport() {
           </div>
         </div>
 
-        <hr className="divider" />
-        <strong>Achievements</strong>
-        {earnedBadges.length === 0 ? (
-          <p style={{ opacity: 0.75 }}>No badges yet. Keep going!</p>
-        ) : (
-          <div className="row-wrap">
-            {earnedBadges.map((b) => (
-              <div className="badge-chip" key={b.id}>
-                <span style={{ fontSize: '1.8rem' }}>{b.icon}</span>
-                {b.name}
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );

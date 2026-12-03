@@ -3,7 +3,6 @@ import { addFreeze, freezesOf, resetStreakForTesting, setTodayCorrectForTesting,
 import { todayISO as todayIsoForStreak } from '../../lib/dates';
 import { useStore } from '../../store/store';
 import TeacherNav from '../../components/TeacherNav';
-import { AVATAR_CATALOG } from '../../store/badges';
 import { StylePortrait } from '../../style/StylePortrait';
 import { makeId } from '../../lib/id';
 import { todayISO } from '../../lib/dates';
@@ -54,7 +53,7 @@ function LiteracyFocusEditor({ student }: { student: Student }) {
 
   return (
     <div className="stack">
-      <strong>📚 Weekly Literacy Focus</strong>
+      <strong>Weekly Literacy Focus</strong>
       <p style={{ fontSize: '0.85rem', opacity: 0.75, margin: 0 }}>
         This student's phonics pattern(s), morpheme(s), and practice/spelling words for a date window, shown to
         them as a quick reference while they work on Literacy.
@@ -83,7 +82,7 @@ function LiteracyFocusEditor({ student }: { student: Student }) {
       </div>
       <div className="row-wrap">
         <button className="btn btn-sm btn-primary" disabled={!startDate || !endDate} onClick={publish}>
-          {active ? '💾 Update this week\'s focus' : '➕ Publish focus set'}
+          {active ? 'Update this week\'s focus' : 'Publish focus set'}
         </button>
         {active && (
           <button className="btn btn-sm btn-danger" onClick={() => deleteLiteracyFocusSet(active.id)}>Delete</button>
@@ -122,7 +121,7 @@ function SelZoneToolsEditor({ student }: { student: Student }) {
   const updateStudent = useStore((s) => s.updateStudent);
   return (
     <div className="stack">
-      <strong>🌈 Zones of Regulation Support Tools</strong>
+      <strong>Zones of Regulation Support Tools</strong>
       <p style={{ fontSize: '0.85rem', opacity: 0.75, margin: 0 }}>
         The tools offered to this student on the check-in support menu for each zone. Leave empty to use the
         curriculum-grounded default list.
@@ -167,7 +166,7 @@ function CustomToolsEditor({ student }: { student: Student }) {
         <div className="stack">
           {student.customTools.map((t) => (
             <div key={t.id} className="content-well space-between">
-              <span>🔗 <strong>{t.label}</strong> <span className="tag-pill">{t.subject === 'both' ? 'Math + Literacy' : t.subject === 'math' ? '🔢 Math' : '📚 Literacy'}</span></span>
+              <span>Link <strong>{t.label}</strong> <span className="tag-pill">{t.subject === 'both' ? 'Math + Literacy' : t.subject === 'math' ? 'Math' : 'Literacy'}</span></span>
               <button className="btn btn-sm btn-danger" onClick={() => remove(t.id)}>Delete</button>
             </div>
           ))}
@@ -181,7 +180,7 @@ function CustomToolsEditor({ student }: { student: Student }) {
           <option value="math">Math only</option>
           <option value="literacy">Literacy only</option>
         </select>
-        <button className="btn btn-sm btn-primary" disabled={!label.trim() || !url.trim()} onClick={add}>➕ Add</button>
+        <button className="btn btn-sm btn-primary" disabled={!label.trim() || !url.trim()} onClick={add}>Add</button>
       </div>
     </div>
   );
@@ -197,8 +196,8 @@ function TestResetEditor({ student }: { student: Student }) {
   const todayRight = streak.today?.day === todayIsoForStreak() ? streak.today.correct : 0;
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <span style={{ fontSize: '0.9rem', fontWeight: 700 }}>🔥 Daily Streak: {streak.count ?? 0} day{(streak.count ?? 0) === 1 ? '' : 's'} (best {streak.best ?? 0}) · today {Math.min(todayRight, streakGoal())} of {streakGoal()} right · 🧊 {freezesOf(streak)} freeze{freezesOf(streak) === 1 ? '' : 's'}</span>
-      <strong>🧪 Reset for testing</strong>
+      <span style={{ fontSize: '0.9rem', fontWeight: 700 }}>Daily Streak: {streak.count ?? 0} day{(streak.count ?? 0) === 1 ? '' : 's'} (best {streak.best ?? 0}) · today {Math.min(todayRight, streakGoal())} of {streakGoal()} right · {freezesOf(streak)} freeze{freezesOf(streak) === 1 ? '' : 's'}</span>
+      <strong>Reset for testing</strong>
       <p style={{ fontSize: '0.85rem', opacity: 0.75, margin: 0 }}>
         Sets {student.name}'s streaks to 0 (including the Daily Streak, with 1 free Streak Freeze, and the streak card shows again), clears today's Math and Literacy progress, and lets them spin the Daily Spin again. Money and past history are not touched.
       </p>
@@ -212,35 +211,9 @@ function TestResetEditor({ student }: { student: Student }) {
       )}
       {done && <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>✓ {student.name} is reset. Log in as them to test.</span>}
       <div className="row-wrap" style={{ gap: 8 }}>
-        <button className="btn btn-sm" style={{ minHeight: 40 }} onClick={() => { setTodayCorrectForTesting(student.id, streakGoal() - 1); setDone(false); }}>🔥 Set today to {streakGoal() - 1} right answers (one more saves the day)</button>
-        <button className="btn btn-sm" style={{ minHeight: 40 }} onClick={() => { addFreeze(student.id); setDone(false); }}>🧊 Give 1 Streak Freeze</button>
+        <button className="btn btn-sm" style={{ minHeight: 40 }} onClick={() => { setTodayCorrectForTesting(student.id, streakGoal() - 1); setDone(false); }}>Set today to {streakGoal() - 1} right answers (one more saves the day)</button>
+        <button className="btn btn-sm" style={{ minHeight: 40 }} onClick={() => { addFreeze(student.id); setDone(false); }}>Give 1 Streak Freeze</button>
       </div>
-    </div>
-  );
-}
-
-function AddStudentForm() {
-  const addStudent = useStore((s) => s.addStudent);
-  const [name, setName] = useState('');
-
-  return (
-    <div className="chrome-frame stack" style={{ padding: 18 }}>
-      <h3 style={{ marginTop: 0 }}>➕ Add a Student</h3>
-      <div className="row-wrap">
-        <input placeholder="Student's name" value={name} onChange={(e) => setName(e.target.value)} />
-        <button
-          className="btn btn-primary"
-          disabled={!name.trim()}
-          onClick={() => {
-            // The old avatar field keeps a default; students design their character at the Seamstress.
-            addStudent(name.trim(), AVATAR_CATALOG[0].id);
-            setName('');
-          }}
-        >
-          Add Student
-        </button>
-      </div>
-      <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.75 }}>Each student designs their own character at the 👗 Seamstress.</p>
     </div>
   );
 }
@@ -248,11 +221,9 @@ function AddStudentForm() {
 export default function StudentManager() {
   const students = useStore((s) => s.students);
   const updateStudent = useStore((s) => s.updateStudent);
-  const deleteStudent = useStore((s) => s.deleteStudent);
   const setFeatureToggle = useStore((s) => s.setFeatureToggle);
   const retrySyncNow = useStore((s) => s.retrySyncNow);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   // Direct teacher instruction after seeing a stuck "didn't save after
   // several tries" banner: an explicit Save per student, not just the
   // global red-banner Retry. Every field here already writes on every
@@ -271,8 +242,8 @@ export default function StudentManager() {
     <div className="app-shell">
       <TeacherNav />
       <div className="container stack">
-        <h1>Students</h1>
-        <AddStudentForm />
+        <h1>Student settings</h1>
+        <p className="t-muted" style={{ margin: 0 }}>Settings that change the game for one student. Daily tools (Live View, Bank, Plan, Learn or Play mode) are on Students.</p>
 
         {students.map((st) => (
           <div key={st.id} className="chrome-frame stack" style={{ padding: 18 }}>
@@ -287,17 +258,8 @@ export default function StudentManager() {
                 </button>
                 {expanded === st.id && (
                   <button className="btn btn-sm btn-primary" onClick={() => saveStudent(st.id)}>
-                    {savedId === st.id ? '✓ Saved' : '💾 Save'}
+                    {savedId === st.id ? '✓ Saved' : 'Save'}
                   </button>
-                )}
-                {confirmDelete === st.id ? (
-                  <>
-                    <span style={{ fontSize: '0.85rem' }}>Delete for good?</span>
-                    <button className="btn btn-sm btn-danger" onClick={() => deleteStudent(st.id)}>Yes, delete</button>
-                    <button className="btn btn-sm" onClick={() => setConfirmDelete(null)}>Cancel</button>
-                  </>
-                ) : (
-                  <button className="btn btn-sm btn-danger" onClick={() => setConfirmDelete(st.id)}>Delete</button>
                 )}
               </div>
             </div>
@@ -387,7 +349,7 @@ export default function StudentManager() {
                     checked={st.islandBuildUnlocked ?? false}
                     onChange={(e) => updateStudent(st.id, { islandBuildUnlocked: e.target.checked })}
                   />{' '}
-                  🏝️ Unlock the Creative Island (full-catalog free build, reached by boat from Town Square)
+                  Unlock the Creative Island (full-catalog free build, reached by boat from Town Square)
                 </label>
                 <label>
                   <input
@@ -395,7 +357,7 @@ export default function StudentManager() {
                     checked={st.showSentenceBuildingHints ?? true}
                     onChange={(e) => updateStudent(st.id, { showSentenceBuildingHints: e.target.checked })}
                   />{' '}
-                  📝 Show calm "building your sentence" status hints in Sentence Formulas/Sentence Builder
+                  Show calm "building your sentence" status hints in Sentence Formulas/Sentence Builder
                 </label>
                 <label>
                   <input
@@ -403,7 +365,7 @@ export default function StudentManager() {
                     checked={st.showPunctuationTiles ?? false}
                     onChange={(e) => updateStudent(st.id, { showPunctuationTiles: e.target.checked })}
                   />{' '}
-                  ❓ Show a Punctuation Tiles category in Literacy Manipulatives (opt-in, off by default)
+                  Show a Punctuation Tiles category in Literacy Manipulatives (opt-in, off by default)
                 </label>
 
                 <hr className="divider" />

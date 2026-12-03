@@ -57,7 +57,7 @@ export default function QuestionSetsManager() {
         </button>
         {/* Build Queue 173 (teacher 2026-10-14): a new set, written one question at a time on its own page. */}
         <button type="button" className="btn btn-primary btn-sm" style={{ minHeight: 44 }} onClick={() => navigate('/teacher/question-sets/new')}>
-          ➕ New question set
+          New question set
         </button>
       </div>
       {open && (
@@ -75,7 +75,7 @@ export default function QuestionSetsManager() {
           <div className="row-wrap" style={{ gap: 6 }}>
             {(['all', 'math', 'literacy'] as const).map((f) => (
               <button key={f} className={`btn chip-filter-sm ${subjectFilter === f ? 'btn-primary' : ''}`} onClick={() => setSubjectFilter(f)}>
-                {f === 'all' ? 'All subjects' : f === 'math' ? '🔢 Math' : '📚 Literacy'}
+                {f === 'all' ? 'All subjects' : f === 'math' ? 'Math' : 'Literacy'}
               </button>
             ))}
           </div>
@@ -96,7 +96,7 @@ export default function QuestionSetsManager() {
           {sets.length === 0 ? (
             <p style={{ opacity: 0.7 }}>
               {questionSets.length === 0
-                ? 'No saved question/drill sets yet. Tap ➕ New question set, or add one from any quiz or drill activity\'s editor.'
+                ? 'No saved question/drill sets yet. Tap New question set, or add one from any quiz or drill activity\'s editor.'
                 : 'No sets match your search/filters.'}
             </p>
           ) : (
@@ -115,7 +115,7 @@ export default function QuestionSetsManager() {
                     title={set.kind === 'quiz' ? 'Quiz set' : 'Drill set'}
                     style={{ position: 'absolute', top: 6, left: 6, zIndex: 1, minHeight: 36, minWidth: 36, width: 36, height: 36, padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', background: '#fff' }}
                   >
-                    {set.kind === 'quiz' ? '🧠' : '🗂️'}
+                    
                   </span>
                   {/* Starring is the new Focus system, direct teacher
                       instruction: "allow me to star/favorite certain
@@ -131,7 +131,7 @@ export default function QuestionSetsManager() {
                     title={set.isFocus ? 'Focus set: tap to choose the students' : 'Star as a focus set'}
                     style={{ position: 'absolute', top: 6, right: 6, zIndex: 1, minHeight: 36, minWidth: 36, padding: 0, borderRadius: '50%' }}
                   >
-                    {set.isFocus ? '⭐' : '☆'}
+                    {set.isFocus ? 'Daily' : ''}
                   </button>
                   {focusMenu === set.id && <FocusMenu set={set} onClose={() => setFocusMenu(null)} />}
                   <button
@@ -139,8 +139,8 @@ export default function QuestionSetsManager() {
                     onClick={() => navigate(`/teacher/question-sets/${set.id}`)}
                   >
                     <div className="set-card-body" style={{ paddingTop: 34 }}>
-                      <span className="tag-pill">{set.subject === 'math' ? '🔢 Math' : '📚 Literacy'}</span>
-                      {set.isFocus && <span className="tag-pill" style={{ background: 'var(--purple)', color: '#fff' }}>⭐ Focus{focusMap[set.id]?.length ? `: ${focusMap[set.id].length} student${focusMap[set.id].length === 1 ? '' : 's'}` : ''}</span>}
+                      <span className="tag-pill">{set.subject === 'math' ? 'Math' : 'Literacy'}</span>
+                      {set.isFocus && <span className="tag-pill" style={{ background: 'var(--purple)', color: '#fff' }}>Focus{focusMap[set.id]?.length ? `: ${focusMap[set.id].length} student${focusMap[set.id].length === 1 ? '' : 's'}` : ''}</span>}
                       <div className="set-card-title">{set.name}</div>
                       {set.description && <div className="set-card-meta">{set.description}</div>}
                       <div className="set-card-meta">

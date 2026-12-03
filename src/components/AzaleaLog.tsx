@@ -16,9 +16,9 @@ interface Row { id: string; studentId: string; at: string; game: string; bug: bo
 function parse(text: string) {
   const fields: Record<string, string> = {}; const photos: string[] = []; let memo: string | undefined; let transcript: string | undefined;
   for (const line of text.split('\n')) {
-    const m = line.match(/🎙️ Voice memo \(\d+ seconds\): (\S+)/); if (m) { memo = m[1]; continue; }
-    const t = line.match(/📝 Memo transcript: "?(.*?)"?$/); if (t) { transcript = t[1]; continue; }
-    const p = line.match(/📷 Photo: (\S+)/); if (p) { photos.push(p[1]); continue; }
+    const m = line.match(/Voice memo \(\d+ seconds\): (\S+)/); if (m) { memo = m[1]; continue; }
+    const t = line.match(/Memo transcript: "?(.*?)"?$/); if (t) { transcript = t[1]; continue; }
+    const p = line.match(/Photo: (\S+)/); if (p) { photos.push(p[1]); continue; }
     const kv = line.match(/^([A-Za-z ]+): (.*)$/);
     if (kv) fields[kv[1].trim()] = kv[2].trim(); else if (line.trim()) fields.Said = fields.Said ? `${fields.Said} ${line.trim()}` : line.trim();
   }
@@ -56,7 +56,7 @@ export default function AzaleaLog({ nameFor, onPhoto }: { nameFor: (id: string) 
     fetch('/api/transcribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: r.memo }) })
       .then(async (res) => {
         const j = await res.json().catch(() => ({})) as { text?: string };
-        if (res.ok && j.text) { amendFeedback(r.id, `${r.text}\n📝 Memo transcript: "${j.text.replace(/\s+/g, ' ')}"`); setTx((m) => ({ ...m, [r.id]: '' })); }
+        if (res.ok && j.text) { amendFeedback(r.id, `${r.text}\nMemo transcript: "${j.text.replace(/\s+/g, ' ')}"`); setTx((m) => ({ ...m, [r.id]: '' })); }
         else setTx((m) => ({ ...m, [r.id]: res.status === 501 ? 'nokey' : res.ok ? 'empty' : 'failed' }));
       })
       .catch(() => setTx((m) => ({ ...m, [r.id]: 'failed' })));
@@ -67,7 +67,7 @@ export default function AzaleaLog({ nameFor, onPhoto }: { nameFor: (id: string) 
     const a = new Audio(r.memo); audio.current = a; a.onended = () => setPlaying(null); a.play().catch(() => setPlaying(null)); setPlaying(r.id);
   };
   useEffect(() => () => audio.current?.pause(), []);
-  const TX_NOTE: Record<string, string> = { writing: '📝 Writing down the memo...', nokey: '📝 No transcript: transcripts need OPENAI_API_KEY in Vercel. Play the memo to hear it.', empty: '📝 The memo was too quiet to write down.', failed: '📝 Could not write down the memo. Play it to hear it.' };
+  const TX_NOTE: Record<string, string> = { writing: 'Writing down the memo...', nokey: 'No transcript: transcripts need OPENAI_API_KEY in Vercel. Play the memo to hear it.', empty: 'The memo was too quiet to write down.', failed: 'Could not write down the memo. Play it to hear it.' };
 
   const csv = () => {
     const cols = ['Date', 'Time', 'Student', 'Game', 'Bug or idea', 'Said', ...DETAIL_ORDER, 'Memo transcript', 'Voice memo', 'Photos', 'Fixed'];
@@ -85,10 +85,10 @@ export default function AzaleaLog({ nameFor, onPhoto }: { nameFor: (id: string) 
         <span style={{ flex: 1 }} />
         <select id="az-log-game" value={game} onChange={(e) => setGame(e.target.value)} aria-label="Game"><option value="all">Every game</option>{games.map((g) => <option key={g} value={g}>{g}</option>)}</select>
         <div className="az-log-tabs" role="tablist">
-          {(['all', 'bug', 'idea'] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={show === k} className={show === k ? 'on' : ''} onClick={() => setShow(k)}>{k === 'all' ? 'All' : k === 'bug' ? '🐞 Bugs' : '💡 Ideas'}</button>)}
+          {(['all', 'bug', 'idea'] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={show === k} className={show === k ? 'on' : ''} onClick={() => setShow(k)}>{k === 'all' ? 'All' : k === 'bug' ? 'Bugs' : 'Ideas'}</button>)}
         </div>
         <label className="az-log-open"><input id="az-log-open" type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> Open only</label>
-        <button type="button" className="btn" onClick={csv} disabled={!shown.length}>⬇️ Download CSV</button>
+        <button type="button" className="btn" onClick={csv} disabled={!shown.length}>Download CSV</button>
       </div>
       {days.length === 0 ? <p style={{ opacity: 0.7 }}>No reports yet. When a student talks to Azalea, it shows up here.</p> : days.map(([day, list]) => (
         <div key={day} className="az-log-day">
@@ -101,19 +101,19 @@ export default function AzaleaLog({ nameFor, onPhoto }: { nameFor: (id: string) 
                 {list.map((r) => (
                   <tr key={r.id} className={r.done ? 'done' : r.bug && r.fields['Can still play']?.startsWith('No') ? 'urgent' : ''}>
                     <td><b>{nameFor(r.studentId)}</b><br /><small>{new Date(r.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</small></td>
-                    <td>{r.bug ? '🐞' : '💡'} {r.game}<br /><small>{r.bug ? 'Bug' : 'Idea'}</small></td>
+                    <td>{r.game}<br /><small>{r.bug ? 'Bug' : 'Idea'}</small></td>
                     <td className="said">
                       {r.fields.Said && <div>{r.fields.Said}</div>}
-                      {r.transcript && <div className={r.fields.Said ? 'tx' : ''}>{r.fields.Said ? '🎙️ Memo said: ' : '🎙️ '}"{r.transcript}"</div>}
+                      {r.transcript && <div className={r.fields.Said ? 'tx' : ''}>{r.fields.Said ? 'Memo said: ' : ''}"{r.transcript}"</div>}
                       {!r.fields.Said && !r.transcript && (r.memo ? <div className="tx">{TX_NOTE[tx[r.id] ?? 'writing'] ?? TX_NOTE.writing}</div> : <div>-</div>)}
                     </td>
                     <td className="det">{SHOWN_DETAILS.filter((k) => r.fields[k]).map((k) => <div key={k}><b>{k}:</b> {r.fields[k]}</div>)}{r.fields.Device && <div className="dev">{r.fields.Device.split(',')[0]}</div>}</td>
                     <td>
-                      {r.memo && <button type="button" className="btn az-log-play" onClick={() => play(r)} aria-label={playing === r.id ? 'Stop the memo' : 'Play the memo'}>{playing === r.id ? '⏹️ Stop' : '▶️ Memo'}</button>}
+                      {r.memo && <button type="button" className="btn az-log-play" onClick={() => play(r)} aria-label={playing === r.id ? 'Stop the memo' : 'Play the memo'}>{playing === r.id ? 'Stop' : 'Memo'}</button>}
                       {r.photos.map((u) => <button key={u} type="button" className="az-log-photo" onClick={() => onPhoto(u)}><img src={u} alt="Student's photo" /></button>)}
                       {!r.memo && !r.photos.length && '-'}
                     </td>
-                    <td>{r.done ? '✅ Fixed' : <button type="button" className="btn az-log-fix" onClick={() => resolveFeedback(r.id)}>{r.bug ? 'Mark fixed' : 'Mark done'}</button>}</td>
+                    <td>{r.done ? 'Fixed' : <button type="button" className="btn az-log-fix" onClick={() => resolveFeedback(r.id)}>{r.bug ? 'Mark fixed' : 'Mark done'}</button>}</td>
                   </tr>
                 ))}
               </tbody>

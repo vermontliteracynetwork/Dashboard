@@ -30,7 +30,7 @@ export default function TeacherLogin() {
   return (
     <div className="center-screen">
       <div className="chrome-frame stack" style={{ padding: 32, minWidth: 340, alignItems: 'center', textAlign: 'center' }}>
-        <h1 style={{ margin: 0, color: 'var(--purple)' }}>{provider ? 'Service Provider View' : '🍎 Teacher Area'}</h1>
+        <h1 style={{ margin: 0, color: 'var(--purple)' }}>{provider ? 'Service Provider View' : 'Teacher Area'}</h1>
         {!TEACHER_INTERNAL_PASSWORD && (
           <p style={{ color: 'var(--danger)', margin: 0, fontSize: '0.85rem' }}>
             Not set up yet. VITE_TEACHER_INTERNAL_PASSWORD is missing. See SETUP.md.

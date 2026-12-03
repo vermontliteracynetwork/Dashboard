@@ -23,3 +23,34 @@ describe('adaptive practice', () => {
     }
   });
 });
+
+// Build Queue 852: skills
+import { adaptiveItems, updateSkill, skills as skillList } from '../adaptivePractice';
+describe('adaptive practice skills', () => {
+  const item = (topic: string, diff: number) => ({ id: `${topic}-x`, topic, std: '', diff, prompt: '', kind: 'mc' as const, answer: '', source: { c: 'B' as const, label: '', file: '', page: 0 } });
+  test('mastery needs 9 of the last 10 on 2 days, and 2 review misses take it back', () => {
+    let k = { r: 4, n: 0, h: [] as [0 | 1, string][], miss: 0, seen: 0 } as Parameters<typeof updateSkill>[0];
+    for (let i = 0; i < 10; i++) k = updateSkill(k, item('t', 4), true, i, '2026-12-01');
+    expect(k.m).toBeUndefined(); // one day only
+    k = updateSkill(k, item('t', 4), true, 11, '2026-12-02');
+    expect(k.m).toBe('2026-12-02');
+    k = updateSkill(k, item('t', 4), false, 12, '2026-12-03');
+    k = updateSkill(k, item('t', 4), false, 13, '2026-12-03');
+    expect(k.m).toBeUndefined();
+    expect(k.nr).toBe(true);
+  });
+  test('steps back after 2 misses, reviews mastered skills 1 in 5', async () => {
+    await loadAdaptiveBank();
+    const map = skillList();
+    const B = adaptiveItems();
+    // a skill whose earlier skill has questions that are not word problems (word problems wait for the 1 in 8 rule)
+    const sk = map.find((k) => k.before && B.some((i) => i.topic === k.before && !i.isWord))!;
+    let s: AdaptState = { ...fresh(sk.diff), focus: sk.id };
+    for (let i = 0; i < 2; i++) { const it = nextAdaptiveItem(s)!; s = answerAdaptive(s, { ...it, topic: sk.id }, false); }
+    expect(s.back?.topic).toBe(sk.before);
+    expect(nextAdaptiveItem(s)!.topic).toBe(sk.before);
+    const m = map.find((k) => B.some((i) => i.topic === k.id && !i.isWord))!.id;
+    s = { ...fresh(5), answered: 4, skills: { [m]: { r: 4, n: 10, h: [], miss: 0, seen: 0, m: '2026-12-01' } } };
+    expect(nextAdaptiveItem(s)!.topic).toBe(m);
+  });
+});

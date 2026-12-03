@@ -22,7 +22,7 @@ import { Icon } from './Icon';
 // Teacher, 2026-10-08: the old Characters tab is replaced by Style (the
 // Seamstress animals, patterns and clothes), Writing and Whiteboard are one
 // tab, and in-game power-ups, real-life prizes and every home item are in.
-type Tab = 'style' | 'emotes' | 'writing' | 'voices' | 'prizes' | 'powerups' | 'furniture' | 'pets' | 'petfood' | 'mystuff' | 'receipts';
+type Tab = 'style' | 'emotes' | 'writing' | 'voices' | 'prizes' | 'powerups' | 'pets' | 'petfood' | 'mystuff' | 'receipts';
 const OLD_TABS: Record<string, Tab> = { characters: 'style', whiteboard: 'writing' };
 
 interface CartEntry {
@@ -238,12 +238,10 @@ export default function Marketplace() {
   const voiceItems = byKind('voice');
   const prizeItems = byKind('prize');
   const powerupItems = byKind('powerup');
-  const furnitureItems = byKind('furniture');
 
   const prizeFilter = useItemFilter(prizeItems);
   const fontFilter = useItemFilter(fontItems);
   const voiceFilter = useItemFilter(voiceItems);
-  const furnitureFilter = useItemFilter(furnitureItems);
 
   const student = students.find((s) => s.id === currentStudentId);
   const petCouponUsed = useCouponUsed(currentStudentId);
@@ -580,9 +578,6 @@ export default function Marketplace() {
               <button className={`shop-sidebar-btn ${tab === 'prizes' ? 'active' : ''}`} onClick={() => setTab('prizes')}>
                 <Icon name="gift" size={16} fallback="🎁" /> Prizes
               </button>
-              <button className={`shop-sidebar-btn ${tab === 'furniture' ? 'active' : ''}`} onClick={() => setTab('furniture')}>
-                <Icon name="home" size={16} fallback="🛋️" /> Home
-              </button>
               {!PETS_PAUSED && (
                 <button className={`shop-sidebar-btn ${tab === 'pets' ? 'active' : ''}`} onClick={() => setTab('pets')}>
                   🐾 Pets
@@ -818,23 +813,6 @@ export default function Marketplace() {
               </div>
             )}
 
-            {tab === 'furniture' && (
-              <div>
-                {/* Claudia's audit: HomeRoom.tsx's own locked-catalog tiles
-                    already sent a student straight here on tap — this tab
-                    used to not exist, a real dead end (a teacher could
-                    create a furniture item and it would show locked in
-                    Build Mode with no way to ever actually buy it). */}
-                <ItemFilterBar items={furnitureItems} category={furnitureFilter.category} onCategory={furnitureFilter.setCategory} tag={furnitureFilter.tag} onTag={furnitureFilter.setTag} query={furnitureFilter.query} onQuery={furnitureFilter.setQuery} />
-                <div className="shop-product-grid">
-                  {furnitureFilter.filtered.map((f) => renderBuyableItem(f))}
-                </div>
-                {furnitureItems.length === 0 && <p style={{ opacity: 0.7, fontSize: '0.85rem' }}>Home items are on their way!</p>}
-                <p style={{ fontSize: '0.75rem', opacity: 0.7, margin: '10px 0 0' }}>
-                  <Icon name="home" size={14} fallback="🏠" /> Bought a home item? Find it in Build Mode at your house, ready to place.
-                </p>
-              </div>
-            )}
 
             {tab === 'pets' && !PETS_PAUSED && (
               <div className="stack" style={{ gap: 16, alignItems: 'center', textAlign: 'center', maxWidth: 420, margin: '0 auto' }}>

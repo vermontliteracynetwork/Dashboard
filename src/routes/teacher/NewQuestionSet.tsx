@@ -66,7 +66,7 @@ function NewQuestionSet() {
   const symSettings = (questions.find((q) => q.kind === 'symbol') as SymbolQuestion | undefined)?.settings ?? DEFAULT_SYMBOL_SETTINGS;
   const setSymSettings = (v: SymbolSettings) => setQuestions((qs) => qs.map((q) => (q.kind === 'symbol' ? { ...q, settings: v } : q)));
   const settingItems: SettingItem[] = [
-    { key: 'focus', icon: '⭐', label: 'Focus set', desc: `Makes this the class theme for ${subject === 'math' ? 'math' : 'literacy'} around the games.`, help: 'A starred set is the focus set for its subject: games and the Town Square use it first. Starring a new set takes over from the last one.', checked: isFocus, onChange: setIsFocus },
+    { key: 'focus', icon: 'Daily', label: 'Focus set', desc: `Makes this the class theme for ${subject === 'math' ? 'math' : 'literacy'} around the games.`, help: 'A starred set is the focus set for its subject: games and the Town Square use it first. Starring a new set takes over from the last one.', checked: isFocus, onChange: setIsFocus },
     ...(setType === 'text' ? symbolSettingItems(symSettings, setSymSettings) : []),
   ];
 

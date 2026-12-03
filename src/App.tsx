@@ -44,7 +44,6 @@ import LessonPlanBuilder from './routes/teacher/LessonPlanBuilder';
 import ReviewInbox from './routes/teacher/ReviewInbox';
 import GameManager from './routes/teacher/GameManager';
 import NewQuestionSet from './routes/teacher/NewQuestionSet';
-import BadgeManager from './routes/teacher/BadgeManager';
 import MarketplaceManager from './routes/teacher/MarketplaceManager';
 import TeacherStudentBank from './routes/teacher/TeacherStudentBank';
 import ScoreHistory from './routes/teacher/ScoreHistory';
@@ -53,7 +52,13 @@ import SupernatureLocks from './routes/teacher/SupernatureLocks';
 import PlinkoThemeBuilder from './routes/teacher/PlinkoThemeBuilder';
 import GameThemes from './routes/teacher/GameThemes';
 import SelCheckInLog from './routes/teacher/SelCheckInLog';
-import ProviderView from './routes/provider/ProviderView';
+import StudentsHub from './routes/teacher/StudentsHub';
+import ProviderReportsPage from './routes/teacher/ProviderReportsPage';
+import { WritingPage, ReadingPage, GusReportPage } from './routes/teacher/AcademicsExtras';
+import CreditsPage from './routes/teacher/CreditsPage';
+import SettingsAccess from './routes/teacher/SettingsAccess';
+import RequireSettingsPin from './components/RequireSettingsPin';
+import LiveViewShare from './components/LiveViewShare';
 import StudentLiveView from './routes/teacher/StudentLiveView';
 import TeacherHelpAlert from './components/TeacherHelpAlert';
 import StudentChatAlert from './components/StudentChatAlert';
@@ -186,6 +191,7 @@ export default function App() {
         <GymWatcher />
         <CheckOnPetHost />
         <SyncTroubleAlert />
+        <LiveViewShare />
         </NotOnBoard>
         {/* Direct teacher instruction: music keeps playing across every
             route, including while doing an assignment — mounted once here
@@ -289,34 +295,41 @@ export default function App() {
           <Route path="/student/cinema" element={<Cinema />} />
           <Route path="/student/arcade" element={<GamesHub />} />
           <Route path="/student/grammar" element={<LiteracyManipulativesEmbed />} />
-          {/* Build Queue 625 and 636: the Service Provider View, behind its own password ("care"). */}
-          <Route path="/provider" element={<ProviderView />} />
+          {/* Build Queue 849: the Service Provider View folded into the teacher view (Reports > Provider reports). */}
+          <Route path="/provider" element={<Navigate to="/teacher/reports/provider" replace />} />
           <Route path="/teacher/login" element={<TeacherLogin />} />
           <Route element={<RequireTeacherAuth />}>
             <Route path="/teacher" element={<TeacherHome />} />
-            <Route path="/teacher/students" element={<StudentManager />} />
+            <Route path="/teacher/students" element={<StudentsHub />} />
             <Route path="/teacher/assignments" element={<AssignmentsIndex />} />
             <Route path="/teacher/lesson-plan/:studentId" element={<LessonPlanBuilder />} />
             <Route path="/teacher/live/:studentId" element={<StudentLiveView />} />
             <Route path="/teacher/inbox" element={<ReviewInbox />} />
             <Route path="/teacher/activities" element={<Navigate to="/teacher/assignments" replace />} />
-            <Route path="/teacher/game" element={<GameManager />} />
             <Route path="/teacher/question-sets/new" element={<NewQuestionSet />} />
             <Route path="/teacher/question-sets/:setId" element={<NewQuestionSet />} />
-            <Route path="/teacher/badges" element={<BadgeManager />} />
-            <Route path="/teacher/marketplace" element={<MarketplaceManager />} />
             <Route path="/teacher/bank/:studentId" element={<TeacherStudentBank />} />
             <Route path="/teacher/scores" element={<ScoreHistory />} />
             <Route path="/teacher/question-reports" element={<QuestionReports />} />
-            <Route path="/teacher/supernature" element={<SupernatureLocks />} />
             <Route path="/teacher/plinko-themes" element={<Navigate to="/teacher/game/themes/plinko" replace />} />
-            <Route path="/teacher/game/themes" element={<GameThemes />} />
-            <Route path="/teacher/game/themes/plinko" element={<PlinkoThemeBuilder />} />
             <Route path="/teacher/sel-checkins" element={<SelCheckInLog />} />
+            <Route path="/teacher/reports/provider" element={<ProviderReportsPage />} />
+            <Route path="/teacher/reports/gus" element={<GusReportPage />} />
+            <Route path="/teacher/academics/writing" element={<WritingPage />} />
+            <Route path="/teacher/academics/reading" element={<ReadingPage />} />
+            <Route path="/teacher/credits" element={<CreditsPage />} />
             <Route path="/teacher/grammar-gus" element={<TeacherGusRoute />} />
             {/* A teacher's Grammar Gus board on its own page (teacher 2026-10-09): no back button,
                 no way into student views, nothing else on the page. */}
             <Route path="/gus-board/:boardId" element={<GusBoardPage />} />
+            {/* Build Queue 849: everything that changes the game sits behind her Settings PIN. */}
+            <Route element={<RequireSettingsPin />}>
+            <Route path="/teacher/game" element={<GameManager />} />
+            <Route path="/teacher/badges" element={<Navigate to="/teacher/game" replace />} />
+            <Route path="/teacher/marketplace" element={<MarketplaceManager />} />
+            <Route path="/teacher/supernature" element={<SupernatureLocks />} />
+            <Route path="/teacher/game/themes" element={<GameThemes />} />
+            <Route path="/teacher/game/themes/plinko" element={<PlinkoThemeBuilder />} />
             <Route
               path="/teacher/style"
               element={
@@ -333,6 +346,9 @@ export default function App() {
                 </Suspense>
               }
             />
+              <Route path="/teacher/settings/students" element={<StudentManager />} />
+              <Route path="/teacher/settings/access" element={<SettingsAccess />} />
+            </Route>
           </Route>
         </Routes>
       </div>

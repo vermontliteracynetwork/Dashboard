@@ -5,6 +5,7 @@ import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { useStore } from '../../store/store';
 import TeacherNav from '../../components/TeacherNav';
+import TeacherIcon from '../../components/TeacherIcon';
 import { WorldObjectRenderer, ModelBoundary, useModelSize, safeScale, townSizeFactor } from '../world/WorldObjectRenderer';
 import { TownSizeContext, setTownSizeRule, useTownSizeContext, useTownSizeRule, measureModel } from '../world/townSize';
 import { SkyDome } from '../world/SkyDome';
@@ -643,19 +644,19 @@ const TINT_SWATCHES = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#
 // see the redesign spec) so the grid is scannable by color/icon the way
 // Sims 4's own category tabs are, even without a picture of each item.
 const CATEGORY_GROUP_STYLE: Record<string, { icon: string; bg: string }> = {
-  'Nature & Animals': { icon: '🌳', bg: '#e8f5e0' },
-  'Buildings': { icon: '🏠', bg: '#e6f0fb' },
+  'Nature & Animals': { icon: '', bg: '#e8f5e0' },
+  'Buildings': { icon: '', bg: '#e6f0fb' },
   // Direct instruction: split out of "Buildings & Places" into their own
   // main categories, each with real subcategories (see FURNITURE_SUB_*/
   // transportSubcategory below) — "main category like buildings or
   // furniture... transportation category should have subcategories for
   // cars, boats."
-  'Furniture': { icon: '🛋️', bg: '#fbeee3' },
-  'Transportation': { icon: '🚗', bg: '#e4eef6' },
-  'Seasonal & Themed': { icon: '🎃', bg: '#fdeee0' },
-  'Characters': { icon: '🧑', bg: '#f3e8fb' },
-  'Props & Tools': { icon: '🔧', bg: '#eef0f2' },
-  'Other': { icon: '📦', bg: '#eef0f2' },
+  'Furniture': { icon: '', bg: '#fbeee3' },
+  'Transportation': { icon: '', bg: '#e4eef6' },
+  'Seasonal & Themed': { icon: '', bg: '#fdeee0' },
+  'Characters': { icon: '', bg: '#f3e8fb' },
+  'Props & Tools': { icon: '', bg: '#eef0f2' },
+  'Other': { icon: '', bg: '#eef0f2' },
 };
 // Direct teacher instruction, superseding Claudia's earlier per-category
 // default above (kept as a comment for history, not behavior): "make all
@@ -748,11 +749,11 @@ function mainCategoryFor(a: { category: string; label: string }): { main: string
 // family (so filtering by group still scans as one hue), but each raw
 // category gets its own distinct icon on top of that.
 const CATEGORY_ICON: Record<string, string> = {
-  aquarium: '🐠', camping: '⛺', creatures: '🐾', fall: '🍂', farm: '🚜', food: '🍎', forest: '🌲', nature: '🌿', pets: '🐶', water: '💧', resources: '🪵',
-  buildings: '🏢', city: '🏙️', interior: '🛋️', market: '🏪', restaurant: '🍽️', transportation: '🛣️', structures: '🏗️', 'commercial-buildings': '🏬',
-  fantasy: '🏰', winter: '❄️', halloween: '🎃', holiday: '🎄', japan: '⛩️', pirate: '🏴‍☠️', scifi: '🚀', platformer: '🎮',
-  characters: '🧑',
-  props: '🔧', prototype: '🧊', toolsbits: '🛠️', misc: '📦',
+  aquarium: '', camping: '', creatures: '', fall: '', farm: '', food: '', forest: '', nature: '', pets: '', water: '', resources: '',
+  buildings: '', city: '', interior: '', market: '', restaurant: '', transportation: '', structures: '', 'commercial-buildings': '',
+  fantasy: '', winter: '', halloween: '', holiday: '', japan: '', pirate: '', scifi: '', platformer: '',
+  characters: '',
+  props: '', prototype: '', toolsbits: '', misc: '',
 };
 function tileStyleFor(category: string) {
   const groupStyle = CATEGORY_GROUP_STYLE[CATEGORY_TO_GROUP[category] ?? 'Other'];
@@ -855,7 +856,7 @@ function MoreTextures({ active, onPick }: { active: string | null; onPick: (path
   const [open, setOpen] = useState(false);
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? '▾' : '▸'} 🎨 100 more painted textures</button>
+      <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? '▾' : '▸'} 100 more painted textures</button>
       {open && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
           {MORE_GROUND_TEXTURES.map((g) => (
@@ -1050,7 +1051,7 @@ function HeightMarker({ x, y, z }: { x: number; y: number; z: number }) {
         <meshBasicMaterial color={BUILD_ACCENT} transparent opacity={0.85} />
       </mesh>
       <Html position={[x, 0.05, z]} center zIndexRange={[50, 0]} style={{ pointerEvents: 'none' }}>
-        <div style={{ background: '#fff', border: `2px solid ${BUILD_ACCENT}`, borderRadius: 999, padding: '1px 8px', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap', transform: 'translateY(16px)' }}>{y < 0 ? '⬇ below ground ' : '↕ '}{y.toFixed(2)}</div>
+        <div style={{ background: '#fff', border: `2px solid ${BUILD_ACCENT}`, borderRadius: 999, padding: '1px 8px', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap', transform: 'translateY(16px)' }}>{y < 0 ? 'below ground ' : ''}{y.toFixed(2)}</div>
       </Html>
     </group>
   );
@@ -1100,11 +1101,11 @@ function TerrainBrushDriver({ stroke, tool, size, strength, invert }: { stroke: 
   return null;
 }
 const TERRAIN_TOOLS: { id: TerrainTool; icon: string; name: string; tip: string }[] = [
-  { id: 'raise', icon: '⛰️', name: 'Raise', tip: 'Hold to build up hills. Shift lowers instead.' },
-  { id: 'lower', icon: '🕳️', name: 'Lower', tip: 'Hold to dig down. Shift raises instead.' },
+  { id: 'raise', icon: '', name: 'Raise', tip: 'Hold to build up hills. Shift lowers instead.' },
+  { id: 'lower', icon: '', name: 'Lower', tip: 'Hold to dig down. Shift raises instead.' },
   { id: 'smooth', icon: '〰️', name: 'Smooth', tip: 'Softens bumps and sharp edges.' },
   { id: 'flatten', icon: '▬', name: 'Flatten', tip: 'Levels the ground to the height where you started the stroke.' },
-  { id: 'water', icon: '💧', name: 'Water', tip: 'Digs below the sea level so it fills with water: drag a line for a river, circle for a lake, along an edge for an ocean.' },
+  { id: 'water', icon: '', name: 'Water', tip: 'Digs below the sea level so it fills with water: drag a line for a river, circle for a lake, along an edge for an ocean.' },
 ];
 
 // 🌿 Plants brush (from the terrain research, 2026-10-10): paint her hand-painted grass, flowers,
@@ -1115,15 +1116,15 @@ const TERRAIN_TOOLS: { id: TerrainTool; icon: string; name: string; tip: string 
 const N = (f: string) => `/world/models/nature/${f}.glb`;
 type PlantSet = { id: string; icon: string; name: string; models: string[]; h: [number, number]; gap: number; collides: boolean };
 const PLANT_SETS: PlantSet[] = [
-  { id: 'grass', icon: '🌱', name: 'Grass', models: ['painted-grass-001', 'painted-grass-002', 'painted-grass-003', 'painted-grass-004', 'tiny-weed-1', 'tiny-weed-2', 'tiny-weed-3', 'tiny-weed-4', 'painted-clovers'].map(N), h: [0.25, 0.55], gap: 0.45, collides: false },
-  { id: 'flowers', icon: '🌼', name: 'Flowers', models: ['painted-flower-1', 'painted-flower-2', 'painted-flower-3', 'painted-flower-4', 'blocky-flowers-01', 'blocky-flowers-02', 'blocky-flowertulipan-01', 'blocky-flowertulipan-03', 'blocky-flower-krokus-01'].map(N), h: [0.3, 0.6], gap: 0.5, collides: false },
-  { id: 'weeds', icon: '🌾', name: 'Weeds', models: ['painted-weed-011', 'painted-weed-021', 'painted-weed-031', 'painted-weed-041', 'painted-weed-051', 'painted-weed-061', 'painted-weed-071', 'painted-weed-081', 'thistle'].map(N), h: [0.4, 0.8], gap: 0.55, collides: false },
-  { id: 'bushes', icon: '🥬', name: 'Bushes', models: ['painted-bush-011', 'painted-bush-021', 'painted-bush-031', 'painted-bush-040', 'vegetation-bush01', 'vegetation-bush02', 'blocky-bush-01', 'blocky-bush-02'].map(N), h: [0.8, 1.4], gap: 1.1, collides: false },
-  { id: 'ferns', icon: '🪴', name: 'Ferns', models: ['fern', 'fern-plant', 'tropical-plant', 'strange-vegetation'].map(N), h: [0.7, 1.3], gap: 0.9, collides: false },
-  { id: 'pines', icon: '🌲', name: 'Pine forest', models: ['painted-pine-1', 'painted-pine-2', 'painted-pine-3', 'painted-pine-4', 'painted-pine-big-1', 'painted-pine-big-2', 'painted-pine-big-3', 'pine-tree'].map(N), h: [4, 7.5], gap: 2.4, collides: true },
-  { id: 'trees', icon: '🌳', name: 'Leafy trees', models: ['shaped-tree-round', 'shaped-tree-oval', 'shaped-tree-spreading', 'shaped-tree-conical', 'strange-tree', 'strange-tree-young'].map(N), h: [3.5, 6], gap: 2.6, collides: true },
-  { id: 'mushrooms', icon: '🍄', name: 'Mushrooms', models: ['blocky-mushroom-01', 'blocky-mushroom-02'].map(N), h: [0.3, 0.8], gap: 0.5, collides: false },
-  { id: 'rocks', icon: '🪨', name: 'Rocks', models: ['rock-cluster', 'blocky-stone-01', 'blocky-stone-02', 'blocky-stone-03', 'blocky-stone-04'].map(N), h: [0.3, 1.0], gap: 0.9, collides: false },
+  { id: 'grass', icon: '', name: 'Grass', models: ['painted-grass-001', 'painted-grass-002', 'painted-grass-003', 'painted-grass-004', 'tiny-weed-1', 'tiny-weed-2', 'tiny-weed-3', 'tiny-weed-4', 'painted-clovers'].map(N), h: [0.25, 0.55], gap: 0.45, collides: false },
+  { id: 'flowers', icon: '', name: 'Flowers', models: ['painted-flower-1', 'painted-flower-2', 'painted-flower-3', 'painted-flower-4', 'blocky-flowers-01', 'blocky-flowers-02', 'blocky-flowertulipan-01', 'blocky-flowertulipan-03', 'blocky-flower-krokus-01'].map(N), h: [0.3, 0.6], gap: 0.5, collides: false },
+  { id: 'weeds', icon: '', name: 'Weeds', models: ['painted-weed-011', 'painted-weed-021', 'painted-weed-031', 'painted-weed-041', 'painted-weed-051', 'painted-weed-061', 'painted-weed-071', 'painted-weed-081', 'thistle'].map(N), h: [0.4, 0.8], gap: 0.55, collides: false },
+  { id: 'bushes', icon: '', name: 'Bushes', models: ['painted-bush-011', 'painted-bush-021', 'painted-bush-031', 'painted-bush-040', 'vegetation-bush01', 'vegetation-bush02', 'blocky-bush-01', 'blocky-bush-02'].map(N), h: [0.8, 1.4], gap: 1.1, collides: false },
+  { id: 'ferns', icon: '', name: 'Ferns', models: ['fern', 'fern-plant', 'tropical-plant', 'strange-vegetation'].map(N), h: [0.7, 1.3], gap: 0.9, collides: false },
+  { id: 'pines', icon: '', name: 'Pine forest', models: ['painted-pine-1', 'painted-pine-2', 'painted-pine-3', 'painted-pine-4', 'painted-pine-big-1', 'painted-pine-big-2', 'painted-pine-big-3', 'pine-tree'].map(N), h: [4, 7.5], gap: 2.4, collides: true },
+  { id: 'trees', icon: '', name: 'Leafy trees', models: ['shaped-tree-round', 'shaped-tree-oval', 'shaped-tree-spreading', 'shaped-tree-conical', 'strange-tree', 'strange-tree-young'].map(N), h: [3.5, 6], gap: 2.6, collides: true },
+  { id: 'mushrooms', icon: '', name: 'Mushrooms', models: ['blocky-mushroom-01', 'blocky-mushroom-02'].map(N), h: [0.3, 0.8], gap: 0.5, collides: false },
+  { id: 'rocks', icon: '', name: 'Rocks', models: ['rock-cluster', 'blocky-stone-01', 'blocky-stone-02', 'blocky-stone-03', 'blocky-stone-04'].map(N), h: [0.3, 1.0], gap: 0.9, collides: false },
 ];
 type PlantStroke = { active: boolean; x: number; z: number; lastX: number; lastZ: number; t: number };
 // Measures each model in the chosen set once (as drawn in Town Square), so a brushed plant can be
@@ -1324,7 +1325,7 @@ function RosterTab() {
   return (
     <div className="stack" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 16, gap: 24 }}>
       <div className="stack" style={{ gap: 8 }}>
-        <h3 style={{ margin: 0 }}>🧑‍🤝‍🧑 Neighbors &amp; Townspeople</h3>
+        <h3 style={{ margin: 0 }}>Neighbors &amp; Townspeople</h3>
         <p style={{ fontSize: '0.8rem', opacity: 0.7, margin: 0, maxWidth: 640 }}>
           These are the hand-scripted characters students talk to in Town Square. A custom title here is just a
           label next to their name, and they'll still talk about their real role in conversation, so it's best used
@@ -1359,19 +1360,19 @@ function RosterTab() {
       </div>
 
       <div className="stack" style={{ gap: 8 }}>
-        <h3 style={{ margin: 0 }}>🏗️ Placed Objects</h3>
+        <h3 style={{ margin: 0 }}>Placed Objects</h3>
         <p style={{ fontSize: '0.8rem', opacity: 0.7, margin: 0, maxWidth: 640 }}>
           Anything placed from Build Mode. "Job" is real and functional, and it's what actually opens when a student
           clicks it, the same setting as the properties panel over in Build Mode.
         </p>
         {worldObjects.length === 0 ? (
-          <p style={{ fontSize: '0.8rem', opacity: 0.6 }}>Nothing placed yet. Switch to 🏗️ Build Mode to add some.</p>
+          <p style={{ fontSize: '0.8rem', opacity: 0.6 }}>Nothing placed yet. Switch to Build Mode to add some.</p>
         ) : (
           <div className="chrome-frame stack" style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
             {worldObjects.map((obj) => (
               <div key={obj.id} className="row-wrap space-between" style={{ padding: 10, borderBottom: '1px solid var(--content-border)', alignItems: 'center', gap: 8 }}>
                 <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-                  <span>🧱</span>
+                  <span></span>
                   <input
                     defaultValue={obj.customName ?? ''}
                     placeholder={obj.label}
@@ -1394,7 +1395,7 @@ function RosterTab() {
                   />
                   Solid
                 </label>
-                <button className="btn btn-sm btn-danger" style={{ minHeight: 44 }} onClick={() => deleteWorldObject(obj.id)}>🗑️</button>
+                <button className="btn btn-sm btn-danger" style={{ minHeight: 44 }} onClick={() => deleteWorldObject(obj.id)}>Delete</button>
               </div>
             ))}
           </div>
@@ -1572,7 +1573,7 @@ function SelectedObjectToolbar({
             </div>
           ) : (
             <div className="row" style={{ gap: 4, background: '#fff', border: '3px solid var(--ink)', borderRadius: 14, boxShadow: '4px 4px 0 var(--ink)', padding: 6, alignItems: 'center' }}>
-              {iconBtn('✥', 'Move — drag the object itself, or use the arrows below', () => setOpenPopover((v) => (v === 'move' ? null : 'move')), undefined, openPopover === 'move')}
+              {iconBtn('', 'Move — drag the object itself, or use the arrows below', () => setOpenPopover((v) => (v === 'move' ? null : 'move')), undefined, openPopover === 'move')}
               {iconBtn('↺', 'Rotate left 90° (hold for 15° fine steps)', undefined, rotateCcwFine)}
               {iconBtn('↻', 'Rotate right 90° (hold for 15° fine steps)', undefined, rotateCwFine)}
               <button
@@ -1585,10 +1586,10 @@ function SelectedObjectToolbar({
                 onPointerUp={handleRotateDragEnd}
                 onPointerCancel={handleRotateDragEnd}
               >
-                🔄
+                
               </button>
               {iconBtn('⤢', 'Resize', () => setOpenPopover((v) => (v === 'resize' ? null : 'resize')), undefined, openPopover === 'resize')}
-              {iconBtn('🎨', 'Color tint', () => setOpenPopover((v) => (v === 'color' ? null : 'color')), undefined, openPopover === 'color')}
+              {iconBtn('', 'Color tint', () => setOpenPopover((v) => (v === 'color' ? null : 'color')), undefined, openPopover === 'color')}
               {allowNameRole && iconBtn('⋯', 'Name & role', () => setOpenPopover((v) => (v === 'more' ? null : 'more')), undefined, openPopover === 'more')}
               {iconBtn('⧉', 'Duplicate (hold Shift to keep placing copies)', (e) => onDuplicate(e.shiftKey), undefined, false)}
               {/* Direct instruction: the touch equivalent of holding Shift
@@ -1617,7 +1618,7 @@ function SelectedObjectToolbar({
                 <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title="Move away from the camera" {...nudgeNorthHold}>↑</button>
                 <span />
                 <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title="Move left on screen" {...nudgeWestHold}>←</button>
-                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>✥</span>
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}></span>
                 <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title="Move right on screen" {...nudgeEastHold}>→</button>
                 <span />
                 <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title="Move toward the camera" {...nudgeSouthHold}>↓</button>
@@ -1837,8 +1838,8 @@ function SelectedWallToolbar({ wall, onDelete, deselect }: { wall: WallSegment; 
         </div>
       ) : (
         <div className="row" style={{ gap: 4, background: '#fff', border: '3px solid var(--ink)', borderRadius: 14, boxShadow: '4px 4px 0 var(--ink)', padding: 6, alignItems: 'center', fontFamily: 'system-ui, sans-serif' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0 4px' }}>🧱 Wall</span>
-          <button className="btn btn-sm" style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, padding: 0, fontSize: '1.05rem' }} title="Delete wall" aria-label="Delete wall" onClick={() => setConfirmingDelete(true)}>🗑️</button>
+          <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0 4px' }}>Wall</span>
+          <button className="btn btn-sm" style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, padding: 0, fontSize: '1.05rem' }} title="Delete wall" aria-label="Delete wall" onClick={() => setConfirmingDelete(true)}><TeacherIcon name="trash" /></button>
           <button className="btn btn-sm" style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, padding: 0, fontSize: '1.05rem' }} title="Deselect" aria-label="Deselect" onClick={deselect}>✕</button>
         </div>
       )}
@@ -1948,7 +1949,7 @@ function SelectedGroupToolbar({
           </div>
         ) : (
           <div className="row" style={{ gap: 4, background: '#fff', border: '3px solid var(--ink)', borderRadius: 14, boxShadow: '4px 4px 0 var(--ink)', padding: 6, alignItems: 'center' }}>
-            {iconBtn('✥', 'Move the whole group — drag any member, or use the arrows below', () => setOpenPopover((v) => (v === 'move' ? null : 'move')), undefined, openPopover === 'move')}
+            {iconBtn('', 'Move the whole group — drag any member, or use the arrows below', () => setOpenPopover((v) => (v === 'move' ? null : 'move')), undefined, openPopover === 'move')}
             {iconBtn('↺', "Rotate the whole group left 90° around its center (hold for 15° fine steps)", undefined, rotateCcwFine)}
             {iconBtn('↻', "Rotate the whole group right 90° around its center (hold for 15° fine steps)", undefined, rotateCwFine)}
             <button
@@ -1961,10 +1962,10 @@ function SelectedGroupToolbar({
               onPointerUp={handleRotateDragEnd}
               onPointerCancel={handleRotateDragEnd}
             >
-              🔄
+              
             </button>
             {iconBtn('⤢', 'Resize the whole group', () => setOpenPopover((v) => (v === 'resize' ? null : 'resize')), undefined, openPopover === 'resize')}
-            {isExistingGroup ? captionBtn('✂️', 'Ungroup', onUngroup) : captionBtn('🔗', 'Group', onGroup)}
+            {isExistingGroup ? captionBtn('', 'Ungroup', onUngroup) : captionBtn('Link', 'Group', onGroup)}
             <span style={{ width: 2, alignSelf: 'stretch', background: 'var(--content-border)', margin: '0 2px' }} />
             <button
               title="Delete all"
@@ -1986,7 +1987,7 @@ function SelectedGroupToolbar({
               <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title="Move away from camera" {...nudgeNorthHold}>↑</button>
               <span />
               <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title="Move left" {...nudgeWestHold}>←</button>
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>✥</span>
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}></span>
               <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title="Move right" {...nudgeEastHold}>→</button>
               <span />
               <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title="Move toward camera" {...nudgeSouthHold}>↓</button>
@@ -3363,13 +3364,13 @@ export default function WorldEditor() {
       let z = ghostPos ? ghostPos.z : clampToGroundZ(snapValue(e.point.z, snapEnabled, gridStep));
       let rotationY = (ghostPos?.rotationY ?? 0) + ghostRotationAdjust;
       if (isFishModel(armedAsset.path, armedAsset.label) && !isWaterAt(x, z, groundPatches)) {
-        setWallPlacementError('Fish live in water. Put it in a lake, river or ocean (⛰️ Terrain, 💧 Water) or on painted water.');
+        setWallPlacementError('Fish live in water. Put it in a lake, river or ocean (Terrain, Water) or on painted water.');
         return;
       }
       if (DOOR_WINDOW_RE.test(armedAsset.label) && !ghostPos?.wallSnapped) {
         const snap = nearestWall(x, z, wallSegments, WALL_SNAP_DISTANCE);
         if (!snap) {
-          setWallPlacementError('Windows and doors need to be placed on a wall — draw one with 🧱 Wall first, or move closer to one.');
+          setWallPlacementError('Windows and doors need to be placed on a wall — draw one with Wall first, or move closer to one.');
           return;
         }
         x = snap.x;
@@ -3445,7 +3446,7 @@ export default function WorldEditor() {
             the words 'Town Square Build Mode'", so the toolbar at the bottom is never covered).
             Choosing one flies the camera there. */}
         <label className="row" style={{ gap: 6, alignItems: 'center', margin: 0 }}>
-          <span aria-hidden style={{ fontSize: '1.05rem' }}>🏗️</span>
+          <span aria-hidden style={{ fontSize: '1.05rem' }}></span>
           <select
             aria-label="Fly to a place in the world"
             value={placeChoice}
@@ -3458,7 +3459,7 @@ export default function WorldEditor() {
             style={{ minHeight: 40, borderRadius: 10, border: '2px solid #fff', background: 'rgba(255,255,255,0.15)', color: '#fff', fontWeight: 800, fontSize: '1rem', padding: '4px 10px', cursor: 'pointer' }}
           >
             <option value="base" style={{ color: '#111' }}>{regions.base}</option>
-            {regions.list.map((r) => <option key={r.id} value={r.id} style={{ color: '#111' }}>📍 {r.name}</option>)}
+            {regions.list.map((r) => <option key={r.id} value={r.id} style={{ color: '#111' }}>{r.name}</option>)}
           </select>
         </label>
         <div className="row-wrap" style={{ gap: 5 }}>
@@ -3467,14 +3468,14 @@ export default function WorldEditor() {
             style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.8rem', background: tab === 'build' ? '#fff' : 'transparent', color: tab === 'build' ? BUILD_ACCENT_DARK : '#fff', border: '2px solid #fff', boxShadow: 'none' }}
             onClick={() => setTab('build')}
           >
-            🏗️ Build
+            Build
           </button>
           <button
             className="btn btn-sm btn-flat"
             style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.8rem', background: tab === 'roster' ? '#fff' : 'transparent', color: tab === 'roster' ? BUILD_ACCENT_DARK : '#fff', border: '2px solid #fff', boxShadow: 'none' }}
             onClick={() => setTab('roster')}
           >
-            📋 Roster
+            Roster
           </button>
           {/* Sims 4's signature Build<->Live loop — Claudia's navigation
               review: nothing in this screen let a teacher check her work
@@ -3492,7 +3493,7 @@ export default function WorldEditor() {
             style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.8rem', background: 'transparent', color: '#fff', border: '2px solid #fff', boxShadow: 'none', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
             title="Open Town Square in a new tab, showing your unpublished changes as they'll look once you publish"
           >
-            👀 Preview as Student
+            Preview as Student
           </a>
           <button
             type="button"
@@ -3501,7 +3502,7 @@ export default function WorldEditor() {
             title="Size rule: every asset at 1.00x stands 5 times as tall as a student's character"
             onClick={() => setConfirmSizeRule(true)}
           >
-            📏 {townSizeRule ? '5x size: ON' : '5x size: OFF'}
+            {townSizeRule ? '5x size: ON' : '5x size: OFF'}
           </button>
           {oversized.length > 0 && (
             <button
@@ -3511,7 +3512,7 @@ export default function WorldEditor() {
               title="These objects were saved far bigger than the whole town. They already show at a normal size; tap to save that size."
               onClick={() => { oversized.forEach((o) => updateWorldObjectH(o.id, { scale: o.scale })); flashSaved(); }}
             >
-              📐 Fix {oversized.length} giant {oversized.length === 1 ? 'object' : 'objects'}
+              Fix {oversized.length} giant {oversized.length === 1 ? 'object' : 'objects'}
             </button>
           )}
           {removedModelObjects.length > 0 && (
@@ -3522,7 +3523,7 @@ export default function WorldEditor() {
               title="Placed things whose model was taken out of the game (like the pets removed 2026-10-11). They no longer show. Tap twice to remove them."
               onClick={() => { if (!removedArmed) { setRemovedArmed(true); return; } removedModelObjects.forEach((o) => deleteWorldObjectH(o.id)); setRemovedArmed(false); flashSaved(); }}
             >
-              🧹 {removedArmed ? `Tap again to remove ${removedModelObjects.length}` : `${removedModelObjects.length} removed ${removedModelObjects.length === 1 ? 'model' : 'models'}`}
+              {removedArmed ? `Tap again to remove ${removedModelObjects.length}` : `${removedModelObjects.length} removed ${removedModelObjects.length === 1 ? 'model' : 'models'}`}
             </button>
           )}
           {outsideTownObjects.length > 0 && (
@@ -3533,7 +3534,7 @@ export default function WorldEditor() {
               title="Objects past the edge of the town. Students never see them."
               onClick={() => setConfirmClearOutside(true)}
             >
-              🧹 {outsideTownObjects.length} outside town
+              {outsideTownObjects.length} outside town
             </button>
           )}
           <span style={{ width: 2, alignSelf: 'stretch', background: 'rgba(255,255,255,0.4)' }} />
@@ -3548,7 +3549,7 @@ export default function WorldEditor() {
               style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(255,255,255,0.18)', borderRadius: 8, color: '#fff', fontWeight: 700 }}
               title="These changes are only visible here in Build Mode — students still see what was last published"
             >
-              ✏️ Draft: {draftCount} unpublished change{draftCount === 1 ? '' : 's'}
+              Draft: {draftCount} unpublished change{draftCount === 1 ? '' : 's'}
             </span>
           )}
           <button
@@ -3562,7 +3563,7 @@ export default function WorldEditor() {
             }}
             title="Undo every unpublished change back to what's currently live for students"
           >
-            {confirmDiscard ? 'Discard? Tap again' : '↩️ Discard'}
+            {confirmDiscard ? 'Discard? Tap again' : 'Discard'}
           </button>
           <button
             className="btn btn-sm btn-flat"
@@ -3575,7 +3576,7 @@ export default function WorldEditor() {
             }}
             title="Make every unpublished change visible to students"
           >
-            {confirmPublish ? 'Sure? Tap again' : '🚀 Publish'}
+            {confirmPublish ? 'Sure? Tap again' : 'Publish'}
           </button>
           <button
             className="btn btn-sm btn-flat"
@@ -3583,7 +3584,7 @@ export default function WorldEditor() {
             onClick={() => { retrySyncNow(); flashSaved(); }}
             title="Every edit already saves automatically — this forces a save right now"
           >
-            💾 Save
+            Save
           </button>
         </div>
       </div>
@@ -3601,9 +3602,9 @@ export default function WorldEditor() {
             do, rather than a plain text row. */}
         {catalogOpen && !paintMode && (
         <div className="stack" style={{ width: 300, flexShrink: 0, padding: 12, overflowY: 'auto', gap: 8, background: 'var(--content-bg)', borderRight: '2px solid var(--content-border)' }}>
-          <strong style={{ fontSize: '0.85rem' }}>📦 Catalog ({manifest.length})</strong>
+          <strong style={{ fontSize: '0.85rem' }}>Catalog ({manifest.length})</strong>
           {manifestError && <p style={{ fontSize: '0.78rem', color: 'var(--danger)' }}>Couldn't load the asset list. Try refreshing.</p>}
-          <input placeholder="🔍 Search assets..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ minHeight: 44 }} />
+          <input placeholder="Search assets..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ minHeight: 44 }} />
           <div className="row-wrap" style={{ gap: 4 }}>
             <button
               className="btn btn-sm"
@@ -3653,7 +3654,7 @@ export default function WorldEditor() {
           </p>
           {recentAssets.length > 0 && (
             <div className="stack" style={{ gap: 4 }}>
-              <strong style={{ fontSize: '0.7rem', opacity: 0.6 }}>🕐 Recently used</strong>
+              <strong style={{ fontSize: '0.7rem', opacity: 0.6 }}>Recently used</strong>
               <div className="row-wrap" style={{ gap: 4 }}>
                 {recentAssets.map((a) => {
                   const armed = armedAsset?.path === a.path;
@@ -3709,14 +3710,14 @@ export default function WorldEditor() {
           </div>
           {hiddenCatalog.size > 0 && (
             <div className="stack" style={{ gap: 6 }}>
-              <button className="btn btn-sm" style={{ minHeight: 44 }} aria-expanded={showRemoved} onClick={() => setShowRemoved((v) => !v)}>🗑️ Removed items ({hiddenCatalog.size}) {showRemoved ? '▲' : '▼'}</button>
+              <button className="btn btn-sm" style={{ minHeight: 44 }} aria-expanded={showRemoved} onClick={() => setShowRemoved((v) => !v)}>Removed items ({hiddenCatalog.size}) {showRemoved ? '▲' : '▼'}</button>
               {showRemoved && [...hiddenCatalog].map((path) => {
                 const a = manifestAll.find((m) => m.path === path);
                 return (
                   <div key={path} className="row" style={{ gap: 6, alignItems: 'center' }}>
                     {a && <AssetThumb modelPath={a.path} category={a.category} size={30} iconSize={16} />}
                     <span style={{ flex: 1, fontSize: '0.75rem', fontWeight: 700 }}>{a?.label ?? path.split('/').pop()}</span>
-                    <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => { restoreCatalogItem(path); flashSaved(); }}>↩ Bring back</button>
+                    <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => { restoreCatalogItem(path); flashSaved(); }}>Bring back</button>
                   </div>
                 );
               })}
@@ -3729,7 +3730,7 @@ export default function WorldEditor() {
                   <AssetThumb modelPath={removeAsk.path} category={removeAsk.category} size={48} iconSize={24} />
                   <strong>Remove "{removeAsk.label}" from the catalog?</strong>
                 </div>
-                <span style={{ fontSize: '0.8rem' }}>It disappears from every catalog, for everyone. Anything already placed stays where it is. You can bring it back from 🗑️ Removed items at the bottom of the catalog.</span>
+                <span style={{ fontSize: '0.8rem' }}>It disappears from every catalog, for everyone. Anything already placed stays where it is. You can bring it back from Removed items at the bottom of the catalog.</span>
                 <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
                   <button className="btn" style={{ minHeight: 44 }} onClick={() => setRemoveAsk(null)}>Cancel</button>
                   <button className="btn btn-primary" style={{ minHeight: 44, background: '#dc2626', borderColor: '#dc2626' }} onClick={() => {
@@ -3737,7 +3738,7 @@ export default function WorldEditor() {
                     setRecentAssets((r) => r.filter((x) => x.path !== removeAsk.path));
                     if (armedAsset?.path === removeAsk.path) armAsset(null);
                     setRemoveAsk(null); flashSaved();
-                  }}>🗑️ Remove</button>
+                  }}>Remove</button>
                 </div>
               </div>
             </div>
@@ -3752,7 +3753,7 @@ export default function WorldEditor() {
             (there's only one of each) so they're direct buttons here. */}
         {regionsOpen && (
         <div className="stack" style={{ width: 300, flexShrink: 0, padding: 12, overflowY: 'auto', gap: 14, background: 'var(--content-bg)', borderRight: '2px solid var(--content-border)' }}>
-          <strong style={{ fontSize: '0.85rem' }}>🗺️ Regions</strong>
+          <strong style={{ fontSize: '0.85rem' }}>Regions</strong>
           <span style={{ fontSize: '0.72rem', opacity: 0.75 }}>Like adding a room at home: pick a size, a side and a name. The new land joins the open world, and students see the region's name at the top left as they walk into it.</span>
           <div className="stack" style={{ gap: 4 }}>
             <label htmlFor="region-base" style={{ fontSize: '0.75rem', fontWeight: 700 }}>The main town's name</label>
@@ -3772,7 +3773,7 @@ export default function WorldEditor() {
             </div>
           )}
           <div className="stack" style={{ gap: 8, padding: 10, borderRadius: 12, border: '2px dashed var(--content-border)' }}>
-            <strong style={{ fontSize: '0.8rem' }}>➕ Add a region</strong>
+            <strong style={{ fontSize: '0.8rem' }}>Add a region</strong>
             <input aria-label="New region name" className="input" style={{ minHeight: 44 }} placeholder="Name, like Beach" value={newRegionName} onChange={(e) => setNewRegionName(e.target.value)} />
             <div className="row-wrap" style={{ gap: 4 }}>
               {REGION_NAME_SUGGESTIONS.map((n) => <button key={n} className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setNewRegionName(n)}>{n}</button>)}
@@ -3783,23 +3784,23 @@ export default function WorldEditor() {
             </div>
             <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>Side of the town (north is the top in the top view, T)</span>
             <div className="row-wrap" style={{ gap: 4 }}>
-              {([['north', '⬆ North'], ['south', '⬇ South'], ['east', '➡ East'], ['west', '⬅ West']] as [Side, string][]).map(([sd, lb]) => <button key={sd} className={`btn btn-sm ${newRegionSide === sd ? 'btn-primary' : ''}`} aria-pressed={newRegionSide === sd} style={{ minHeight: 44, flex: '1 1 45%' }} onClick={() => setNewRegionSide(sd)}>{lb}</button>)}
+              {([['north', 'North'], ['south', 'South'], ['east', 'East'], ['west', 'West']] as [Side, string][]).map(([sd, lb]) => <button key={sd} className={`btn btn-sm ${newRegionSide === sd ? 'btn-primary' : ''}`} aria-pressed={newRegionSide === sd} style={{ minHeight: 44, flex: '1 1 45%' }} onClick={() => setNewRegionSide(sd)}>{lb}</button>)}
             </div>
-            <button className="btn btn-primary" style={{ minHeight: 44 }} onClick={addRegion}>➕ Add region</button>
+            <button className="btn btn-primary" style={{ minHeight: 44 }} onClick={addRegion}>Add region</button>
             {regionMsg && <span role="status" style={{ fontSize: '0.75rem' }}>{regionMsg}</span>}
           </div>
           <div className="stack" style={{ gap: 8, padding: 10, borderRadius: 12, border: '2px dashed var(--content-border)' }}>
-            <strong style={{ fontSize: '0.8rem' }}>🏡 Home lots (Neighborhood)</strong>
+            <strong style={{ fontSize: '0.8rem' }}>Home lots (Neighborhood)</strong>
             <span style={{ fontSize: '0.72rem', opacity: 0.75 }}>Every student gets a lot in the open world: their yard (with what they placed in it at home), their house and a mailbox. Students tap their mailbox to lock or open their lot.</span>
-            <strong style={{ fontSize: '0.75rem' }}>📍 Place each lot yourself</strong>
-            <span style={{ fontSize: '0.7rem', opacity: 0.75 }}>Tap 📍 next to a student, then tap the ground where their lot goes (the green footprint shows it; the dark arrow is the front, where the mailbox and gate are). ↻ turns it.</span>
+            <strong style={{ fontSize: '0.75rem' }}>Place each lot yourself</strong>
+            <span style={{ fontSize: '0.7rem', opacity: 0.75 }}>Tap next to a student, then tap the ground where their lot goes (the green footprint shows it; the dark arrow is the front, where the mailbox and gate are). ↻ turns it.</span>
             {lotPlacingId && <span role="status" style={{ fontSize: '0.75rem', fontWeight: 700, color: BUILD_ACCENT_DARK }}>Tap the ground to place {students.find((s) => s.id === lotPlacingId)?.name}'s lot. <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setLotGhostRot((r) => (r + Math.PI / 2) % (2 * Math.PI))}>↻ Turn</button> <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setLotPlacingId(null)}>Cancel</button></span>}
             {students.map((st) => {
               const p = placedLots[st.id];
               return (
                 <div key={st.id} className="row" style={{ gap: 6, alignItems: 'center' }}>
                   <span style={{ flex: 1, fontSize: '0.78rem', fontWeight: 700 }}>{st.name}{p ? '' : ' (not placed)'}</span>
-                  <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, background: lotPlacingId === st.id ? BUILD_ACCENT : undefined, color: lotPlacingId === st.id ? '#fff' : undefined }} title={p ? `Move ${st.name}'s lot` : `Place ${st.name}'s lot`} aria-label={p ? `Move ${st.name}'s lot` : `Place ${st.name}'s lot`} onClick={() => { setLotGhostRot(p?.rot ?? 0); setLotPlacingId(lotPlacingId === st.id ? null : st.id); }}>📍</button>
+                  <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, background: lotPlacingId === st.id ? BUILD_ACCENT : undefined, color: lotPlacingId === st.id ? '#fff' : undefined }} title={p ? `Move ${st.name}'s lot` : `Place ${st.name}'s lot`} aria-label={p ? `Move ${st.name}'s lot` : `Place ${st.name}'s lot`} onClick={() => { setLotGhostRot(p?.rot ?? 0); setLotPlacingId(lotPlacingId === st.id ? null : st.id); }}>Place</button>
                   {p && <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44 }} title={`Turn ${st.name}'s lot`} aria-label={`Turn ${st.name}'s lot`} onClick={() => { savePlacedLot(st.id, { ...p, rot: (p.rot + Math.PI / 2) % (2 * Math.PI) }); flashSaved(); }}>↻</button>}
                   {p && <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44 }} title={`Remove ${st.name}'s lot`} aria-label={`Remove ${st.name}'s lot`} onClick={() => { savePlacedLot(st.id, null); flashSaved(); }}>✕</button>}
                 </div>
@@ -3810,28 +3811,28 @@ export default function WorldEditor() {
               <>
                 <span style={{ fontSize: '0.75rem' }}>{lotCapacity(homes)} lots for {students.length} student{students.length === 1 ? '' : 's'}, on the {homes.side} side.</span>
                 {lotCapacity(homes) < students.length && <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#b45309' }}>{students.length - lotCapacity(homes)} student{students.length - lotCapacity(homes) === 1 ? ' needs' : 's need'} a lot. Add a row.</span>}
-                <button className="btn" style={{ minHeight: 44 }} onClick={addHomesRow}>➕ Add a row of lots</button>
+                <button className="btn" style={{ minHeight: 44 }} onClick={addHomesRow}>Add a row of lots</button>
                 <button className="btn" style={{ minHeight: 44 }} onClick={removeNeighborhood}>✕ Remove the Neighborhood</button>
               </>
             ) : (
               <>
                 <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>Side of the town</span>
                 <div className="row-wrap" style={{ gap: 4 }}>
-                  {([['north', '⬆ North'], ['south', '⬇ South']] as ['north' | 'south', string][]).map(([sd, lb]) => <button key={sd} className={`btn btn-sm ${homesSide === sd ? 'btn-primary' : ''}`} aria-pressed={homesSide === sd} style={{ minHeight: 44, flex: 1 }} onClick={() => setHomesSide(sd)}>{lb}</button>)}
+                  {([['north', 'North'], ['south', 'South']] as ['north' | 'south', string][]).map(([sd, lb]) => <button key={sd} className={`btn btn-sm ${homesSide === sd ? 'btn-primary' : ''}`} aria-pressed={homesSide === sd} style={{ minHeight: 44, flex: 1 }} onClick={() => setHomesSide(sd)}>{lb}</button>)}
                 </div>
-                <button className="btn btn-primary" style={{ minHeight: 44 }} onClick={addNeighborhood}>🏡 Add the Neighborhood</button>
+                <button className="btn btn-primary" style={{ minHeight: 44 }} onClick={addNeighborhood}>Add the Neighborhood</button>
               </>
             )}
             {homesMsg && <span role="status" style={{ fontSize: '0.75rem' }}>{homesMsg}</span>}
           </div>
           <div className="stack" style={{ gap: 6, padding: 10, borderRadius: 12, border: '2px dashed var(--content-border)' }}>
-            <strong style={{ fontSize: '0.8rem' }}>🖼️ Town design</strong>
-            <button className="btn btn-primary" style={{ minHeight: 44 }} onClick={() => setRemakeAsk(true)}>🏗️ {remake?.state === 'built' || remake?.state === 'building' ? 'Build the new town again (clean)' : 'Build the new Town Square and Forest'}</button>
-            {(remake?.state === 'built' || remake?.state === 'building') && <button className="btn" style={{ minHeight: 44, background: restoreArmed ? '#fee2e2' : undefined }} onClick={() => { if (!restoreArmed) { setRestoreArmed(true); return; } setRestoreArmed(false); if (!restoreOldTown()) window.alert('The saved copy of the old town was not found, so it could not come back.'); else flashSaved(); }}>{restoreArmed ? 'Tap again to bring back the old town' : '↩ Bring back the old town'}</button>}
+            <strong style={{ fontSize: '0.8rem' }}>Town design</strong>
+            <button className="btn btn-primary" style={{ minHeight: 44 }} onClick={() => setRemakeAsk(true)}>{remake?.state === 'built' || remake?.state === 'building' ? 'Build the new town again (clean)' : 'Build the new Town Square and Forest'}</button>
+            {(remake?.state === 'built' || remake?.state === 'building') && <button className="btn" style={{ minHeight: 44, background: restoreArmed ? '#fee2e2' : undefined }} onClick={() => { if (!restoreArmed) { setRestoreArmed(true); return; } setRestoreArmed(false); if (!restoreOldTown()) window.alert('The saved copy of the old town was not found, so it could not come back.'); else flashSaved(); }}>{restoreArmed ? 'Tap again to bring back the old town' : 'Bring back the old town'}</button>}
           </div>
           {groundPaths.length > 0 && (
             <div className="stack" style={{ gap: 6, padding: 10, borderRadius: 12, border: '2px dashed var(--content-border)' }}>
-              <strong style={{ fontSize: '0.8rem' }}>🧱 Streets, paths and ground areas</strong>
+              <strong style={{ fontSize: '0.8rem' }}>Streets, paths and ground areas</strong>
               {groundPaths.map((gp) => (
                 <div key={gp.id} className="row" style={{ gap: 6, alignItems: 'center' }}>
                   <span style={{ flex: 1, fontSize: '0.78rem', fontWeight: 700 }}>{gp.name}</span>
@@ -3844,7 +3845,7 @@ export default function WorldEditor() {
         )}
         {plantSetId && (
         <div className="stack" style={{ width: 300, flexShrink: 0, padding: 12, overflowY: 'auto', gap: 14, background: 'var(--content-bg)', borderRight: '2px solid var(--content-border)' }}>
-          <strong style={{ fontSize: '0.85rem' }}>🌿 Plants brush</strong>
+          <strong style={{ fontSize: '0.85rem' }}>Plants brush</strong>
           <span style={{ fontSize: '0.72rem', opacity: 0.75 }}>Press and hold on the ground, then drag to paint plants. Hold Shift to erase this kind of plant. Plants never land in water.</span>
           <div className="row-wrap" style={{ gap: 4 }} role="group" aria-label="Kind of plant">
             {PLANT_SETS.map((ps) => (
@@ -3867,7 +3868,7 @@ export default function WorldEditor() {
         )}
         {terrainTool && (
         <div className="stack" style={{ width: 300, flexShrink: 0, padding: 12, overflowY: 'auto', gap: 14, background: 'var(--content-bg)', borderRight: '2px solid var(--content-border)' }}>
-          <strong style={{ fontSize: '0.85rem' }}>⛰️ Terrain</strong>
+          <strong style={{ fontSize: '0.85rem' }}>Terrain</strong>
           <span style={{ fontSize: '0.72rem', opacity: 0.75 }}>Press and hold on the ground, then drag. Right-drag still turns the camera.</span>
           <div className="row-wrap" style={{ gap: 4 }} role="group" aria-label="Terrain tool">
             {TERRAIN_TOOLS.map((tt) => (
@@ -3886,7 +3887,7 @@ export default function WorldEditor() {
             <input id="terrain-strength" type="range" min={0.05} max={1} step={0.05} value={brushStrength} onChange={(e) => setBrushStrength(Number(e.target.value))} style={{ width: '100%', minHeight: 44 }} />
           </div>
           <div className="stack" style={{ gap: 4 }}>
-            <label htmlFor="terrain-sea" style={{ fontSize: '0.75rem', fontWeight: 700 }}>🌊 Sea level: {seaLevel.toFixed(2)}</label>
+            <label htmlFor="terrain-sea" style={{ fontSize: '0.75rem', fontWeight: 700 }}>Sea level: {seaLevel.toFixed(2)}</label>
             <input id="terrain-sea" type="range" min={-3} max={1} step={0.05} value={seaLevel} onChange={(e) => setSea(Number(e.target.value))} onPointerUp={saveTerrain} onKeyUp={saveTerrain} style={{ width: '100%', minHeight: 44 }} />
             <span style={{ fontSize: '0.68rem', opacity: 0.7 }}>Ground below this line fills with water. Raise it to flood low ground, lower it to drain.</span>
           </div>
@@ -3894,18 +3895,18 @@ export default function WorldEditor() {
             <button className="btn btn-sm" style={{ minHeight: 44, flex: 1 }} disabled={!terrainUndoCount} onClick={undoTerrain}>↶ Undo stroke</button>
             {confirmFlatAll
               ? <><button className="btn btn-sm btn-danger" style={{ minHeight: 44, flex: 1 }} onClick={flattenAll}>Flatten all</button><button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setConfirmFlatAll(false)}>Cancel</button></>
-              : <button className="btn btn-sm" style={{ minHeight: 44, flex: 1 }} onClick={() => setConfirmFlatAll(true)}>🧹 Flatten everything</button>}
+              : <button className="btn btn-sm" style={{ minHeight: 44, flex: 1 }} onClick={() => setConfirmFlatAll(true)}>Flatten everything</button>}
           </div>
           <label className="row" style={{ gap: 8, alignItems: 'center', margin: 0, minHeight: 44 }}>
             <input type="checkbox" checked={!waterSoundOff} onChange={(e) => { const off = !e.target.checked; setWaterSoundOff(off); try { localStorage.setItem('water-sound-off', off ? '1' : '0'); } catch { /* fine */ } }} />
-            <span style={{ fontSize: '0.8rem' }}>🔊 Quiet water sounds near water</span>
+            <span style={{ fontSize: '0.8rem' }}>Quiet water sounds near water</span>
           </label>
           <span style={{ fontSize: '0.68rem', opacity: 0.65 }}>Objects stand on the ground wherever it goes. Fish placed in water swim, boats float, and animals come alive in Live mode.</span>
         </div>
         )}
         {paintMode && (
         <div className="stack" style={{ width: 300, flexShrink: 0, padding: 12, overflowY: 'auto', gap: 14, background: 'var(--content-bg)', borderRight: '2px solid var(--content-border)' }}>
-          <strong style={{ fontSize: '0.85rem' }}>🎨 Paint</strong>
+          <strong style={{ fontSize: '0.85rem' }}>Paint</strong>
 
           <div className="stack" style={{ gap: 6 }}>
             <span style={{ fontSize: '0.72rem', opacity: 0.7 }}>Tap an object or wall in the scene to paint it:</span>
@@ -3916,7 +3917,7 @@ export default function WorldEditor() {
                 onClick={() => setPaintMode('brush')}
                 title="Brush: drag across objects and walls to paint every one you touch, within the size set below"
               >
-                🖌️ Brush
+                Brush
               </button>
               <button
                 className="btn btn-sm"
@@ -3924,7 +3925,7 @@ export default function WorldEditor() {
                 onClick={() => setPaintMode('bucket')}
                 title="Bucket: tap one object to paint every object using that same model at once, or tap any wall to paint every wall at once"
               >
-                🪣 Bucket
+                Bucket
               </button>
               <button
                 className="btn btn-sm"
@@ -3932,7 +3933,7 @@ export default function WorldEditor() {
                 onClick={() => setPaintMode('groundPatch')}
                 title="Ground: paint patches of a different ground texture, like a water pond in the grass"
               >
-                🌱 Ground
+                Ground
               </button>
             </div>
             <span style={{ fontSize: '0.68rem', opacity: 0.6 }}>
@@ -3960,7 +3961,7 @@ export default function WorldEditor() {
             <>
               <label className="row" style={{ gap: 8, alignItems: 'center', margin: 0 }}>
                 <input type="checkbox" checked={groundPatchErase} onChange={(e) => setGroundPatchErase(e.target.checked)} />
-                <span style={{ fontSize: '0.8rem' }}>🧽 Erase patches instead of painting</span>
+                <span style={{ fontSize: '0.8rem' }}>Erase patches instead of painting</span>
               </label>
               {!groundPatchErase && (
                 <div className="stack" style={{ gap: 6 }}>
@@ -4028,7 +4029,7 @@ export default function WorldEditor() {
           </div>
 
           <div className="stack" style={{ gap: 6 }}>
-            <span style={{ fontSize: '0.72rem', opacity: 0.7 }}>🌤️ Sky</span>
+            <span style={{ fontSize: '0.72rem', opacity: 0.7 }}>Sky</span>
             <div className="row-wrap" style={{ gap: 6 }}>
               <button className="btn btn-sm" style={{ minHeight: 44, flex: 1 }} onClick={() => { setSkyColor(paintColor); flashSaved(); }}>
                 Fill sky with this color
@@ -4095,9 +4096,9 @@ export default function WorldEditor() {
                 bucket" — it's a different, always-available tool (fills
                 every tile at once, no radius, no dragging), now labeled to
                 say so plainly instead of implying it's brush-scoped. Use
-                the 🖌️ Ground brush above (paintMode 'groundPatch') for an
+                the Ground brush above (paintMode 'groundPatch') for an
                 actual sized, radius-limited stroke. */}
-            <span style={{ fontSize: '0.72rem', opacity: 0.7 }}>🌱 Fill whole ground with this texture</span>
+            <span style={{ fontSize: '0.72rem', opacity: 0.7 }}>Fill whole ground with this texture</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
               {GROUND_TEXTURE_OPTIONS.map((g) => {
                 const active = groundTexture === g.path;
@@ -4137,23 +4138,23 @@ export default function WorldEditor() {
           {showLegend && (
             <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 5, background: '#fff', border: '2px solid var(--content-border)', borderRadius: 10, padding: '8px 12px', boxShadow: '0 2px 10px rgba(0,0,0,0.18)', fontFamily: 'system-ui, sans-serif', fontSize: 11.5, lineHeight: 1.7, maxWidth: 210 }}>
               <div className="row space-between" style={{ alignItems: 'center', marginBottom: 2 }}>
-                <strong style={{ fontSize: 12 }}>🕹️ Camera controls</strong>
+                <strong style={{ fontSize: 12 }}>Camera controls</strong>
                 <button aria-label="Hide controls" title="Hide" onClick={() => setShowLegend(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: 2 }}>✕</button>
               </div>
-              <div>🖱️ Right-drag — look around</div>
-              <div>🖱️ Middle-drag — pan</div>
-              <div>🖱️ Scroll — zoom</div>
-              <div>👆 Turn the view: swipe two fingers sideways on the trackpad (or twist them in Safari / on a touch screen)</div>
-              <div>🖱️ Click an object — select it (no dragging)</div>
-              <div>🖱️ Option/Alt + click — grab & drag freely, no grid snap</div>
-              <div>✥ Move popover — reposition selected</div>
-              <div>🧱 Wall — drag to draw; doors/windows need one</div>
-              <div>⌨️ WASD / Arrows — camera</div>
-              <div>⌨️ Delete — remove selected</div>
-              <div>⌨️ , / . — rotate selected (or the item you're about to place)</div>
-              <div>⌨️ 9 / 0 — lower / raise selected (or the item you're about to place); Shift for small steps</div>
-              <div>⌨️ [ / ] — shrink / grow selected (or about to place)</div>
-              <div>⌨️ Ctrl/Cmd+Z — undo</div>
+              <div>Right-drag — look around</div>
+              <div>Middle-drag — pan</div>
+              <div>Scroll — zoom</div>
+              <div>Turn the view: swipe two fingers sideways on the trackpad (or twist them in Safari / on a touch screen)</div>
+              <div>Click an object — select it (no dragging)</div>
+              <div>Option/Alt + click — grab & drag freely, no grid snap</div>
+              <div>Move popover — reposition selected</div>
+              <div>Wall — drag to draw; doors/windows need one</div>
+              <div>WASD / Arrows — camera</div>
+              <div>Delete — remove selected</div>
+              <div>, / . — rotate selected (or the item you're about to place)</div>
+              <div>9 / 0 — lower / raise selected (or the item you're about to place); Shift for small steps</div>
+              <div>[ / ] — shrink / grow selected (or about to place)</div>
+              <div>Ctrl/Cmd+Z — undo</div>
             </div>
           )}
           {/* Direct teacher request: "allow me as the teacher to expand what
@@ -4175,19 +4176,19 @@ export default function WorldEditor() {
           {showLotPanel ? (
             <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 5, background: '#fff', border: '2px solid var(--content-border)', borderRadius: 10, padding: '8px 10px', boxShadow: '0 2px 10px rgba(0,0,0,0.18)', fontFamily: 'system-ui, sans-serif', textAlign: 'center' }}>
               <div className="row space-between" style={{ alignItems: 'center', marginBottom: 4, gap: 10 }}>
-                <strong style={{ fontSize: 12 }}>📐 Lot size</strong>
+                <strong style={{ fontSize: 12 }}>Lot size</strong>
                 <button aria-label="Hide lot size panel" title="Hide" onClick={() => setShowLotPanel(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: 2 }}>✕</button>
               </div>
               <p style={{ margin: '0 0 4px', fontSize: '0.62rem', opacity: 0.7, maxWidth: 150 }}>Push a wall of the Town Square out to make the lot bigger.</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 44px)', gridTemplateRows: 'repeat(3, 44px)', gap: 4, margin: '0 auto' }}>
                 <span />
-                <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title={`Push the north wall out (currently ${groundBounds.north}m)`} disabled={groundBounds.north >= GROUND_BOUNDS_MAX} {...expandNorthHold}>⬆️</button>
+                <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title={`Push the north wall out (currently ${groundBounds.north}m)`} disabled={groundBounds.north >= GROUND_BOUNDS_MAX} {...expandNorthHold}>Up</button>
                 <span />
-                <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title={`Push the west wall out (currently ${groundBounds.west}m)`} disabled={groundBounds.west >= GROUND_BOUNDS_MAX} {...expandWestHold}>⬅️</button>
+                <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title={`Push the west wall out (currently ${groundBounds.west}m)`} disabled={groundBounds.west >= GROUND_BOUNDS_MAX} {...expandWestHold}>←</button>
                 <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 700 }}>{Math.round(groundBounds.west + groundBounds.east)}×{Math.round(groundBounds.north + groundBounds.south)}</span>
-                <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title={`Push the east wall out (currently ${groundBounds.east}m)`} disabled={groundBounds.east >= GROUND_BOUNDS_MAX} {...expandEastHold}>➡️</button>
+                <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title={`Push the east wall out (currently ${groundBounds.east}m)`} disabled={groundBounds.east >= GROUND_BOUNDS_MAX} {...expandEastHold}>→</button>
                 <span />
-                <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title={`Push the south wall out (currently ${groundBounds.south}m)`} disabled={groundBounds.south >= GROUND_BOUNDS_MAX} {...expandSouthHold}>⬇️</button>
+                <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }} title={`Push the south wall out (currently ${groundBounds.south}m)`} disabled={groundBounds.south >= GROUND_BOUNDS_MAX} {...expandSouthHold}>Down</button>
                 <span />
               </div>
             </div>
@@ -4198,39 +4199,39 @@ export default function WorldEditor() {
               onClick={() => setShowLotPanel(true)}
               style={{ position: 'absolute', top: 10, right: 10, zIndex: 5, minHeight: 44, minWidth: 44 }}
             >
-              📐
+              
             </button>
           )}
           {armedAsset && (
             <div style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 5, background: '#fff', borderRadius: 10, padding: '8px 16px', boxShadow: '0 2px 10px rgba(0,0,0,0.25)', fontFamily: 'system-ui, sans-serif', fontWeight: 700, fontSize: 13, textAlign: 'center' }}>
               Tap to place "{armedAsset.label}". <button className="btn btn-sm" style={{ minHeight: 44, marginLeft: 8 }} onClick={() => setArmedAsset(null)}>Cancel</button>
               <div style={{ marginTop: 4, fontWeight: 600, fontSize: 12 }}>Height: 0 raises, 9 lowers (Shift for tiny steps)</div>
-              {fishNeedsWater && <div style={{ color: OVERLAP_COLOR, fontWeight: 600, fontSize: 12, marginTop: 4 }}>🐟 Fish live in water: move over a lake, river, ocean or painted water to place it</div>}
-              {placementNeedsWater && <div style={{ color: OVERLAP_COLOR, fontWeight: 600, fontSize: 12, marginTop: 4 }}>⚠ Needs water to actually drive — paint some with the ground brush</div>}
-              {placementTrackFeedback === 'connects' && <div style={{ color: BUILD_ACCENT, fontWeight: 600, fontSize: 12, marginTop: 4 }}>✅ Connects</div>}
-              {placementTrackInvalid && <div style={{ color: OVERLAP_COLOR, fontWeight: 600, fontSize: 12, marginTop: 4 }}>⚠ Won't connect — line it up with the open end of the nearby track</div>}
+              {fishNeedsWater && <div style={{ color: OVERLAP_COLOR, fontWeight: 600, fontSize: 12, marginTop: 4 }}>Fish live in water: move over a lake, river, ocean or painted water to place it</div>}
+              {placementNeedsWater && <div style={{ color: OVERLAP_COLOR, fontWeight: 600, fontSize: 12, marginTop: 4 }}>Needs water to actually drive — paint some with the ground brush</div>}
+              {placementTrackFeedback === 'connects' && <div style={{ color: BUILD_ACCENT, fontWeight: 600, fontSize: 12, marginTop: 4 }}>Connects</div>}
+              {placementTrackInvalid && <div style={{ color: OVERLAP_COLOR, fontWeight: 600, fontSize: 12, marginTop: 4 }}>Won't connect — line it up with the open end of the nearby track</div>}
             </div>
           )}
           {hammerMode && (
             <div style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 5, background: '#fff', border: `2px solid ${HAMMER_COLOR}`, borderRadius: 10, padding: '8px 16px', boxShadow: '0 2px 10px rgba(0,0,0,0.25)', fontFamily: 'system-ui, sans-serif', fontWeight: 700, fontSize: 13, textAlign: 'center' }}>
-              🔨 Hammer equipped — tap any object to delete it instantly, no confirmation. <button className="btn btn-sm" style={{ minHeight: 44, marginLeft: 8 }} onClick={() => setHammerMode(false)}>Done</button>
+              Hammer equipped — tap any object to delete it instantly, no confirmation. <button className="btn btn-sm" style={{ minHeight: 44, marginLeft: 8 }} onClick={() => setHammerMode(false)}>Done</button>
               <div style={{ fontSize: 11, opacity: 0.65, marginTop: 3, fontWeight: 500 }}>Made a mistake? ↶ Undo is in the bottom bar.</div>
             </div>
           )}
           {wallMode && (
             <div style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 5, background: '#fff', border: `2px solid ${WALL_ACCENT}`, borderRadius: 10, padding: '8px 16px', boxShadow: '0 2px 10px rgba(0,0,0,0.25)', fontFamily: 'system-ui, sans-serif', fontWeight: 700, fontSize: 13, textAlign: 'center' }}>
-              🧱 Wall equipped — click and drag to draw a wall. Release to place it, keep dragging for the next one. <button className="btn btn-sm" style={{ minHeight: 44, marginLeft: 8 }} onClick={toggleWallMode}>Done</button>
+              Wall equipped — click and drag to draw a wall. Release to place it, keep dragging for the next one. <button className="btn btn-sm" style={{ minHeight: 44, marginLeft: 8 }} onClick={toggleWallMode}>Done</button>
             </div>
           )}
           {wallPlacementError && (
             <div style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 5, background: '#fff3ea', border: `2px solid ${OVERLAP_COLOR}`, borderRadius: 10, padding: '8px 16px', boxShadow: '0 2px 10px rgba(0,0,0,0.25)', fontFamily: 'system-ui, sans-serif', fontWeight: 700, fontSize: 13, textAlign: 'center', color: OVERLAP_COLOR, maxWidth: 360 }}>
-              ⚠ {wallPlacementError}
+              {wallPlacementError}
             </div>
           )}
           {remakeProgress !== null && (
             <div role="status" style={{ position: 'absolute', inset: 0, zIndex: 20, background: 'rgba(15,40,30,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
               <div className="stack" style={{ gap: 10, background: '#fff', borderRadius: 16, padding: 20, maxWidth: 380, width: '100%', fontFamily: 'system-ui, sans-serif', textAlign: 'center' }}>
-                <strong>🏗️ Building the new Town Square and the Enchanted Forest</strong>
+                <strong>Building the new Town Square and the Enchanted Forest</strong>
                 <div style={{ height: 14, borderRadius: 999, background: '#e5e7eb', overflow: 'hidden' }}><div style={{ width: `${Math.round(remakeProgress * 100)}%`, height: '100%', background: BUILD_ACCENT, transition: 'width 0.3s' }} /></div>
                 <span style={{ fontSize: '0.8rem' }}>{remakeProgress >= 0.97 && savesLeft > 0 ? `Saving to the cloud: ${savesLeft} left. Keep this page open.` : `${Math.round(remakeProgress * 100)}%. The old town was saved first, so it can come back.`}</span>
               </div>
@@ -4239,12 +4240,12 @@ export default function WorldEditor() {
           {remakeAsk && remakeProgress === null && (
             <div role="dialog" aria-label="Build the new town" style={{ position: 'absolute', inset: 0, zIndex: 20, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setRemakeAsk(false)}>
               <div className="stack" style={{ gap: 10, background: '#fff', borderRadius: 16, padding: 20, maxWidth: 420, width: '100%', fontFamily: 'system-ui, sans-serif' }} onClick={(e) => e.stopPropagation()}>
-                <strong>🏗️ Replace the town with the mockups?</strong>
+                <strong>Replace the town with the mockups?</strong>
                 <span style={{ fontSize: '0.82rem' }}>This removes everything in the current Town Square (objects, painted ground, regions, hills and water) and builds the 50 x 50 Town Square with the 30 x 30 Enchanted Forest off the west street. Every place students can go keeps a building. It goes live for students right away.</span>
-                <span style={{ fontSize: '0.82rem' }}>The whole old town is saved first: "↩ Bring back the old town" puts it back exactly.</span>
+                <span style={{ fontSize: '0.82rem' }}>The whole old town is saved first: "Bring back the old town" puts it back exactly.</span>
                 <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
                   <button className="btn" style={{ minHeight: 44 }} onClick={() => setRemakeAsk(false)}>Cancel</button>
-                  <button className="btn btn-primary" style={{ minHeight: 44 }} onClick={startRemake}>🏗️ Build it</button>
+                  <button className="btn btn-primary" style={{ minHeight: 44 }} onClick={startRemake}>Build it</button>
                 </div>
               </div>
             </div>
@@ -4253,24 +4254,24 @@ export default function WorldEditor() {
             <div role="status" style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 7, background: '#fff', border: `3px solid ${BUILD_ACCENT}`, borderRadius: 14, padding: '8px 12px', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', maxWidth: 'calc(100% - 24px)', fontFamily: 'system-ui, sans-serif', fontSize: '0.8rem', boxShadow: '0 4px 12px rgba(0,0,0,0.2)' }}>
               {remake?.state === 'building' ? (
                 <>
-                  <span>⚠️ The new town did not finish building last time.</span>
-                  <button className="btn btn-sm btn-primary" style={{ minHeight: 44 }} onClick={() => setRemakeAsk(true)}>🏗️ Finish building</button>
-                  <button className="btn btn-sm" style={{ minHeight: 44, background: restoreArmed ? '#fee2e2' : undefined }} onClick={() => { if (!restoreArmed) { setRestoreArmed(true); return; } setRestoreArmed(false); if (!restoreOldTown()) window.alert('The saved copy of the old town was not found, so it could not come back.'); else flashSaved(); }}>{restoreArmed ? 'Tap again to bring back the old town' : '↩ Bring back the old town'}</button>
+                  <span>The new town did not finish building last time.</span>
+                  <button className="btn btn-sm btn-primary" style={{ minHeight: 44 }} onClick={() => setRemakeAsk(true)}>Finish building</button>
+                  <button className="btn btn-sm" style={{ minHeight: 44, background: restoreArmed ? '#fee2e2' : undefined }} onClick={() => { if (!restoreArmed) { setRestoreArmed(true); return; } setRestoreArmed(false); if (!restoreOldTown()) window.alert('The saved copy of the old town was not found, so it could not come back.'); else flashSaved(); }}>{restoreArmed ? 'Tap again to bring back the old town' : 'Bring back the old town'}</button>
                 </>
               ) : !remake?.state ? (
                 <>
-                  <span>🖼️ The Town Square and Enchanted Forest mockups are ready to build.</span>
-                  <button className="btn btn-sm btn-primary" style={{ minHeight: 44 }} onClick={() => setRemakeAsk(true)}>🏗️ Build the new town</button>
+                  <span>The Town Square and Enchanted Forest mockups are ready to build.</span>
+                  <button className="btn btn-sm btn-primary" style={{ minHeight: 44 }} onClick={() => setRemakeAsk(true)}>Build the new town</button>
                 </>
               ) : remake.state === 'built' ? (
                 <>
-                  <span>✨ The new Town Square and the Enchanted Forest (west street) are built and live for students.</span>
-                  <button className="btn btn-sm" style={{ minHeight: 44, background: restoreArmed ? '#fee2e2' : undefined }} onClick={() => { if (!restoreArmed) { setRestoreArmed(true); return; } setRestoreArmed(false); if (!restoreOldTown()) window.alert('The saved copy of the old town was not found, so it could not come back.'); else flashSaved(); }}>{restoreArmed ? 'Tap again to bring back the old town' : '↩ Bring back the old town'}</button>
+                  <span>The new Town Square and the Enchanted Forest (west street) are built and live for students.</span>
+                  <button className="btn btn-sm" style={{ minHeight: 44, background: restoreArmed ? '#fee2e2' : undefined }} onClick={() => { if (!restoreArmed) { setRestoreArmed(true); return; } setRestoreArmed(false); if (!restoreOldTown()) window.alert('The saved copy of the old town was not found, so it could not come back.'); else flashSaved(); }}>{restoreArmed ? 'Tap again to bring back the old town' : 'Bring back the old town'}</button>
                 </>
               ) : (
                 <>
-                  <span>↩ The old town is back.</span>
-                  <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setRemakeAsk(true)}>🏗️ Build the new town again</button>
+                  <span>The old town is back.</span>
+                  <button className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => setRemakeAsk(true)}>Build the new town again</button>
                 </>
               )}
               {<button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44 }} aria-label="Close" onClick={() => { setRestoreArmed(false); useStore.getState().mergeStyleRow(REMAKE_OWNER, { bannerClosed: true }); }}>✕</button>}
@@ -4278,7 +4279,7 @@ export default function WorldEditor() {
           )}
           {!hasShop && !shopRow?.closed && remakeProgress === null && (
             <div role="status" style={{ position: 'absolute', top: 70, left: '50%', transform: 'translateX(-50%)', zIndex: 7, background: '#f5eac6', border: '3px solid #cb381b', borderRadius: 14, padding: '8px 12px', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', maxWidth: 'calc(100% - 24px)', fontFamily: 'system-ui, sans-serif', fontSize: '0.8rem', boxShadow: '0 4px 12px rgba(0,0,0,0.2)' }}>
-              <span>🍕 {shopMsg ?? (shopTarget ? `The new pizza restaurant model is ready for your ${shopTarget.customName || shopTarget.label} building.` : 'The Restaurant game needs a building in Town Square.')}</span>
+              <span>{shopMsg ?? (shopTarget ? `The new pizza restaurant model is ready for your ${shopTarget.customName || shopTarget.label} building.` : 'The Restaurant game needs a building in Town Square.')}</span>
               {!shopMsg && <button className="btn btn-sm btn-primary" style={{ minHeight: 44 }} onClick={() => { void placeShop(); }}>{shopTarget ? 'Use the pizza restaurant' : 'Place the Restaurant'}</button>}
               <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44 }} aria-label="Close" onClick={() => useStore.getState().mergeStyleRow('restaurant-building', { closed: true })}>✕</button>
             </div>
@@ -4776,7 +4777,7 @@ export default function WorldEditor() {
               onClick={() => setCatalogOpen((v) => !v)}
               title="Show or hide the catalog"
             >
-              📦 Catalog
+              Catalog
             </button>
             <button
               className="btn btn-sm"
@@ -4803,7 +4804,7 @@ export default function WorldEditor() {
               title="Terrain: raise hills, dig rivers, lakes and oceans, smooth and flatten"
               aria-pressed={!!terrainTool}
             >
-              ⛰️ Terrain
+              Terrain
             </button>
             <button
               className="btn btn-sm"
@@ -4812,7 +4813,7 @@ export default function WorldEditor() {
               title="Plants brush: paint grass, flowers, bushes and trees across the ground"
               aria-pressed={!!plantSetId}
             >
-              🌿 Plants
+              Plants
             </button>
             <button
               className="btn btn-sm"
@@ -4821,7 +4822,7 @@ export default function WorldEditor() {
               title="Regions: add named areas to the open world"
               aria-pressed={regionsOpen}
             >
-              🗺️ Regions
+              Regions
             </button>
             <button
               className="btn btn-sm"
@@ -4829,7 +4830,7 @@ export default function WorldEditor() {
               onClick={() => { setHammerMode((v) => !v); setPaintMode(null); setArmedAsset(null); setSelection(null); setMultiSelectIds([]); setWallMode(false); setWallStart(null); }}
               title="Hammer: tap anything to delete it instantly, no confirmation"
             >
-              🔨 {hammerMode ? 'Hammer: ON' : 'Hammer'}
+              {hammerMode ? 'Hammer: ON' : 'Hammer'}
             </button>
             <button
               className="btn btn-sm"
@@ -4854,7 +4855,7 @@ export default function WorldEditor() {
               onBlur={() => setClearAllArmed(false)}
               title="Delete every object and wall you've placed in Town Square (not the original buildings)"
             >
-              🗑️ {clearAllArmed ? `Tap again to delete all ${worldObjects.length + wallSegments.length}` : 'Clear All'}
+              {clearAllArmed ? `Tap again to delete all ${worldObjects.length + wallSegments.length}` : 'Clear All'}
             </button>
             <button
               className="btn btn-sm"
@@ -4862,7 +4863,7 @@ export default function WorldEditor() {
               onClick={() => togglePaintMode('brush')}
               title="Paint: color assets, the ground, or the sky"
             >
-              🎨 {paintMode ? 'Paint: ON' : 'Paint'}
+              {paintMode ? 'Paint: ON' : 'Paint'}
             </button>
             <button
               className="btn btn-sm"
@@ -4870,7 +4871,7 @@ export default function WorldEditor() {
               onClick={toggleWallMode}
               title="Wall: click-drag to draw a wall (Sims 4-style) — doors/windows can only be placed on one"
             >
-              🧱 {wallMode ? 'Wall: ON' : 'Wall'}
+              {wallMode ? 'Wall: ON' : 'Wall'}
             </button>
             <span style={{ width: 1, alignSelf: 'stretch', background: 'var(--content-border)' }} />
             <button
@@ -4905,11 +4906,11 @@ export default function WorldEditor() {
               onClick={topView}
               title="Straight-down bird's-eye view — press again (or T) to go back"
             >
-              {isTopView ? '🔽' : '🔼'}
+              {isTopView ? 'Back' : 'Top'}
             </button>
             {!showLegend && (
               <button className="btn btn-sm" style={TOOLBAR_BTN} onClick={() => setShowLegend(true)} title="Show camera controls">
-                🕹️
+                
               </button>
             )}
             <span style={{ width: 1, alignSelf: 'stretch', background: 'var(--content-border)' }} />
@@ -4927,12 +4928,12 @@ export default function WorldEditor() {
             <div className="content-well stack">
               {townSizeRule ? (
                 <>
-                  <h2 style={{ margin: 0 }}>📏 Turn off the 5x size rule?</h2>
+                  <h2 style={{ margin: 0 }}>Turn off the 5x size rule?</h2>
                   <p style={{ margin: 0 }}>Every object goes back to the exact size it was before you turned the rule on.</p>
                 </>
               ) : (
                 <>
-                  <h2 style={{ margin: 0 }}>📏 Resize everything to 5x the character?</h2>
+                  <h2 style={{ margin: 0 }}>Resize everything to 5x the character?</h2>
                   <p style={{ margin: 0 }}>Every asset in Town Square (not roads, rugs or other flat ground pieces) is set to 1.00x, which now means 5 times as tall as a student's character. New assets you place start at 1.00x too, and the size slider still makes any one of them bigger or smaller. Students see it right away.</p>
                   <p style={{ margin: 0, opacity: 0.75 }}>Changed your mind later? Tap this button again to put every object back the way it was.</p>
                 </>
@@ -4951,7 +4952,7 @@ export default function WorldEditor() {
         <div className="overlay-backdrop" onClick={() => setConfirmClearOutside(false)}>
           <div className="overlay-panel chrome-frame" style={{ padding: 24, maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
             <div className="content-well stack">
-              <h2 style={{ margin: 0 }}>🧹 Clear objects outside the town?</h2>
+              <h2 style={{ margin: 0 }}>Clear objects outside the town?</h2>
               <p style={{ margin: 0 }}>{outsideTownObjects.length === 1 ? 'This object is' : `These ${outsideTownObjects.length} objects are`} past the edge of the town, so students never see {outsideTownObjects.length === 1 ? 'it' : 'them'}:</p>
               <ul style={{ margin: 0, paddingLeft: 20, maxHeight: 180, overflowY: 'auto' }}>
                 {outsideTownObjects.map((o) => (
@@ -4970,7 +4971,7 @@ export default function WorldEditor() {
       {editingSignId && (
         <div className="overlay-backdrop" onClick={() => setEditingSignId(null)}>
           <div className="overlay-panel chrome-frame stack" style={{ padding: 20, maxWidth: 380, gap: 10 }} onClick={(e) => e.stopPropagation()}>
-            <strong>✍️ Sign text</strong>
+            <strong>Sign text</strong>
             <p style={{ fontSize: '0.78rem', opacity: 0.7, margin: 0 }}>What a student sees (and can hear read aloud) when they tap this sign.</p>
             <textarea
               value={signDraft}

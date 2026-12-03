@@ -83,11 +83,6 @@ const gusOwner = (id: string) => `gus:${id}`;
 const TIME_ORDER: Tense[] = ['past', 'present', 'future'];
 interface JournalEntry { kind?: string; text: string; stars: number; at: string; drafts?: Draft[]; storyStars?: number }
 interface GusRow { checkups?: CheckupResult[]; gears?: number; journal?: JournalEntry[]; attempts?: Attempt[]; stickers?: string[]; combos?: string[]; paint?: Paint; machines?: (SavedMachine | null)[]; cabinet?: string[]; doneForMe?: number }
-// The Sticker Book's pages: one per job kind (sticker emoji from finishing that job).
-const STICKER_PAGES: { st: string; name: string }[] = [
-  { st: '📜', name: 'Orders filled' }, { st: '📦', name: 'Deliveries in order' }, { st: '🔍', name: 'Mistakes inspected' }, { st: '⚡', name: 'Sparks fixed' },
-  { st: '🗜️', name: 'Facts clamped' }, { st: '📖', name: 'Questions answered' }, { st: '📐', name: 'Blueprints built' },
-];
 // Saved machine Blueprints (Garage extras, plan 19): 6 slots for a student's own machines.
 interface SavedMachine { items: BoardItem[]; connector?: string; text: string; at: string }
 const MACHINE_SLOTS = 6;
@@ -1052,6 +1047,7 @@ export default function GusWorkboard({ host = false, board }: { host?: boolean; 
       const finishedJob = jobDone && !paidJobs.current.has(jobKey) ? line.job! : null;
       if (finishedJob) paidJobs.current.add(jobKey);
       if (finishedJob) {
+        // Build Queue 856: no sticker is handed out or shown any more; the hidden mark still counts finished jobs for the Paint Shop.
         const sticker = finishedJob.kind === 'delivery' ? '📦' : finishedJob.kind === 'inspector' ? '🔍' : finishedJob.kind === 'order' ? '📜' : finishedJob.kind === 'spark' ? (finishedJob.flaw === 'appos' ? '🗜️' : '⚡') : finishedJob.kind === 'read' ? '📖' : '📐';
         const group = finishedJob.group;
         const groupDone = finishedJob.kind !== 'blueprint' || linesRef.current.filter((l) => l.job?.group === group).every((l) => l.id === line.id || l.job?.done);
@@ -1060,7 +1056,7 @@ export default function GusWorkboard({ host = false, board }: { host?: boolean; 
           if (studentId) mergeStyleRow(gusOwner(studentId), { stickers: [...(gusRowNow().stickers ?? []), sticker].slice(-200) });
         } else earn(2);
         const msg = finishedJob.kind === 'delivery' ? 'Every machine in the right order.' : finishedJob.kind === 'inspector' ? 'Inspected and fixed.' : finishedJob.kind === 'order' ? 'Exactly the scene I ordered!' : finishedJob.kind === 'read' ? `You answered the question! "${r.composed.text}" It is saved in your Journal.` : finishedJob.kind === 'spark' ? (finishedJob.flaw === 'appos' ? 'Clamped tight! A fact about the who, held between its commas.' : finishedJob.flaw === 'runon' ? 'The jam is cleared! Two whole ideas, joined the right way.' : `The dud sparks to life! It had no ${finishedJob.flaw === 'who' ? 'who' : 'action'}, and you added it.`) : groupDone ? `The whole ${bpInfo(finishedJob.blueprint)?.name ?? 'blueprint'} is built! Tap ▶ Play on the Paragraph Link to watch it.` : `Part ${finishedJob.part} of ${finishedJob.of} built. On to the next machine!`;
-        timers.current.push(window.setTimeout(() => say(`${groupDone ? 'Job done! ' : ''}${msg}${groupDone ? ` Have a sticker: ${sticker}` : ''}`, '3 stars'), 2600));
+        timers.current.push(window.setTimeout(() => say(`${groupDone ? 'Job done! ' : ''}${msg}`, '3 stars'), 2600));
       }
       if (r.script) {
         rewardPending.current = !paidSigs.current.has(sigOf(line));
@@ -1654,28 +1650,13 @@ export default function GusWorkboard({ host = false, board }: { host?: boolean; 
         <h1>{boardOnly ? boardRow?.name ?? 'Grammar board' : "Gus's Workboard"}</h1>
         <div className="gus-top-right">
           {/* Gear coins removed (teacher 2026-10-08: "coins in grammar gus need to be removed, they dont equart to anything"). */}
-          {((saved.stickers ?? []).length > 0 || foundCombos.length > 0) && (
+          {foundCombos.length > 0 && (
             <div className="gwb-menu-wrap">
-              <button type="button" className={`gus-btn${shelfOpen ? ' on' : ''}`} onClick={() => { setShelfOpen((o) => !o); setTopMenu(false); setJobsOpen(false); }} aria-expanded={shelfOpen} aria-label={`Sticker shelf: ${(saved.stickers ?? []).length} stickers, ${foundCombos.length} combos`}>🏅 {(saved.stickers ?? []).length + foundCombos.length}</button>
+              <button type="button" className={`gus-btn${shelfOpen ? ' on' : ''}`} onClick={() => { setShelfOpen((o) => !o); setTopMenu(false); setJobsOpen(false); }} aria-expanded={shelfOpen} aria-label={`Combos found: ${foundCombos.length}`}>💥 {foundCombos.length}</button>
               {shelfOpen && (
-                <div className="gwb-top-menu gwb-shelf" role="dialog" aria-label="Sticker book">
-                  <strong>📒 Sticker book</strong>
-                  <small>Earned from Gus's Jobs and Orders. Tap a sticker to stick it on your Start Levers (up to 3). Tap it again to peel it off.</small>
-                  <div className="gwb-book">{STICKER_PAGES.map((pg) => {
-                    const n = (saved.stickers ?? []).filter((x) => x === pg.st).length;
-                    const on = (saved.cabinet ?? []).includes(pg.st);
-                    return <button key={pg.st} type="button" className={`gwb-book-page${on ? ' on' : ''}`} disabled={!n || !studentId} aria-pressed={on} onClick={() => {
-                      if (!studentId) return;
-                      const cur = gusRowNow().cabinet ?? [];
-                      const next = cur.includes(pg.st) ? cur.filter((x) => x !== pg.st) : [...cur, pg.st].slice(-3);
-                      mergeStyleRow(gusOwner(studentId), { cabinet: next }); if (next.length > cur.length) gusSound.snap(); else gusSound.puff();
-                    }}>
-                      <span className="gwb-book-st" aria-hidden>{n ? pg.st : '❔'}</span><span>{pg.name}</span><strong>{n}</strong>{on && <small>On my levers</small>}
-                    </button>;
-                  })}</div>
-                  {(() => { const other = (saved.stickers ?? []).filter((x) => !STICKER_PAGES.some((pg) => pg.st === x)); return other.length ? <div className="gwb-shelf-grid" aria-label="More stickers">{other.map((st, i) => <span key={i} aria-hidden>{st}</span>)}</div> : null; })()}
+                <div className="gwb-top-menu gwb-shelf" role="dialog" aria-label="Combos found">
                   <strong>Combos found: {foundCombos.length} of {COMBOS.length}</strong>
-                  <ul className="gwb-combo-list">{COMBOS.map((c) => <li key={c.id} className={foundCombos.includes(c.id) ? 'found' : ''}>{foundCombos.includes(c.id) ? `💥 ${c.name}` : '❓ ???'}</li>)}</ul>
+                  <ul className="gwb-combo-list">{COMBOS.map((c) => <li key={c.id} className={foundCombos.includes(c.id) ? 'found' : ''}>{foundCombos.includes(c.id) ? c.name : '???'}</li>)}</ul>
                 </div>
               )}
             </div>
@@ -1764,7 +1745,7 @@ export default function GusWorkboard({ host = false, board }: { host?: boolean; 
                   {!host && <>
                   <button type="button" className="gwb-sheet-item" onClick={() => { setJournalOpen(true); setTopMenu(false); }}>📓 My Journal<small>Sentences and stories you saved</small></button>
                   <button type="button" className="gwb-sheet-item" onClick={() => { setMachinesOpen(true); setTopMenu(false); }}>💾 My saved machines<small>Keep 6 of your machines and build them again later</small></button>
-                  <button type="button" className="gwb-sheet-item" onClick={() => { setPaintOpen(true); setTopMenu(false); }}>🎨 Gus's Paint Shop<small>Floors, pipes, machine legs, lever knobs, celebrations, sounds and hats, unlocked with stickers</small></button>
+                  <button type="button" className="gwb-sheet-item" onClick={() => { setPaintOpen(true); setTopMenu(false); }}>🎨 Gus's Paint Shop<small>Floors, pipes, machine legs, lever knobs, celebrations, sounds and hats, unlocked by finishing jobs</small></button>
                   <button type="button" className="gwb-sheet-item" onClick={() => navigate('/student/library')}>📚 Library<small>Articles to read and answer</small></button>
                   <button type="button" className="gwb-sheet-item" onClick={() => navigate('/student/grammar-gus/classic')}>🏭 Classic machine<small>Gus's first sentence machine</small></button>
                   </>}
@@ -1897,7 +1878,7 @@ export default function GusWorkboard({ host = false, board }: { host?: boolean; 
                         {isFiring && firing!.idx >= idx && !calm && <span className="gwb-pipe-steam" aria-hidden><i /><i /><i /></span>}
                         {item.kind === 'lever' && <>
                           <button type="button" className={`gwb-lever${isFiring ? ' pulled' : ''}`} style={{ ['--gwb-knob' as string]: leverById(saved.paint?.lever).knob }} onPointerDown={(e) => e.stopPropagation()} onClick={() => pullLever(line)} aria-label="Pull the Start Lever to run this machine">
-                            {(saved.cabinet ?? []).length > 0 && <span className="gwb-cabinet" aria-hidden>{(saved.cabinet ?? []).map((st) => <i key={st}>{st}</i>)}</span>}
+                            
                             <span className="gwb-lever-arm">{leverById(saved.paint?.lever).emoji && <span className="gwb-lever-emoji" aria-hidden>{leverById(saved.paint?.lever).emoji}</span>}</span>
                           </button>
                           <span className="gwb-gauge" role="img" aria-label={`Pressure ${Math.round(pressure * 100)} percent`}><span style={{ transform: `rotate(${-70 + 140 * pressure}deg)` }} /></span>
@@ -2298,54 +2279,54 @@ export default function GusWorkboard({ host = false, board }: { host?: boolean; 
           <div className="gus-journal-backdrop" onClick={() => setPaintOpen(false)}>
             <div className="gus-journal gwb-mini gwb-paint" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Gus's Paint Shop">
               <h2>Gus's Paint Shop</h2>
-              <p>You have <strong>{have}</strong> sticker{have === 1 ? '' : 's'} from finished jobs. More stickers unlock more looks. It is just for fun: your machines work the same in every look.</p>
+              <p>You have finished <strong>{have}</strong> job{have === 1 ? '' : 's'}. More finished jobs unlock more looks. It is just for fun: your machines work the same in every look.</p>
               <h3>Floors</h3>
               <div className="gwb-paint-grid">{FLOORS.map((f) => {
                 const open = have >= f.stickers, on = floorById(saved.paint?.floor).id === f.id;
                 return <button key={f.id} type="button" className={`gwb-paint-item${on ? ' on' : ''}`} disabled={!open || !studentId} onClick={() => pick({ floor: f.id })} aria-pressed={on}>
-                  <span className="gwb-paint-swatch" style={f.bg} aria-hidden /><strong>{f.icon} {f.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${f.stickers} stickers`}</small>
+                  <span className="gwb-paint-swatch" style={f.bg} aria-hidden /><strong>{f.icon} {f.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${f.stickers} jobs`}</small>
                 </button>;
               })}</div>
               <h3>Pipe paint</h3>
               <div className="gwb-paint-grid">{PIPE_PAINTS.map((p) => {
                 const open = have >= p.stickers, on = pipeById(saved.paint?.pipe).id === p.id;
                 return <button key={p.id} type="button" className={`gwb-paint-item${on ? ' on' : ''}`} disabled={!open || !studentId} onClick={() => pick({ pipe: p.id })} aria-pressed={on}>
-                  <span className="gwb-paint-swatch pipe" style={{ background: `linear-gradient(${p.light} 0 30%, ${p.color} 30%)` }} aria-hidden /><strong>{p.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${p.stickers} stickers`}</small>
+                  <span className="gwb-paint-swatch pipe" style={{ background: `linear-gradient(${p.light} 0 30%, ${p.color} 30%)` }} aria-hidden /><strong>{p.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${p.stickers} jobs`}</small>
                 </button>;
               })}</div>
               <h3>Machine legs</h3>
               <div className="gwb-paint-grid">{LEGS.map((l) => {
                 const open = have >= l.stickers, on = legsById(saved.paint?.legs).id === l.id;
                 return <button key={l.id} type="button" className={`gwb-paint-item${on ? ' on' : ''}`} disabled={!open || !studentId} onClick={() => { pick({ legs: l.id }); gusSound.boing(); }} aria-pressed={on}>
-                  <span className="gwb-paint-legs" aria-hidden><LegsContext.Provider value={l.id}><MachinePart kind="N" word="cat" scale={0.42} /></LegsContext.Provider></span><strong>{l.icon} {l.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${l.stickers} stickers`}</small>
+                  <span className="gwb-paint-legs" aria-hidden><LegsContext.Provider value={l.id}><MachinePart kind="N" word="cat" scale={0.42} /></LegsContext.Provider></span><strong>{l.icon} {l.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${l.stickers} jobs`}</small>
                 </button>;
               })}</div>
               <h3>Start Lever knob</h3>
               <div className="gwb-paint-grid">{LEVERS.map((l) => {
                 const open = have >= l.stickers, on = leverById(saved.paint?.lever).id === l.id;
                 return <button key={l.id} type="button" className={`gwb-paint-item${on ? ' on' : ''}`} disabled={!open || !studentId} onClick={() => { pick({ lever: l.id }); gusSound.clank(); }} aria-pressed={on}>
-                  <span className="gwb-paint-knob" style={{ background: l.knob }} aria-hidden>{l.emoji}</span><strong>{l.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${l.stickers} stickers`}</small>
+                  <span className="gwb-paint-knob" style={{ background: l.knob }} aria-hidden>{l.emoji}</span><strong>{l.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${l.stickers} jobs`}</small>
                 </button>;
               })}</div>
               <h3>3-star celebration</h3>
               <div className="gwb-paint-grid">{CELEBRATIONS.map((c) => {
                 const open = have >= c.stickers, on = celebrationById(saved.paint?.party).id === c.id;
                 return <button key={c.id} type="button" className={`gwb-paint-item${on ? ' on' : ''}`} disabled={!open || !studentId} onClick={() => { pick({ party: c.id }); window.setTimeout(() => gusSound[c.sound](), 250); }} aria-pressed={on}>
-                  <span className="gwb-paint-big" aria-hidden>{c.icon}</span><strong>{c.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${c.stickers} stickers`}</small>
+                  <span className="gwb-paint-big" aria-hidden>{c.icon}</span><strong>{c.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${c.stickers} jobs`}</small>
                 </button>;
               })}</div>
               <h3>Machine sounds</h3>
               <div className="gwb-paint-grid">{SOUND_SETS.map((k) => {
                 const open = have >= k.stickers, on = soundSetById(saved.paint?.sounds).id === k.id;
                 return <button key={k.id} type="button" className={`gwb-paint-item${on ? ' on' : ''}`} disabled={!open || !studentId} onClick={() => { pick({ sounds: k.id }); setGusSoundSet(k.id); window.setTimeout(() => { gusSound.snap(); gusSound.ding(); }, 250); }} aria-pressed={on}>
-                  <span className="gwb-paint-big" aria-hidden>{k.icon}</span><strong>{k.name}</strong><small>{on ? '✅ On' : open ? k.note : `🔒 ${k.stickers} stickers`}</small>
+                  <span className="gwb-paint-big" aria-hidden>{k.icon}</span><strong>{k.name}</strong><small>{on ? '✅ On' : open ? k.note : `🔒 ${k.stickers} jobs`}</small>
                 </button>;
               })}</div>
               <h3>Gus's hat</h3>
               <div className="gwb-paint-grid">{HATS.map((h) => {
                 const open = have >= h.stickers, on = hatById(saved.paint?.hat).id === h.id;
                 return <button key={h.id} type="button" className={`gwb-paint-item${on ? ' on' : ''}`} disabled={!open || !studentId} onClick={() => { pick({ hat: h.id }); say(h.id === 'none' ? 'Hat off. Breezy.' : `A ${h.name.toLowerCase()}! How do I look?`, 'Paint Shop'); }} aria-pressed={on}>
-                  <span className="gwb-paint-big" aria-hidden>{h.icon}</span><strong>{h.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${h.stickers} stickers`}</small>
+                  <span className="gwb-paint-big" aria-hidden>{h.icon}</span><strong>{h.name}</strong><small>{on ? '✅ On' : open ? 'Tap to use' : `🔒 ${h.stickers} jobs`}</small>
                 </button>;
               })}</div>
               <button type="button" className="gus-btn gus-btn-primary" onClick={() => setPaintOpen(false)}>Done</button>

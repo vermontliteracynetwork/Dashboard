@@ -31,11 +31,11 @@ export function symbolSettingItems(settings: SymbolSettings, onChange: (s: Symbo
   const item = (key: keyof SymbolSettings, icon: string, label: string, desc: string, help: string): SettingItem =>
     ({ key, icon, label, desc, help, checked: !!settings[key], onChange: (on) => onChange({ ...settings, [key]: on }) });
   return [
-    item('dice', '🎲', 'Randomizer dice', 'A dice beside each word box rolls a random word of that kind.', 'Good for a student who gets stuck thinking of a word. The dice only picks words of the right kind, so a noun box gets a noun.'),
-    item('spellCheck', '🔤', 'Spell check', 'The iPad underlines misspelled words while students type.', 'Uses the iPad\'s own spell check and red underline. Turn it off when spelling is part of what you want to see.'),
-    item('grammarCheck', '✅', 'Grammar check', 'Checks that each typed word is the kind its symbol asks for.', 'A word of the wrong kind (a noun in a verb box) gets "That\'s not a verb, try again" and the box stays open to fix. Words the app does not know get the benefit of the doubt.'),
-    item('capitalCheck', '🔠', 'Capital letter check', 'The first word needs a capital letter, and names keep theirs.', 'The iPad stops adding capital letters for the student, so they do it themselves. Other words must start with a small letter.'),
-    item('punctuationCheck', '❓', 'Punctuation check', 'Students pick the punctuation for every sentence.', 'The punctuation circle starts empty and the student taps it to choose a period, exclamation point or question mark. Nothing is filled in for them.'),
+    item('dice', '', 'Randomizer dice', 'A dice beside each word box rolls a random word of that kind.', 'Good for a student who gets stuck thinking of a word. The dice only picks words of the right kind, so a noun box gets a noun.'),
+    item('spellCheck', '', 'Spell check', 'The iPad underlines misspelled words while students type.', 'Uses the iPad\'s own spell check and red underline. Turn it off when spelling is part of what you want to see.'),
+    item('grammarCheck', '', 'Grammar check', 'Checks that each typed word is the kind its symbol asks for.', 'A word of the wrong kind (a noun in a verb box) gets "That\'s not a verb, try again" and the box stays open to fix. Words the app does not know get the benefit of the doubt.'),
+    item('capitalCheck', '', 'Capital letter check', 'The first word needs a capital letter, and names keep theirs.', 'The iPad stops adding capital letters for the student, so they do it themselves. Other words must start with a small letter.'),
+    item('punctuationCheck', '', 'Punctuation check', 'Students pick the punctuation for every sentence.', 'The punctuation circle starts empty and the student taps it to choose a period, exclamation point or question mark. Nothing is filled in for them.'),
   ];
 }
 export function SymbolSettingsBar({ settings, onChange, title = 'Student settings' }: { settings: SymbolSettings; onChange: (s: SymbolSettings) => void; title?: string }) {

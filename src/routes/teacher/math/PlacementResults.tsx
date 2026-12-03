@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { useStore } from '../../../store/store';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
-import { SUPPORT_LABELS, placementOwner, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
+import { CONCEPT_CALL_LABEL, SUPPORT_LABELS, conceptNeeds, minutesText, placementOwner, sessionTiming, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
+import { loadAdaptiveBank, setSkillByHand, skillStatus, type AdaptState, type SkillStatus } from '../../../lib/adaptivePractice';
 import { driveUrl } from './mathCurriculumTypes';
 import AssessmentLauncher from './AssessmentLauncher';
+import ReportsShelf from './AssessmentReports';
 import { GrowthChart, openLog } from './AssessmentGrowth';
 import { PersonalPlanSection, ReportCardSection, ReviewsSection, SkillsReportButton } from './PlacementReports';
 
@@ -19,6 +21,90 @@ const SCHOOL_MONTHS = ['September', 'October', 'November', 'December', 'January'
 
 function fmtDate(iso?: string) {
   return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+}
+
+// Build Queue 852: the games' practice, skill by skill: not started, learning, mastered, needs review. A click moves a
+// skill by hand.
+const SKILL_LABEL: Record<SkillStatus, string> = { new: 'Not started', learning: 'Learning', mastered: 'Mastered', review: 'Needs review' };
+function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; studentId: string; name: string }) {
+  const look = useStore((s) => s.styleLooks.find((r) => r.ownerId === `adapt:${studentId}`)?.look) as AdaptState | undefined;
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => { void loadAdaptiveBank(); }, []);
+  const groups = useMemo(() => {
+    const g = new Map<string, PlacementBank['topics']>();
+    for (const t of [...bank.topics].sort((a, b) => a.diff - b.diff)) g.set(t.header, [...(g.get(t.header) ?? []), t]);
+    return [...g.entries()];
+  }, [bank]);
+  const counts = { new: 0, learning: 0, mastered: 0, review: 0 } as Record<SkillStatus, number>;
+  for (const t of bank.topics) counts[skillStatus(look?.skills?.[t.id])] += 1;
+  const focus = look?.back?.topic ?? look?.focus;
+  return (
+    <div className="mp-over-time">
+      <h3 title="From the questions in the games while no question set is starred. Each skill has its own level. A skill is mastered at 9 of its last 10 right on 2 or more days, and a mastered skill comes back for review about 1 question in 5.">Practice skills in the games</h3>
+      <p className="mc-meta">
+        {look?.answered ? `${look.answered} answered, overall about ${Number(look.theta).toFixed(1)}. ` : `${name} has not practiced in the games yet. `}
+        {counts.mastered} mastered, {counts.learning} learning, {counts.review} need review, {counts.new} not started.
+        {focus ? ` Working on now: ${bank.topics.find((t) => t.id === focus)?.title ?? focus}.` : ''} Click a skill to move it by hand.
+      </p>
+      <div className="sk-grid">
+        {groups.map(([header, ts]) => (
+          <div key={header} className="sk-row">
+            <span className="sk-head">{header}</span>
+            <div className="sk-cells">
+              {ts.map((t) => {
+                const k = look?.skills?.[t.id], st = skillStatus(k);
+                const right = k?.h.reduce((a, [x]) => a + x, 0) ?? 0;
+                return (
+                  <span key={t.id} className="sk-wrap">
+                    <button type="button" className={`sk-cell sk-${st}${focus === t.id ? ' sk-now' : ''}`} onClick={() => setOpen(open === t.id ? null : t.id)}
+                      title={`${t.title}: ${SKILL_LABEL[st]}${k?.n ? `, ${right} of the last ${k.h.length} right, level ${k.r.toFixed(1)}` : ''}${k?.by ? ' (set by hand)' : ''}`}>
+                      {t.title}
+                    </button>
+                    {open === t.id && (
+                      <span className="sk-menu" role="menu">
+                        <button type="button" className="btn btn-sm" onClick={() => { setSkillByHand(studentId, t.id, 'mastered'); setOpen(null); }}>Mark mastered</button>
+                        <button type="button" className="btn btn-sm" onClick={() => { setSkillByHand(studentId, t.id, 'learning'); setOpen(null); }}>Practice this next</button>
+                        <button type="button" className="btn btn-sm" onClick={() => { setSkillByHand(studentId, t.id, 'new'); setOpen(null); }}>Clear</button>
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mc-meta"><span className="sk-key sk-new" /> Not started <span className="sk-key sk-learning" /> Learning <span className="sk-key sk-mastered" /> Mastered <span className="sk-key sk-review" /> Needs review</p>
+    </div>
+  );
+}
+
+// Build Queue 860: what all the assessments together say about each concept, clearest needs first.
+function ConceptNeedsPanel({ bank, sessions, name }: { bank: PlacementBank; sessions: PlacementSession[]; name: string }) {
+  const [showAll, setShowAll] = useState(false);
+  const withAnswers = sessions.filter((x) => x.answers.length > 0);
+  const last = [...withAnswers].reverse()[0];
+  const level = last ? result(bank, last).level : 5;
+  const list = useMemo(() => conceptNeeds(bank, withAnswers, level), [bank, withAnswers, level]);
+  if (!withAnswers.length) return null;
+  const focus = list.filter((c) => c.call === 'need' || c.call === 'shaky' || c.call === 'maybe');
+  const checking = list.filter((c) => c.call === 'unclear');
+  const rest = list.filter((c) => !focus.includes(c) && !checking.includes(c));
+  const row = (c: (typeof list)[number]) => (
+    <tr key={c.id}><td>{c.title}<div className="mc-meta">{c.header}</div></td><td><strong>{CONCEPT_CALL_LABEL[c.call]}</strong></td><td>{c.why}</td></tr>
+  );
+  return (
+    <div className="mp-over-time">
+      <h3 title="Every assessment adds to this. After the first few questions, each assessment leans toward the concepts that are still unclear, so the picture gets sharper each time.">Concepts {name} needs</h3>
+      <p className="mc-meta">From {withAnswers.length} assessment{withAnswers.length === 1 ? '' : 's'}, at about {level.toFixed(1)}. Each new assessment checks the concepts that are still unclear first.</p>
+      {focus.length ? (
+        <table className="mp-table"><thead><tr><th>Concept</th><th>What it shows</th><th>Why</th></tr></thead><tbody>{focus.map(row)}</tbody></table>
+      ) : <p className="mc-meta">No concept shows a clear need yet.</p>}
+      {checking.length > 0 && <p className="mc-meta">Still checking near the level: {checking.map((c) => c.title).join('; ')}.</p>}
+      <button type="button" className="btn btn-sm" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Hide the other concepts' : `Show the other ${rest.length} concepts`}</button>
+      {showAll && <table className="mp-table" style={{ marginTop: 8 }}><tbody>{rest.map(row)}</tbody></table>}
+    </div>
+  );
 }
 
 function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: PlacementBank; s: PlacementSession; name: string; all: PlacementSession[] }) {
@@ -53,6 +139,8 @@ function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: Place
           <div className="mc-meta">Questions</div>
           <div className="mp-level">{r.correct} of {r.total} right</div>
           <div className="mc-meta">{s.finishedAt ? `Finished ${fmtDate(s.finishedAt)}` : `Started ${fmtDate(s.startedAt)}, not finished`}</div>
+          {/* Build Queue 863: start time and total minutes */}
+          <div className="mc-meta">Started at {sessionTiming(s).startClock}, {minutesText(sessionTiming(s).minutes)} in all</div>
         </div>
       </div>
 
@@ -168,7 +256,7 @@ export default function PlacementResults({ data }: { data: McData }) {
         <div>
           <h2>Assessments</h2>
           <p className="mc-sub">
-            {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each assessment is about 30 questions. The first one starts near the beginning of grade 5; every later one starts at the level the last one ended on,
+            {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each assessment is about 30 questions, and none is one the student was asked in an earlier assessment. The first one starts near the beginning of grade 5; every later one starts at the level the last one ended on,
             easier after a miss and harder after a right answer. Give it here with a join code (students open Assessments on their Computer), or assign the "Math assessment" activity.
           </p>
         </div>
@@ -212,7 +300,7 @@ export default function PlacementResults({ data }: { data: McData }) {
             {/* Build Queue 839: Star 360 style growth chart */}
             <GrowthChart bank={bank} sessions={sessions} name={st.name} />
             <table className="mp-table">
-              <thead><tr><th>Date</th><th>Started at</th><th>Ended at</th><th>Change</th><th>Questions</th><th>Accuracy</th><th>Log</th></tr></thead>
+              <thead><tr><th>Date</th><th title="The clock time the assessment started">Start time</th><th title="From the start to the last answer, breaks included">Minutes</th><th>Started at</th><th>Ended at</th><th>Change</th><th>Questions</th><th>Accuracy</th><th>Log</th></tr></thead>
               <tbody>
                 {sessions.map((x, i) => {
                   const r = x.answers.length ? result(bank, x) : null;
@@ -221,6 +309,8 @@ export default function PlacementResults({ data }: { data: McData }) {
                   return (
                     <tr key={x.id} className={shown === x ? 'pl-latest' : ''} onClick={() => setSessionIdx(i)} style={{ cursor: 'pointer' }} title="Show this assessment below">
                       <td>{fmtDate(x.finishedAt ?? x.startedAt)}{x.finishedAt ? '' : x.stoppedAt ? ' (stopped early)' : ' (in progress)'}</td>
+                      <td>{sessionTiming(x).startClock}</td>
+                      <td>{minutesText(sessionTiming(x).minutes)}</td>
                       <td>{from.toFixed(1)}</td>
                       <td>{r ? `${r.level.toFixed(1)}, ${r.levelLabel}` : 'no answers yet'}</td>
                       <td>{r ? `${ch >= 0 ? '+' : ''}${ch.toFixed(1)}` : ''}</td>
@@ -233,6 +323,9 @@ export default function PlacementResults({ data }: { data: McData }) {
             </table>
             <p className="mc-meta">The next assessment starts at {(startLevelFor(bank, saved?.sessions) ?? 5).toFixed(1)}.</p>
           </div>
+          <ConceptNeedsPanel bank={bank} sessions={sessions} name={st.name} />
+          <PracticeSkillGrid bank={bank} studentId={st.id} name={st.name} />
+          <ReportsShelf bank={bank} data={data} sessions={sessions} shown={shown} name={st.name} studentId={st.id} />
           <SessionDetail data={data} bank={bank} s={shown} name={st.name} all={sessions} />
           {saved?.current && (
             <button type="button" className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => { if (window.confirm(`Mark ${st.name}'s unfinished assessment as stopped? Every answer is kept, and the next one starts fresh.`) && saved?.current) mergeStyleRow(placementOwner(st.id), { current: null, sessions: [...(saved.sessions ?? []), { ...saved.current, stoppedAt: new Date().toISOString(), currentId: undefined }] }); }}>

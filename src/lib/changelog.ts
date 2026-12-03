@@ -16,6 +16,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-03-desk-winter",
+    date: "2026-12-03",
+    icon: "❄️",
+    title: "Snow on your Computer!",
+    body: "It is December, so your Computer is ready for Christmas. Snow falls, every widget has snow and icicles on top, and there is a Christmas countdown and a Next snow widget. Tap My dogs to choose as many Christmas dogs as you want.",
+  },
+  {
+    id: "2026-12-03-desk",
+    date: "2026-12-03",
+    icon: "📱",
+    title: "Your Computer is a dashboard you can change",
+    body: "Your Computer is new! Tap Edit to move widgets, make them bigger or smaller with the corner dot, take them off, or add new ones, like your favorite Arcade game. Tap the Clock to move the hands and see the past and the future. Tap My day to plan your day and add it to your iPad calendar. Your pets can climb on your widgets too.",
+  },
+  {
+    id: "2026-12-03-cm-walk",
+    date: "2026-12-03",
+    icon: "🐉",
+    title: "Creaturemon battles: you move your creature",
+    body: "In a battle, hold Left or Right to walk your creature across the island, and tap Jump to dodge. Get close to Tackle! Before a battle, pick 2 power ups like Speed boots or Power gem, then tap one in the fight when you want it. Walk over the glowing orbs that drop on the island to get more.",
+  },
+  {
     id: "2026-12-03-gb-powerups",
     date: "2026-12-03",
     icon: "⚡",
@@ -35,6 +56,20 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     icon: "🎛️",
     title: "Game Builder: more settings to play with",
     body: "Open Settings in Game Builder to change gravity, player size, weight, bounciness, slippery ground, double jump and more, with sliders, number boxes and switches. Stuck? Tell Azalea how your game feels and she will tell you which setting to try.",
+  },
+  {
+    id: "2026-12-03-break-length",
+    date: "2026-12-03",
+    icon: "⏱️",
+    title: "Pick how long your break is",
+    body: "On an assessment break, pick your break and then pick how long you need, like 2, 3 or 4 minutes. Your break starts right away.",
+  },
+  {
+    id: "2026-12-03-computer-first",
+    date: "2026-12-03",
+    icon: "🖥️",
+    title: "Your Computer is your home",
+    body: "When you log in, you start on your Computer. Want to visit Town Square? Tap the Town Square app on your Computer.",
   },
   {
     id: "2026-12-02-just-right-math",

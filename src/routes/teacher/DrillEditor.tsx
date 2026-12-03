@@ -35,7 +35,7 @@ export default function DrillEditor({ subject, cards, onChange }: Props) {
           <button className="btn btn-sm btn-danger" onClick={() => remove(c.id)}>✕</button>
         </div>
       ))}
-      <button className="btn btn-sm btn-primary" onClick={add}>➕ Add card</button>
+      <button className="btn btn-sm btn-primary" onClick={add}>Add card</button>
     </div>
   );
 }

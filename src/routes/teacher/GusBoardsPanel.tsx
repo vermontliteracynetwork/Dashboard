@@ -35,22 +35,22 @@ export default function GusBoardsPanel() {
   return (
     <div className="chrome-frame stack" style={{ padding: 14 }}>
       <button className="space-between" style={{ width: '100%', background: 'none', border: 'none', padding: 0, cursor: 'pointer', minHeight: 44 }} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <span style={{ fontWeight: 800, fontSize: '1rem' }}>⚙️ Grammar Gus boards{boards.length ? ` (${boards.length})` : ''}</span>
+        <span style={{ fontWeight: 800, fontSize: '1rem' }}>Grammar Gus boards{boards.length ? ` (${boards.length})` : ''}</span>
         <span aria-hidden="true">{open ? '▾' : '▸'}</span>
       </button>
       {open && (
         <div className="stack" style={{ gap: 10, marginTop: 10 }}>
           <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>Build a grammar board in its own tab. Share it live (students tap Join and type the code to build with you), or send each student a copy to do by themselves.</p>
-          <button type="button" className="btn btn-primary" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={newBoard}>➕ New board (opens a new tab)</button>
+          <button type="button" className="btn btn-primary" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={newBoard}>New board (opens a new tab)</button>
           {boards.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No boards yet.</p>}
           {boards.map((b) => (
             <div key={b.id} className="row-wrap" style={{ gap: 8, alignItems: 'center', padding: 8, border: '2px solid var(--content-border, #ddd)', borderRadius: 12 }}>
               <span style={{ flex: '1 1 220px' }}><strong>{b.name}</strong><br /><small style={{ opacity: 0.7 }}>{b.lines.length} machine{b.lines.length === 1 ? '' : 's'} · saved {new Date(b.updatedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small></span>
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => openBoard(b.id)}>🚀 Open in a new tab</button>
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => openBoard(b.id, true)}>📡 Share live</button>
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => { setSendFor(b); setPicked([]); setMsg(''); }}>📤 Send a copy</button>
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => rename(b)}>✏️ Rename</button>
-              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => remove(b)}>🗑️ Delete</button>
+              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => openBoard(b.id)}>Open in a new tab</button>
+              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => openBoard(b.id, true)}>Share live</button>
+              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => { setSendFor(b); setPicked([]); setMsg(''); }}>Send a copy</button>
+              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => rename(b)}>Rename</button>
+              <button type="button" className="btn btn-sm" style={{ minHeight: 44 }} onClick={() => remove(b)}>Delete</button>
             </div>
           ))}
           {sendFor && (
@@ -63,7 +63,7 @@ export default function GusBoardsPanel() {
                 ))}
               </div>
               <div className="row-wrap" style={{ gap: 8 }}>
-                <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} disabled={!picked.length} onClick={send}>📤 Send</button>
+                <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} disabled={!picked.length} onClick={send}>Send</button>
                 <button type="button" className="btn" style={{ minHeight: 44 }} onClick={() => setSendFor(null)}>Cancel</button>
               </div>
             </div>

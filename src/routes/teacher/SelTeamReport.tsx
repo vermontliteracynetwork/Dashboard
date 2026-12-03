@@ -160,7 +160,7 @@ export default function SelTeamReport({ studentName, rows, from, to, zones, memo
     <div className="sel-print-area selr">
       <style>{'@page { size: letter landscape; margin: 0.45in; }'}</style>
       <div className="sel-print-toolbar">
-        <button className="btn btn-primary" onClick={() => window.print()}>⬇️ Download PDF (choose Save as PDF)</button>
+        <button className="btn btn-primary" onClick={() => window.print()}>Download PDF (choose Save as PDF)</button>
         <button className="btn" onClick={onClose}>✕ Close</button>
       </div>
 

@@ -27,11 +27,11 @@ function GameplayModePicker({ task, onChange }: { task: Task; onChange: (patch: 
       <strong style={{ fontSize: '0.8rem' }}>How does completing this activity work?</strong>
       <label className="row" style={{ gap: 6, fontSize: '0.82rem' }}>
         <input type="radio" checked={mode === 'quizAll'} onChange={() => onChange({ completionMode: 'quizAll', nativeGameId: undefined, targetQuestionCount: undefined })} />
-        🧠 Quiz / Practice mode — answer all {pool.length} question{pool.length === 1 ? '' : 's'} consecutively
+        Quiz / Practice mode — answer all {pool.length} question{pool.length === 1 ? '' : 's'} consecutively
       </label>
       <label className="row" style={{ gap: 6, fontSize: '0.82rem' }}>
         <input type="radio" checked={mode === 'specificGame'} onChange={() => onChange({ completionMode: 'specificGame' })} />
-        🎮 Inside one specific native game
+        Inside one specific native game
       </label>
       {mode === 'specificGame' && (
         <div className="row-wrap" style={{ gap: 8, marginLeft: 24 }}>
@@ -56,7 +56,7 @@ function GameplayModePicker({ task, onChange }: { task: Task; onChange: (patch: 
       )}
       <label className="row" style={{ gap: 6, fontSize: '0.82rem' }}>
         <input type="radio" checked={mode === 'anyGame'} onChange={() => onChange({ completionMode: 'anyGame', nativeGameId: undefined })} />
-        🎮 Student picks the game: they see the Arcade and choose any game (every game keeps the same count going)
+        Student picks the game: they see the Arcade and choose any game (every game keeps the same count going)
       </label>
       {mode === 'anyGame' && (
         <label className="row" style={{ gap: 4, fontSize: '0.8rem', marginLeft: 24 }}>
@@ -73,7 +73,7 @@ function GameplayModePicker({ task, onChange }: { task: Task; onChange: (patch: 
       )}
       {(mode === 'specificGame' || mode === 'anyGame') && (
         <div className="row-wrap" style={{ gap: 8, marginLeft: 24, fontSize: '0.8rem', alignItems: 'center' }}>
-          <span>🎮 Game settings for this assignment (students cannot change them):</span>
+          <span>Game settings for this assignment (students cannot change them):</span>
           <label className="row" style={{ gap: 4 }}>
             Rounds
             <input type="number" min={1} max={20} style={{ width: 120 }} placeholder="game's own" value={task.gameRounds ?? ''}
@@ -94,7 +94,7 @@ function GameplayModePicker({ task, onChange }: { task: Task; onChange: (patch: 
       )}
       {(mode === 'specificGame' || mode === 'anyGame') && (task.targetQuestionCount ?? pool.length) > pool.length && (
         <p style={{ fontSize: '0.75rem', opacity: 0.7, margin: 0 }}>
-          🔀 That's more than the set has — questions will repeat until the target is reached.
+          That's more than the set has — questions will repeat until the target is reached.
         </p>
       )}
     </div>
@@ -115,7 +115,7 @@ function RewardPicker({ task, onChange }: { task: Task; onChange: (patch: Partia
   return (
     <div className="content-well row-wrap" style={{ gap: 12, alignItems: 'flex-end', background: '#faf9ff' }}>
       <div>
-        <label style={{ fontSize: '0.8rem', fontWeight: 700 }}>💰 Reward</label>
+        <label style={{ fontSize: '0.8rem', fontWeight: 700 }}>Reward</label>
         <select
           value={rewardType}
           onChange={(e) => {
@@ -123,10 +123,10 @@ function RewardPicker({ task, onChange }: { task: Task; onChange: (patch: Partia
             onChange({ reward: type === 'money' ? undefined : { type } });
           }}
         >
-          <option value="money">💰 Money</option>
-          <option value="marketplaceItem">🎁 Marketplace item</option>
-          <option value="customItem">✨ Special item (not in Marketplace)</option>
-          <option value="spin">🎡 Bonus wheel spin</option>
+          <option value="money">Money</option>
+          <option value="marketplaceItem">Marketplace item</option>
+          <option value="customItem">Special item (not in Marketplace)</option>
+          <option value="spin">Bonus wheel spin</option>
         </select>
       </div>
 
@@ -156,7 +156,7 @@ function RewardPicker({ task, onChange }: { task: Task; onChange: (patch: Partia
           >
             <option value="">Choose an item…</option>
             {marketplaceItems.map((it) => (
-              <option key={it.id} value={it.id}>{it.icon.startsWith('http') ? '🖼️' : it.icon} {it.name}</option>
+              <option key={it.id} value={it.id}>{it.icon.startsWith('http') ? '' : it.icon} {it.name}</option>
             ))}
           </select>
         </div>
@@ -341,7 +341,7 @@ export default function NewDailyPlanBuilder({
 
   return (
     <div className="zone zone-newplan stack">
-      <div className="zone-header-bar">{editing ? '✏️ Edit Assignment' : '🗓️ Build a New Daily Plan'}</div>
+      <div className="zone-header-bar">{editing ? 'Edit Assignment' : 'Build a New Daily Plan'}</div>
       <div style={{ padding: 14 }} className="stack">
         <p style={{ fontSize: '0.8rem', opacity: 0.75, margin: 0 }}>
           Search and add {subject === 'math' ? 'Math' : 'Literacy'} activities below, or drag them in from the
@@ -350,7 +350,7 @@ export default function NewDailyPlanBuilder({
 
         <div style={{ position: 'relative' }}>
           <input
-            placeholder={`🔍 Search ${subject === 'math' ? 'Math' : 'Literacy'} activities to add…`}
+            placeholder={`Search ${subject === 'math' ? 'Math' : 'Literacy'} activities to add…`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ width: '100%' }}
@@ -368,7 +368,7 @@ export default function NewDailyPlanBuilder({
                 >
                   <span>{a.icon}</span>
                   <span style={{ flex: 1, textAlign: 'left' }}>{a.title || '(untitled)'}</span>
-                  <span className="tag-pill" style={{ fontSize: '0.65rem' }}>➕ Add</span>
+                  <span className="tag-pill" style={{ fontSize: '0.65rem' }}>Add</span>
                 </button>
               ))}
             </div>
@@ -420,27 +420,27 @@ export default function NewDailyPlanBuilder({
                       title={t.required ? 'Required, cannot be skipped with a Skip Pass' : 'Mark required (cannot be skipped)'}
                       onClick={() => setTasks(tasks.map((x) => (x.id === t.id ? { ...x, required: !x.required } : x)))}
                     >
-                      {t.required ? '🔒 Required' : '🔓 Optional'}
+                      {t.required ? 'Required' : 'Optional'}
                     </button>
                     <button className="btn btn-sm" disabled={i === 0} onClick={() => {
                       const next = [...tasks];
                       [next[i - 1], next[i]] = [next[i], next[i - 1]];
                       setTasks(next);
                     }}>
-                      ⬆️
+                      
                     </button>
                     <button className="btn btn-sm" disabled={i === tasks.length - 1} onClick={() => {
                       const next = [...tasks];
                       [next[i + 1], next[i]] = [next[i], next[i + 1]];
                       setTasks(next);
                     }}>
-                      ⬇️
+                      
                     </button>
                     <button className="btn btn-sm" onClick={() => setEditingTaskId(editingTaskId === t.id ? null : t.id)}>
-                      {editingTaskId === t.id ? '✕' : '✏️'}
+                      {editingTaskId === t.id ? '✕' : 'Edit'}
                     </button>
                     <button className="btn btn-sm btn-danger" onClick={() => setTasks(tasks.filter((x) => x.id !== t.id))}>
-                      🗑️
+                      
                     </button>
                   </div>
                 </div>
@@ -483,7 +483,7 @@ export default function NewDailyPlanBuilder({
             </div>
 
             <div className="content-well" style={{ background: 'var(--yellow)', textAlign: 'center', fontWeight: 800 }}>
-              📅 Planning for: {startDate === endDate ? formatDateLong(startDate) : `${formatDateLong(startDate)} → ${formatDateLong(endDate)}`}
+              Planning for: {startDate === endDate ? formatDateLong(startDate) : `${formatDateLong(startDate)} → ${formatDateLong(endDate)}`}
               {startDate === todayISO() && endDate === todayISO() && ' (today)'}
             </div>
 
@@ -537,10 +537,10 @@ export default function NewDailyPlanBuilder({
 
             <div className="row-wrap" style={{ alignItems: 'center' }}>
               <button className="btn" disabled={tasks.length === 0} onClick={saveToBacklogOnly}>
-                💾 Save
+                Save
               </button>
               <button className="btn btn-primary btn-lg" disabled={tasks.length === 0 || selectedIds.length === 0} onClick={publish}>
-                🚀 Publish
+                Publish
               </button>
               {tasks.length === 0 && (
                 <span style={{ fontSize: '0.8rem', opacity: 0.7 }}>Add at least one activity above to publish</span>
@@ -551,7 +551,7 @@ export default function NewDailyPlanBuilder({
             </div>
         </div>
 
-        {saved && <p style={{ fontSize: '0.85rem', color: 'var(--success)', fontWeight: 700 }}>✅ {saved}</p>}
+        {saved && <p style={{ fontSize: '0.85rem', color: 'var(--success)', fontWeight: 700 }}>{saved}</p>}
       </div>
     </div>
   );
