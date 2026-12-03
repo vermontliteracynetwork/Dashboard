@@ -29,6 +29,8 @@ export interface SceneThing {
   speed: number;   // 1 to 10
   count: number;   // how many start in the game (1 to 12); copies spread out from the first spot
   size: number;    // 1 small, 2 medium, 3 big
+  scale?: number;  // Build Queue 862: size in percent, like Scratch (25 to 300); wins over size when set
+  weight?: number; // Build Queue 862: 1 light to 10 heavy: how fast a falling thing speeds up with gravity
 }
 export const MOVES: [ThingMove, string][] = [['still', 'stays still'], ['player', 'the player moves it'], ['leftright', 'goes left and right'], ['updown', 'goes up and down'], ['chase', 'chases the player'], ['wander', 'wanders around'], ['fall', 'falls from the top']];
 
@@ -55,6 +57,9 @@ export interface Design {
 export interface Settings {
   heroSpeed: number; jumpHeight: number; gravity: number; enemySpeed: number;
   lives: number; timer: number; level: number; tileColors: number;
+  // Build Queue 862 (her words: "add more setting sliders, toggles, number inputs (ex. size, scale, weight, gravity)"):
+  heroSize: number; weight: number; bounce: number; slippery: number; doubleJump: number; coins: number; enemies: number;
+  sideView: number; wrap: number; thingSize: number;
 }
 
 export interface ChatMsg { id: string; from: 'student' | 'azalea'; text: string; at: string; voice?: boolean; choices?: string[] }
@@ -119,16 +124,32 @@ export const THEMES: { id: string; label: string; sky: string; ground: string; i
 ];
 export const theme = (id: string) => THEMES.find((t) => t.id === id) ?? THEMES[0];
 
-export const SETTING_INFO: Record<keyof Settings, { label: string; min: number; max: number; kinds: GameKind[] }> = {
-  heroSpeed: { label: 'player speed', min: 1, max: 10, kinds: ['platformer', 'maze', 'sandbox'] },
-  jumpHeight: { label: 'jump height', min: 1, max: 10, kinds: ['platformer'] },
-  gravity: { label: 'gravity', min: 1, max: 10, kinds: ['platformer'] },
-  enemySpeed: { label: 'enemy speed', min: 0, max: 10, kinds: ['platformer', 'maze'] },
-  lives: { label: 'lives', min: 1, max: 9, kinds: ['platformer', 'maze', 'sandbox'] },
-  timer: { label: 'timer seconds', min: 0, max: 300, kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
-  level: { label: 'level length', min: 1, max: 5, kinds: ['platformer', 'maze'] },
-  tileColors: { label: 'tile colors', min: 3, max: 5, kinds: ['match3'] },
+// Build Queue 862: every setting the student can change in the Settings tab, like Scratch's sprite and stage settings:
+// a slider with a number box (and minus and plus buttons), or an on and off switch, in groups. Each one changes the
+// live game, the "set" block can change it during play, and Azalea can suggest it ("Try changing the gravity to 3").
+export type SettingGroup = 'Player' | 'World' | 'Danger' | 'Game';
+export interface SettingSpec { label: string; min: number; max: number; kinds: GameKind[]; group: SettingGroup; type?: 'slider' | 'toggle'; step?: number; hint: string }
+export const SETTING_INFO: Record<keyof Settings, SettingSpec> = {
+  heroSpeed: { label: 'player speed', min: 1, max: 10, kinds: ['platformer', 'maze', 'sandbox'], group: 'Player', hint: 'How fast the player moves.' },
+  heroSize: { label: 'player size', min: 1, max: 10, kinds: ['platformer', 'sandbox'], group: 'Player', hint: 'How big the player is. 5 is normal.' },
+  jumpHeight: { label: 'jump height', min: 1, max: 10, kinds: ['platformer', 'sandbox'], group: 'Player', hint: 'How high the player jumps.' },
+  weight: { label: 'player weight', min: 1, max: 10, kinds: ['platformer', 'sandbox'], group: 'Player', hint: 'Heavy players speed up and stop slowly and fall faster. Light players turn fast.' },
+  doubleJump: { label: 'double jump', min: 0, max: 1, kinds: ['platformer', 'sandbox'], group: 'Player', type: 'toggle', hint: 'Jump again in the air.' },
+  gravity: { label: 'gravity', min: 1, max: 10, kinds: ['platformer', 'sandbox'], group: 'World', hint: 'How hard things pull down. Low gravity is floaty, like the moon.' },
+  bounce: { label: 'bounciness', min: 0, max: 10, kinds: ['platformer', 'sandbox'], group: 'World', hint: 'How much the player bounces when landing. 0 is no bounce.' },
+  slippery: { label: 'slippery ground', min: 0, max: 10, kinds: ['platformer', 'sandbox'], group: 'World', hint: 'Like ice: the player keeps sliding after you let go.' },
+  sideView: { label: 'side view (falling)', min: 0, max: 1, kinds: ['sandbox'], group: 'World', type: 'toggle', hint: 'On: the player falls to the ground and jumps with the up button, like a platformer. Off: the player moves in every direction.' },
+  wrap: { label: 'wrap around the edges', min: 0, max: 1, kinds: ['sandbox'], group: 'World', type: 'toggle', hint: 'On: things that go off one side come back on the other side.' },
+  thingSize: { label: 'size of everything', min: 1, max: 10, kinds: ['sandbox'], group: 'World', hint: 'Makes every thing in the game bigger or smaller. 5 is normal.' },
+  level: { label: 'level length', min: 1, max: 5, kinds: ['platformer', 'maze'], group: 'World', hint: 'How long the level is.' },
+  coins: { label: 'coins', min: 0, max: 6, kinds: ['platformer'], group: 'World', hint: 'How many coins in each spot.' },
+  enemySpeed: { label: 'enemy speed', min: 0, max: 10, kinds: ['platformer', 'maze'], group: 'Danger', hint: 'How fast the enemies move. 0 means they stand still.' },
+  enemies: { label: 'how many enemies', min: 0, max: 10, kinds: ['platformer'], group: 'Danger', hint: '0 is none, 10 is one on every hill.' },
+  lives: { label: 'lives', min: 1, max: 9, kinds: ['platformer', 'maze', 'sandbox'], group: 'Game', hint: 'How many tries before game over.' },
+  timer: { label: 'timer seconds', min: 0, max: 300, kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'], group: 'Game', step: 10, hint: '0 means no timer.' },
+  tileColors: { label: 'tile colors', min: 3, max: 5, kinds: ['match3'], group: 'Game', hint: 'Fewer colors make matches easier.' },
 };
+export const SETTING_GROUPS: SettingGroup[] = ['Player', 'World', 'Danger', 'Game'];
 
 // Hat blocks ("when ..."). arg: 'thing' means a drop down of this kind's THINGS; num: a number slot.
 export const TRIGGERS: { id: string; label: string; arg?: 'thing' | 'key'; num?: string; kinds: GameKind[] }[] = [
@@ -204,7 +225,10 @@ export function starterRules(kind: GameKind): Rule[] {
   }
 }
 
-export const DEFAULT_SETTINGS: Settings = { heroSpeed: 5, jumpHeight: 5, gravity: 5, enemySpeed: 3, lives: 3, timer: 0, level: 2, tileColors: 4 };
+export const DEFAULT_SETTINGS: Settings = { heroSpeed: 5, jumpHeight: 5, gravity: 5, enemySpeed: 3, lives: 3, timer: 0, level: 2, tileColors: 4,
+  heroSize: 5, weight: 5, bounce: 0, slippery: 0, doubleJump: 0, coins: 3, enemies: 7, sideView: 0, wrap: 0, thingSize: 5 };
+/** Build Queue 862: a project's settings with the new ones filled in for games made before them. */
+export const settingsOf = (p: Pick<GameProject, 'settings'>): Settings => ({ ...DEFAULT_SETTINGS, ...p.settings });
 
 export function newProject(kind: GameKind, name: string, blank = false): GameProject {
   const now = new Date().toISOString();

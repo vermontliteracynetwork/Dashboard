@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-03-gb-settings",
+    date: "2026-12-03",
+    icon: "🎛️",
+    title: "Game Builder: more settings to play with",
+    body: "Open Settings in Game Builder to change gravity, player size, weight, bounciness, slippery ground, double jump and more, with sliders, number boxes and switches. Stuck? Tell Azalea how your game feels and she will tell you which setting to try.",
+  },
+  {
     id: "2026-12-02-just-right-math",
     date: "2026-12-02",
     icon: "🧮",

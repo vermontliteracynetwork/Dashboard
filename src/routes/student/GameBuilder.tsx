@@ -7,8 +7,8 @@ import { useVoiceToText } from '../../lib/useVoiceToText';
 import { useMenuItems } from '../../lib/mainMenu';
 import { setLeaveGuard } from '../../lib/navTrail';
 import {
-  KIND_INFO, SETTING_INFO, newId, newProject, setSandboxThings,
-  type ChatMsg, type GameProject, type Rule, type Settings,
+  KIND_INFO, newId, newProject, setSandboxThings,
+  type ChatMsg, type GameProject, type Rule,
 } from '../../lib/gameBuilder/model';
 import { deleteProject, logRequest, markUndone, saveProject, useProjects, type BuildRequest } from '../../lib/gameBuilder/store';
 import { OWN_WORDS, applyAnswer, askAzalea, problems } from '../../lib/gameBuilder/azalea';
@@ -20,6 +20,7 @@ import ArtPanel, { Preview } from './GameBuilderArt';
 import SoundPanel from './GameBuilderSound';
 import { LivePreview, Player } from './GameBuilderPlayer';
 import ScenePanel from './GameBuilderScene';
+import SettingsControls from './GameBuilderSettings';
 import { Win, useFreeLayout } from './GameBuilderLayout';
 import './GameBuilder.css';
 
@@ -587,7 +588,6 @@ function Blocks({ p, onRules, onMore }: { p: GameProject; onRules: (rules: Rule[
 function DesignPanel({ p, update }: { p: GameProject; update: (f: (q: GameProject) => GameProject) => void }) {
   const d = p.design;
   const setD = (k: keyof GameProject['design'], v: string) => update((q) => ({ ...q, design: { ...q.design, [k]: v }, ...(k === 'title' && v.trim() ? { name: v } : {}) }));
-  const keys = (Object.keys(SETTING_INFO) as (keyof Settings)[]).filter((k) => SETTING_INFO[k].kinds.includes(p.kind));
   return (
     <div className="gb-design gbx-settings">
       <label>Game name <input value={d.title} maxLength={40} onChange={(e) => setD('title', e.target.value)} /></label>
@@ -595,13 +595,7 @@ function DesignPanel({ p, update }: { p: GameProject; update: (f: (q: GameProjec
       <label>How you win <input value={d.goal} onChange={(e) => setD('goal', e.target.value)} placeholder="You win when ___." /></label>
       {p.kind !== 'custom' && <>
         <h3>Settings</h3>
-        <div className="gb-sliders">
-          {keys.map((k) => (
-            <label key={k}>{SETTING_INFO[k].label} <b>{p.settings[k]}</b>
-              <input type="range" min={SETTING_INFO[k].min} max={SETTING_INFO[k].max} step={k === 'timer' ? 10 : 1} value={p.settings[k]} onChange={(e) => update((q) => ({ ...q, settings: { ...q.settings, [k]: Number(e.target.value) } }))} />
-            </label>
-          ))}
-        </div>
+        <SettingsControls p={p} update={update} />
       </>}
       {p.kind === 'custom' && p.code && <details className="gb-code"><summary>Look at the game's code</summary><pre>{p.code}</pre></details>}
     </div>
