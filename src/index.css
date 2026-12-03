@@ -12996,3 +12996,17 @@ body.calm-games .me-burst { display: none; }
 /* Build Queue 855: the real screen at the top of a student's Live View. */
 .lv-screen { max-width: 980px; width: 100%; }
 .lv-screen .pl-control:not(.big) { width: 100%; }
+
+/* Build Queue 852: the practice skill grid on Math > Assessments */
+.sk-grid { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.sk-row { display: grid; grid-template-columns: 240px 1fr; gap: 10px; align-items: start; }
+.sk-head { font-size: 0.8rem; font-weight: 700; color: #475569; padding-top: 4px; }
+.sk-cells { display: flex; flex-wrap: wrap; gap: 4px; }
+.sk-wrap { position: relative; }
+.sk-cell { font: inherit; font-size: 0.78rem; padding: 3px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer; }
+.sk-cell.sk-learning, .sk-key.sk-learning { background: #fef3c7; border-color: #f59e0b; }
+.sk-cell.sk-mastered, .sk-key.sk-mastered { background: #dcfce7; border-color: #16a34a; }
+.sk-cell.sk-review, .sk-key.sk-review { background: #fee2e2; border-color: #dc2626; }
+.sk-cell.sk-now { outline: 2px solid #6d5bd0; outline-offset: 1px; }
+.sk-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #cbd5e1; background: #f8fafc; vertical-align: middle; margin: 0 4px 0 10px; }
+.sk-menu { position: absolute; z-index: 5; top: 100%; left: 0; margin-top: 4px; display: flex; gap: 4px; padding: 6px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; }

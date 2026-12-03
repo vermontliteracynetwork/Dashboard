@@ -4,6 +4,7 @@ import { useStore } from '../../../store/store';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
 import { CONCEPT_CALL_LABEL, SUPPORT_LABELS, conceptNeeds, placementOwner, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
+import { loadAdaptiveBank, setSkillByHand, skillStatus, type AdaptState, type SkillStatus } from '../../../lib/adaptivePractice';
 import { driveUrl } from './mathCurriculumTypes';
 import AssessmentLauncher from './AssessmentLauncher';
 import { GrowthChart, openLog } from './AssessmentGrowth';
@@ -19,6 +20,62 @@ const SCHOOL_MONTHS = ['September', 'October', 'November', 'December', 'January'
 
 function fmtDate(iso?: string) {
   return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+}
+
+// Build Queue 852: the games' practice, skill by skill: not started, learning, mastered, needs review. A click moves a
+// skill by hand.
+const SKILL_LABEL: Record<SkillStatus, string> = { new: 'Not started', learning: 'Learning', mastered: 'Mastered', review: 'Needs review' };
+function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; studentId: string; name: string }) {
+  const look = useStore((s) => s.styleLooks.find((r) => r.ownerId === `adapt:${studentId}`)?.look) as AdaptState | undefined;
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => { void loadAdaptiveBank(); }, []);
+  const groups = useMemo(() => {
+    const g = new Map<string, PlacementBank['topics']>();
+    for (const t of [...bank.topics].sort((a, b) => a.diff - b.diff)) g.set(t.header, [...(g.get(t.header) ?? []), t]);
+    return [...g.entries()];
+  }, [bank]);
+  const counts = { new: 0, learning: 0, mastered: 0, review: 0 } as Record<SkillStatus, number>;
+  for (const t of bank.topics) counts[skillStatus(look?.skills?.[t.id])] += 1;
+  const focus = look?.back?.topic ?? look?.focus;
+  return (
+    <div className="mp-over-time">
+      <h3 title="From the questions in the games while no question set is starred. Each skill has its own level. A skill is mastered at 9 of its last 10 right on 2 or more days, and a mastered skill comes back for review about 1 question in 5.">Practice skills in the games</h3>
+      <p className="mc-meta">
+        {look?.answered ? `${look.answered} answered, overall about ${Number(look.theta).toFixed(1)}. ` : `${name} has not practiced in the games yet. `}
+        {counts.mastered} mastered, {counts.learning} learning, {counts.review} need review, {counts.new} not started.
+        {focus ? ` Working on now: ${bank.topics.find((t) => t.id === focus)?.title ?? focus}.` : ''} Click a skill to move it by hand.
+      </p>
+      <div className="sk-grid">
+        {groups.map(([header, ts]) => (
+          <div key={header} className="sk-row">
+            <span className="sk-head">{header}</span>
+            <div className="sk-cells">
+              {ts.map((t) => {
+                const k = look?.skills?.[t.id], st = skillStatus(k);
+                const right = k?.h.reduce((a, [x]) => a + x, 0) ?? 0;
+                return (
+                  <span key={t.id} className="sk-wrap">
+                    <button type="button" className={`sk-cell sk-${st}${focus === t.id ? ' sk-now' : ''}`} onClick={() => setOpen(open === t.id ? null : t.id)}
+                      title={`${t.title}: ${SKILL_LABEL[st]}${k?.n ? `, ${right} of the last ${k.h.length} right, level ${k.r.toFixed(1)}` : ''}${k?.by ? ' (set by hand)' : ''}`}>
+                      {t.title}
+                    </button>
+                    {open === t.id && (
+                      <span className="sk-menu" role="menu">
+                        <button type="button" className="btn btn-sm" onClick={() => { setSkillByHand(studentId, t.id, 'mastered'); setOpen(null); }}>Mark mastered</button>
+                        <button type="button" className="btn btn-sm" onClick={() => { setSkillByHand(studentId, t.id, 'learning'); setOpen(null); }}>Practice this next</button>
+                        <button type="button" className="btn btn-sm" onClick={() => { setSkillByHand(studentId, t.id, 'new'); setOpen(null); }}>Clear</button>
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mc-meta"><span className="sk-key sk-new" /> Not started <span className="sk-key sk-learning" /> Learning <span className="sk-key sk-mastered" /> Mastered <span className="sk-key sk-review" /> Needs review</p>
+    </div>
+  );
 }
 
 // Build Queue 860: what all the assessments together say about each concept, clearest needs first.
@@ -262,6 +319,7 @@ export default function PlacementResults({ data }: { data: McData }) {
             <p className="mc-meta">The next assessment starts at {(startLevelFor(bank, saved?.sessions) ?? 5).toFixed(1)}.</p>
           </div>
           <ConceptNeedsPanel bank={bank} sessions={sessions} name={st.name} />
+          <PracticeSkillGrid bank={bank} studentId={st.id} name={st.name} />
           <SessionDetail data={data} bank={bank} s={shown} name={st.name} all={sessions} />
           {saved?.current && (
             <button type="button" className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => { if (window.confirm(`Mark ${st.name}'s unfinished assessment as stopped? Every answer is kept, and the next one starts fresh.`) && saved?.current) mergeStyleRow(placementOwner(st.id), { current: null, sessions: [...(saved.sessions ?? []), { ...saved.current, stoppedAt: new Date().toISOString(), currentId: undefined }] }); }}>
