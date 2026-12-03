@@ -1,3 +1,4 @@
+import { NumberControl } from './GameBuilderSettings';
 import { useState } from 'react';
 import { MOVES, type GameProject, type SceneThing, type ThingMove } from '../../lib/gameBuilder/model';
 
@@ -46,13 +47,13 @@ export default function ScenePanel({ p, update, place }: { p: GameProject; updat
                   {MOVES.map(([m, l]) => <option key={m} value={m}>{l}</option>)}
                 </select>
               </label>
-              {t.move !== 'still' && <label>Speed <input type="range" min={1} max={10} value={t.speed} onChange={(e) => set(t.id, { speed: Number(e.target.value) })} /> {t.speed}</label>}
-              <label>Size
-                <select value={t.size} onChange={(e) => set(t.id, { size: Number(e.target.value) })}>
-                  <option value={1}>small</option><option value={2}>medium</option><option value={3}>big</option>
-                </select>
-              </label>
-              {t.move !== 'player' && <label>How many <input type="range" min={1} max={12} value={t.count} onChange={(e) => set(t.id, { count: Number(e.target.value) })} /> {t.count}</label>}
+              {/* Build Queue 862: Scratch style sprite settings: size in percent, speed, weight and how many */}
+              <div className="gbc-grid" style={{ width: '100%' }}>
+                <NumberControl label="size" suffix="%" value={t.scale ?? [0, 65, 100, 150][t.size || 2]} min={25} max={300} step={5} onChange={(v) => set(t.id, { scale: v })} hint="100 is normal. Bigger numbers make it bigger." />
+                {t.move !== 'still' && <NumberControl label="speed" value={t.speed} min={1} max={10} onChange={(v) => set(t.id, { speed: v })} hint="How fast it moves." />}
+                {t.move === 'fall' && <NumberControl label="weight" value={t.weight ?? 5} min={1} max={10} onChange={(v) => set(t.id, { weight: v })} hint="Heavy things speed up faster as they fall." />}
+                {t.move !== 'player' && <NumberControl label="how many" value={t.count} min={1} max={12} onChange={(v) => set(t.id, { count: v })} hint="How many start in the game." />}
+              </div>
               <div className="gbs-pick" style={{ width: '100%' }}>{LOOKS.map((e) => <button key={e} type="button" onClick={() => set(t.id, { emoji: e })} aria-label={`Look like ${e}`}>{e}</button>)}</div>
               <button type="button" className="gbx-btn" onClick={() => { update((q) => ({ ...q, design: { ...q.design, scene: (q.design.scene ?? []).filter((x) => x.id !== t.id) }, rules: q.rules.filter((r) => r.whenArg !== t.id) })); setOpen(null); }}>Take it out of the game</button>
             </div>

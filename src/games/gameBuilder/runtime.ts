@@ -1,5 +1,5 @@
 import { makeArtist, spriteCanvas, isSprite } from './art';
-import { SOUND_FILES, heroEmoji, type Action, type GameProject, type Rule, type SceneThing, type Settings } from '../../lib/gameBuilder/model';
+import { SOUND_FILES, heroEmoji, settingsOf, type Action, type GameProject, type Rule, type SceneThing, type Settings } from '../../lib/gameBuilder/model';
 
 // The Game Builder runtime (Build Queue 658): plays a student's project. One small rules engine reads the same
 // hat-and-action rules the blocks and Azalea edit, and four game engines (platformer, match three, clicker, maze)
@@ -42,7 +42,7 @@ export class Rules {
   p: GameProject; private hooks: RunHooks;
   constructor(p: GameProject, hooks: RunHooks) {
     this.p = p; this.hooks = hooks;
-    this.settings = { ...p.settings };
+    this.settings = settingsOf(p); // Build Queue 862: older games get the new settings at their normal values
     this.lives = p.settings.lives; this.time = p.settings.timer;
   }
   has(power: string) { return (this.powers.get(power) ?? 0) > this.now; }
@@ -146,21 +146,22 @@ function loop(step: (now: number, dt: number) => void) {
 interface Obj { kind: string; x: number; y: number; w: number; h: number; vx?: number; gone?: boolean; minX?: number; maxX?: number; cool?: number; hx?: number; hy?: number; phase?: number }
 function platformer(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHandle {
   const g = cv.getContext('2d')!; const W = cv.width, H = cv.height; const A = makeArtist(p); const th = A.colors;
-  const R = new Rules(p, hooks); const rnd = seeded(p.id);
+  const R = new Rules(p, hooks); const rnd = seeded(p.id); const S0 = settingsOf(p);
   const len = 1400 + p.settings.level * 900; const groundY = H - 50;
   const solids: { x: number; y: number; w: number; h: number }[] = []; const objs: Obj[] = [];
   let x = 0;
   while (x < len) {
     const w = 260 + rnd() * 420; solids.push({ x, y: groundY, w, h: 60 });
-    if (x > 300 && rnd() < 0.7) objs.push({ kind: 'enemy', x: x + w / 2, y: groundY - 26, w: 26, h: 26, vx: 1, minX: x + 10, maxX: x + w - 36 });
+    // Build Queue 862: "how many enemies" and "coins" settings (7 and 3 are the old amounts)
+    if (x > 300 && rnd() < S0.enemies / 10) objs.push({ kind: 'enemy', x: x + w / 2, y: groundY - 26, w: 26, h: 26, vx: 1, minX: x + 10, maxX: x + w - 36 });
     if (x > 200 && rnd() < 0.45) objs.push({ kind: 'spike', x: x + 40 + rnd() * (w - 80), y: groundY - 18, w: 22, h: 18 });
-    for (let i = 0; i < 3; i++) objs.push({ kind: 'coin', x: x + 30 + i * 34 + rnd() * 40, y: groundY - 70, w: 20, h: 20 });
+    for (let i = 0; i < S0.coins; i++) objs.push({ kind: 'coin', x: x + 30 + i * 34 + rnd() * 40, y: groundY - 70, w: 20, h: 20 });
     if (rnd() < 0.6) { const px = x + rnd() * w; const py = groundY - 110 - rnd() * 60; solids.push({ x: px, y: py, w: 120, h: 16 }); objs.push({ kind: 'coin', x: px + 50, y: py - 28, w: 20, h: 20 }); if (rnd() < 0.25) objs.push({ kind: 'star', x: px + 10, y: py - 30, w: 22, h: 22 }); }
     x += w + 70 + rnd() * 70;
   }
   solids.push({ x, y: groundY, w: 400, h: 60 });
   objs.push({ kind: 'flag', x: x + 200, y: groundY - 60, w: 30, h: 60 });
-  const hero = { x: 40, y: groundY - 40, w: 30, h: 30, vx: 0, vy: 0, ground: false, inv: 0 };
+  const hero = { x: 40, y: groundY - 40, w: 30, h: 30, vx: 0, vy: 0, ground: false, inv: 0, jumps: 0, held: false };
   const keys: Record<string, boolean> = {};
   let cam = 0;
   const restart = () => { hero.x = 40; hero.y = groundY - 40; hero.vx = 0; hero.vy = 0; hero.inv = 1.2; };
@@ -176,12 +177,23 @@ function platformer(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): Run
     for (const o of objs) { const pa = paths[o.kind]; if (!pa || o.gone || (o.kind === 'enemy' && R.has('freeze'))) continue; const [dx, dy] = pathAt(pa, now / 1000 + (o.phase ?? 0) * pa.secs); o.x = (o.hx ?? o.x) + dx; o.y = (o.hy ?? o.y) + dy; }
     if (!R.over) {
       const speed = 60 + s.heroSpeed * 32 * (R.has('speed') ? 1.6 : 1);
-      hero.vx = (keys.right ? speed : 0) - (keys.left ? speed : 0);
-      hero.vy += (400 + s.gravity * 140) * dt;
-      if (keys.jump && hero.ground) { hero.vy = -(260 + s.jumpHeight * 45); hero.ground = false; if (!R.fire('key', 'jump') && hooks.sound) tone('boing'); }
-      const size = R.has('giant') ? 1.6 : 1; hero.w = 30 * size; hero.h = 30 * size;
+      // Build Queue 862: weight (how fast the hero speeds up and stops) and slippery ground (keeps sliding)
+      const want = (keys.right ? speed : 0) - (keys.left ? speed : 0);
+      const grip = want ? 30 / Math.max(1, s.weight) * 6 : (hero.ground ? 40 * (1 - Math.min(10, s.slippery) / 11) / Math.max(1, s.weight) * 5 : 4);
+      hero.vx += (want - hero.vx) * Math.min(1, grip * dt);
+      if (Math.abs(hero.vx) < 2 && !want) hero.vx = 0;
+      hero.vy += (400 + s.gravity * 140) * (0.75 + s.weight * 0.05) * dt;
+      const canJump = hero.ground || (s.doubleJump >= 1 && hero.jumps < 2);
+      if (keys.jump && !hero.held && canJump) { hero.vy = -(260 + s.jumpHeight * 45); hero.jumps = hero.ground ? 1 : hero.jumps + 1; hero.ground = false; if (!R.fire('key', 'jump') && hooks.sound) tone('boing'); }
+      hero.held = !!keys.jump;
+      const size = (0.5 + s.heroSize * 0.1) * (R.has('giant') ? 1.6 : 1); hero.w = 30 * size; hero.h = 30 * size;
       hero.x = Math.max(0, hero.x + hero.vx * dt); hero.y += hero.vy * dt; hero.ground = false;
-      for (const b of solids) if (hit(hero, b) && hero.vy >= 0 && hero.y + hero.h - hero.vy * dt <= b.y + 4) { hero.y = b.y - hero.h; hero.vy = 0; hero.ground = true; }
+      for (const b of solids) if (hit(hero, b) && hero.vy >= 0 && hero.y + hero.h - hero.vy * dt <= b.y + 4) {
+        hero.y = b.y - hero.h;
+        // Build Queue 862: bounciness: a hard landing bounces back up
+        const up = hero.vy * Math.min(10, s.bounce) / 12;
+        if (up > 120) { hero.vy = -up; } else { hero.vy = 0; hero.ground = true; hero.jumps = 0; }
+      }
       if (hero.y > H + 40) { R.fire('touch', 'fall'); if (!R.over) { if (!R.has('shield')) { R.lives -= 1; if (R.lives <= 0 && !R.fire('nolives')) R.end('lose'); } restart(); } }
       hero.inv = Math.max(0, hero.inv - dt);
       for (const o of objs) {
@@ -382,16 +394,19 @@ function clicker(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHan
 // Only what the student added: each thing starts where they put it and moves the way they picked. The player moves a
 // "player" thing with the arrow buttons, the keyboard, or by tapping where it should go. Touching and tapping things,
 // timers and scores do only what the student's rules say.
-interface SThing { t: SceneThing; x: number; y: number; vx: number; vy: number; gone?: boolean; cool: number; r: number; hx: number; hy: number; ph: number }
+interface SThing { t: SceneThing; x: number; y: number; vx: number; vy: number; gone?: boolean; cool: number; r: number; hx: number; hy: number; ph: number; jumps: number; ground: boolean }
 function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHandle {
   const g = cv.getContext('2d')!; const W = cv.width, H = cv.height; const A = makeArtist(p); const th = A.colors;
   const R = new Rules(p, hooks); const scene = p.design.scene ?? [];
-  const sizePx = (t: SceneThing) => [0, 34, 52, 78][Math.max(1, Math.min(3, t.size || 2))];
+  const S0 = settingsOf(p);
+  // Build Queue 862: a thing's own size in percent (Scratch style) when set, times "size of everything"
+  const sizePx = (t: SceneThing, player = t.move === 'player') => (t.scale ? 52 * Math.max(25, Math.min(300, t.scale)) / 100 : [0, 34, 52, 78][Math.max(1, Math.min(3, t.size || 2))])
+    * (0.5 + S0.thingSize * 0.1) * (player ? 0.5 + S0.heroSize * 0.1 : 1);
   const objs: SThing[] = [];
   const add = (t: SceneThing, x: number, y: number) => {
     const sp = 30 + Math.max(1, Math.min(10, t.speed || 4)) * 22;
     const a = Math.random() * Math.PI * 2;
-    objs.push({ t, x, y, hx: x, hy: y, r: sizePx(t) / 2, cool: 0, ph: Math.random() * 6,
+    objs.push({ t, x, y, hx: x, hy: y, r: sizePx(t) / 2, cool: 0, ph: Math.random() * 6, jumps: 0, ground: false,
       vx: t.move === 'leftright' ? sp : t.move === 'wander' ? Math.cos(a) * sp : 0,
       vy: t.move === 'updown' ? sp : t.move === 'fall' ? sp : t.move === 'wander' ? Math.sin(a) * sp : 0 });
   };
@@ -406,6 +421,7 @@ function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHan
   const players = () => objs.filter((o) => o.t.move === 'player' && !o.gone);
   const keys: Record<string, boolean> = {};
   let target: [number, number] | null = null;
+  let held = false, jumpTap = false;
   const counts = () => { const c: Record<string, number> = {}; objs.forEach((o) => { if (!o.gone && o.t.move !== 'player') c[o.t.id] = (c[o.t.id] ?? 0) + 1; }); return c; };
   const had = new Set(Object.keys(counts())); const allFired = new Set<string>();
   const restart = () => { for (const o of players()) { o.x = o.hx; o.y = o.hy; } };
@@ -417,9 +433,26 @@ function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHan
       const psp = 60 + s.heroSpeed * 30 * (R.has('speed') ? 1.6 : 1);
       for (const pl of players()) {
         let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
-        if (!dx && !dy && target) { const ex = target[0] - pl.x, ey = target[1] - pl.y, dd = Math.hypot(ex, ey); if (dd > 6) { dx = ex / dd; dy = ey / dd; } else target = null; }
-        const m = Math.hypot(dx, dy) || 1; pl.x = Math.max(pl.r, Math.min(W - pl.r, pl.x + (dx / m) * psp * dt)); pl.y = Math.max(40 + pl.r, Math.min(H - pl.r, pl.y + (dy / m) * psp * dt));
+        if (!dx && !dy && target) { const ex = target[0] - pl.x, ey = target[1] - pl.y, dd = Math.hypot(ex, ey); if (dd > 6) { dx = ex / dd; dy = s.sideView ? 0 : ey / dd; } else target = null; }
+        if (s.sideView >= 1) {
+          // Build Queue 862: side view: the player falls to the ground and jumps (up, jump, or a tap above it)
+          const want = Math.sign(dx) * psp;
+          const grip = want ? 30 / Math.max(1, s.weight) * 6 : (pl.ground ? 40 * (1 - Math.min(10, s.slippery) / 11) / Math.max(1, s.weight) * 5 : 4);
+          pl.vx += (want - pl.vx) * Math.min(1, grip * dt);
+          pl.vy += (400 + s.gravity * 140) * (0.75 + s.weight * 0.05) * dt;
+          const jump = keys.up || keys.jump || jumpTap;
+          if (jump && !held && (pl.ground || (s.doubleJump >= 1 && pl.jumps < 2))) { pl.vy = -(260 + s.jumpHeight * 45); pl.jumps = pl.ground ? 1 : pl.jumps + 1; pl.ground = false; if (hooks.sound) tone('boing'); }
+          pl.x += pl.vx * dt; pl.y += pl.vy * dt; pl.ground = false;
+          if (s.wrap >= 1) { if (pl.x < -pl.r) pl.x = W + pl.r; if (pl.x > W + pl.r) pl.x = -pl.r; } else pl.x = Math.max(pl.r, Math.min(W - pl.r, pl.x));
+          if (pl.y > H - pl.r) { pl.y = H - pl.r; const up = pl.vy * Math.min(10, s.bounce) / 12; if (up > 120) pl.vy = -up; else { pl.vy = 0; pl.ground = true; pl.jumps = 0; } }
+          if (pl.y < 40 + pl.r) { pl.y = 40 + pl.r; pl.vy = Math.max(0, pl.vy); }
+        } else {
+          const m = Math.hypot(dx, dy) || 1; pl.x += (dx / m) * psp * dt; pl.y += (dy / m) * psp * dt;
+          if (s.wrap >= 1) { if (pl.x < -pl.r) pl.x = W + pl.r; if (pl.x > W + pl.r) pl.x = -pl.r; if (pl.y < 40 - pl.r) pl.y = H + pl.r; if (pl.y > H + pl.r) pl.y = 40 - pl.r; }
+          else { pl.x = Math.max(pl.r, Math.min(W - pl.r, pl.x)); pl.y = Math.max(40 + pl.r, Math.min(H - pl.r, pl.y)); }
+        }
       }
+      held = !!(keys.up || keys.jump || jumpTap); jumpTap = false;
       const pl0 = players()[0];
       for (const o of objs) {
         if (o.gone || o.t.move === 'player') continue;
@@ -429,11 +462,17 @@ function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHan
         if (o.t.move === 'chase' && pl0) { const ex = pl0.x - o.x, ey = pl0.y - o.y, d = Math.hypot(ex, ey) || 1; o.x += (ex / d) * sp * 0.7 * dt; o.y += (ey / d) * sp * 0.7 * dt; }
         if (o.t.move === 'leftright' || o.t.move === 'updown' || o.t.move === 'wander') {
           o.x += o.vx * dt; o.y += o.vy * dt;
-          if (o.x < o.r || o.x > W - o.r) { o.vx = -o.vx; o.x = Math.max(o.r, Math.min(W - o.r, o.x)); }
-          if (o.y < 40 + o.r || o.y > H - o.r) { o.vy = -o.vy; o.y = Math.max(40 + o.r, Math.min(H - o.r, o.y)); }
+          if (s.wrap >= 1) {
+            // Build Queue 862: wrap around the edges
+            if (o.x < -o.r) o.x = W + o.r; if (o.x > W + o.r) o.x = -o.r; if (o.y < 40 - o.r) o.y = H + o.r; if (o.y > H + o.r) o.y = 40 - o.r;
+          } else {
+            if (o.x < o.r || o.x > W - o.r) { o.vx = -o.vx; o.x = Math.max(o.r, Math.min(W - o.r, o.x)); }
+            if (o.y < 40 + o.r || o.y > H - o.r) { o.vy = -o.vy; o.y = Math.max(40 + o.r, Math.min(H - o.r, o.y)); }
+          }
           if (o.t.move === 'wander' && Math.random() < dt * 0.5) { const a = Math.random() * Math.PI * 2; o.vx = Math.cos(a) * sp; o.vy = Math.sin(a) * sp; }
         }
-        if (o.t.move === 'fall') { o.y += o.vy * dt; if (o.y > H + o.r) { o.y = -o.r; o.x = 30 + Math.random() * (W - 60); } }
+        // Build Queue 862: falling things speed up with gravity and their own weight (up to their speed times 3)
+        if (o.t.move === 'fall') { o.vy = Math.min(sp * 3, o.vy + (s.gravity * 12 + (o.t.weight ?? 5) * 10) * dt); o.y += o.vy * dt; if (o.y > H + o.r) { o.y = -o.r; o.vy = sp; o.x = 30 + Math.random() * (W - 60); } }
       }
       const pths = p.design.paths ?? {};
       for (const o of objs) { const pa = pths[o.t.id]; if (!pa || o.gone || o.t.move !== 'still') continue; const [dx, dy] = pathAt(pa, now / 1000 + o.ph); o.x = o.hx + dx; o.y = o.hy + dy; }
@@ -458,7 +497,7 @@ function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHan
     tap: (x, y) => {
       const hitO = [...objs].reverse().find((o) => !o.gone && Math.hypot(o.x - x, o.y - y) < Math.max(28, o.r));
       if (hitO && hitO.t.move !== 'player' && R.fire('tap', hitO.t.id, { remove: () => { hitO.gone = true; }, spawn, restart })) return;
-      if (players().length) target = [x, y];
+      if (players().length) { target = [x, y]; if (S0.sideView >= 1 && players().some((pl) => y < pl.y - pl.r)) jumpTap = true; }
     },
   };
 }

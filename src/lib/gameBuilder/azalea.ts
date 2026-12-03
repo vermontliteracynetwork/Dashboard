@@ -1,6 +1,6 @@
 import {
   ACTIONS, ANIMS, HERO_LOOKS, KEYS, KIND_INFO, POWERS, SETTING_INFO, SOUNDS, STEPS, THEMES, THINGS, TRIGGERS,
-  MOVES, gameCheck, newId, ruleText, type BuildStep, type GameProject, type Rule, type SceneThing, type Settings, type ThingMove,
+  MOVES, gameCheck, newId, ruleText, settingsOf, type BuildStep, type GameProject, type Rule, type SceneThing, type Settings, type ThingMove,
 } from './model';
 import type { Specificity } from './store';
 import { PRESET_TUNES } from '../../games/gameBuilder/music';
@@ -126,7 +126,7 @@ export function catalogText(p: GameProject): string {
     `Triggers (when): ${TRIGGERS.filter((t) => t.kinds.includes(k)).map((t) => `${t.id} "${t.label}"${t.arg ? ` whenArg=${t.arg}` : ''}${t.num ? ` whenNum=${t.num}` : ''}`).join('; ')}`,
     `Actions (do): ${ACTIONS.filter((a) => a.kinds.includes(k)).map((a) => `${a.id} "${a.label}"${a.arg ? ` arg=${a.arg}` : ''}${a.num ? ` num=${a.num}` : ''}`).join('; ')}`,
     `Things: ${l(THINGS[k])}. Keys: ${l(KEYS)}. Powers: ${l(POWERS)}. Sounds: ${l(SOUNDS)}.`,
-    `Settings (key, range): ${(Object.keys(SETTING_INFO) as (keyof Settings)[]).filter((s) => SETTING_INFO[s].kinds.includes(k)).map((s) => `${s} ${SETTING_INFO[s].min}-${SETTING_INFO[s].max}`).join(', ')}`,
+    `Settings (key, range): ${(Object.keys(SETTING_INFO) as (keyof Settings)[]).filter((s) => SETTING_INFO[s].kinds.includes(k)).map((s) => `${s} "${SETTING_INFO[s].label}" ${SETTING_INFO[s].type === 'toggle' ? '0 off or 1 on' : `${SETTING_INFO[s].min}-${SETTING_INFO[s].max}`} (now ${settingsOf(p)[s]})`).join(', ')}`,
     `Heroes: ${HERO_LOOKS.map(([id]) => id).join(', ')}. Themes: ${THEMES.map((t) => t.id).join(', ')}.`,
     k === 'clicker' ? 'Clicker notes: tap on up1/up2/up3 is an upgrade button; its "cost" action is the price, the other actions are what it gives. Tap on big is the main button.' : '',
     `Looks (the "look" field): style classic, pixel or lowpoly; colors as #rrggbb or a color word for heroColor, sky, ground, accent; moves for anims: ${ANIMS.filter(([id]) => id).map(([id]) => id).join(', ')}; "who" is hero or a thing id (${whoIds(p).join(', ')}); pictures: a few plain words to search the gallery (for example "dragon", "donut", "shark"); background: words for a background picture (for example "space", "castle", "forest"); music: ${PRESET_TUNES.map((t) => t.id).join(', ')} or "none".`,
@@ -345,6 +345,35 @@ function sandboxGuide(p: GameProject, said: string, s: string, n: number | null,
   return null;
 }
 
+/** Build Queue 862: the setting (and the number) that would fix how the student says the game feels. */
+export function settingTip(p: GameProject, s: string): { key: keyof Settings; value: number; why: string } | null {
+  const st = settingsOf(p);
+  const has = (k: keyof Settings) => SETTING_INFO[k].kinds.includes(p.kind);
+  const up = (k: keyof Settings, by: number) => Math.max(SETTING_INFO[k].min, Math.min(SETTING_INFO[k].max, st[k] + by));
+  const tip = (k: keyof Settings, value: number, why: string) => (has(k) && value !== st[k] ? { key: k, value, why } : null);
+  const sideOk = p.kind !== 'sandbox' || st.sideView >= 1;
+  if (/\b(can'?t|cannot|not|never) (jump|get|reach|make it)\b.*\b(high|over|up|across|top|platform)/.test(s) || /\bjump\w* (is |are )?(too )?(low|short|small)\b/.test(s))
+    return sideOk ? (st.gravity > 3 ? tip('gravity', up('gravity', -2), 'Lower gravity lets the player jump higher.') : tip('jumpHeight', up('jumpHeight', 3), 'A higher jump gets over more.')) : tip('sideView', 1, 'Jumping needs the side view, where the player falls and jumps.');
+  if (/\b(falls?|drops?) (too |so )?(fast|quick)|too heavy\b/.test(s)) return tip('gravity', up('gravity', -2), 'Gravity is pulling hard.') ?? tip('weight', up('weight', -2), 'A lighter player falls slower.');
+  if (/\b(floaty|floats|too slow to fall|falls? (too |so )?slow|moon)\b/.test(s)) return tip('gravity', up('gravity', 2), 'More gravity pulls the player down faster.');
+  if (/\b(slides?|sliding|slippery|ice|icy|won'?t stop)\b/.test(s)) return st.slippery > 0 ? tip('slippery', 0, 'The ground is slippery.') : tip('weight', up('weight', -3), 'A lighter player stops faster.');
+  if (/\b(bounc\w*) (too )?much|too bouncy\b/.test(s)) return tip('bounce', up('bounce', -4), 'Less bounce lands softly.');
+  if (/\b(hero|player|i|me|character)\b.*\b(too|so) (small|tiny|little)\b/.test(s)) return tip('heroSize', up('heroSize', 3), 'A bigger player is easier to see.');
+  if (/\b(hero|player|i|me|character)\b.*\b(too|so) (big|huge|large)\b/.test(s)) return tip('heroSize', up('heroSize', -3), 'A smaller player fits through more.');
+  if (/\b(everything|things|stuff)\b.*\b(too|so) (small|tiny)\b/.test(s)) return tip('thingSize', up('thingSize', 3), 'Bigger things are easier to see and touch.');
+  if (/\b(everything|things|stuff)\b.*\b(too|so) (big|huge)\b/.test(s)) return tip('thingSize', up('thingSize', -3), 'Smaller things leave more room.');
+  if (/\b(i'?m|player|hero|i am|it'?s|is) (too |so )?slow\b|move (too |so )?slow/.test(s)) return tip('heroSpeed', up('heroSpeed', 2), 'A faster player gets there sooner.');
+  if (/\b(enem\w*|ghosts?|monsters?|bad guys?)\b.*\b(too|so) (fast|quick)\b/.test(s)) return tip('enemySpeed', up('enemySpeed', -2), 'Slower enemies give you time to get past.');
+  if (/\b(too many) (enem\w*|monsters?|bad guys?)\b/.test(s)) return tip('enemies', up('enemies', -3), 'Fewer enemies make it easier.');
+  if (/\b(time|timer)\b.*\b(too|so) (short|fast)|run(s)? out of time\b/.test(s)) return tip('timer', up('timer', 30), 'More time makes it easier.');
+  if (/\b(too|so|really) (hard|difficult)|keep (dying|losing)|i always lose\b/.test(s))
+    return tip('lives', up('lives', 2), 'More lives give you more tries.') ?? tip('tileColors', up('tileColors', -1), 'Fewer colors make matches easier.') ?? tip('enemySpeed', up('enemySpeed', -2), 'Slower enemies make it easier.');
+  if (/\b(too|so|really) easy|boring\b/.test(s))
+    return tip('enemySpeed', up('enemySpeed', 2), 'Faster enemies make it more of a challenge.') ?? tip('timer', st.timer ? up('timer', -20) : 60, 'A timer makes it more exciting.') ?? tip('tileColors', up('tileColors', 1), 'More colors make matches harder.');
+  if (/\b(too|so) short\b/.test(s)) return tip('level', up('level', 1), 'A longer level gives more to explore.');
+  return null;
+}
+
 export function guideAnswer(p: GameProject, said: string, history: { from: string; text: string }[], short = false): AzaleaAnswer {
   const s = said.toLowerCase();
   const ans: AzaleaAnswer = { reply: '', specificity: 'vague', details: [], missing: [], changes: [], ops: [], design: {}, revision: false, next_step: '', code: '', source: 'guide' };
@@ -356,6 +385,31 @@ export function guideAnswer(p: GameProject, said: string, history: { from: strin
   const said1 = said.trim();
   const say: string[] = [];
   const revisedBefore = !!thing && history.slice(-6).some((h) => h.from === 'student' && thingIn(p, h.text.toLowerCase()) === thing);
+  // Build Queue 862 (her words: "Azalea can also say things like \"Try changing the gravity to X to make this work.\" so
+  // she is more a collaborator"): when the student says how the game feels, Azalea names the setting and the number
+  // to try in Settings (it glows there) instead of changing it herself. "Do it for me" lets her do it.
+  const lastAz = [...history].reverse().find((h) => h.from === 'azalea')?.text ?? '';
+  if (/\b(do it for me|you do it|you change it|change it for me)\b/.test(s)) {
+    const m = lastAz.match(/Try (?:changing|turning) the (.+?) (?:to (\d+)|(on|off))\b/);
+    const key = m && (Object.keys(SETTING_INFO) as (keyof Settings)[]).find((k) => SETTING_INFO[k].label === m[1]);
+    if (key) {
+      const value = m![2] !== undefined ? Number(m![2]) : m![3] === 'on' ? 1 : 0;
+      ans.ops.push({ op: 'setting', ruleId: '', when: '', whenArg: '', whenNum: 0, actions: [], key, value });
+      ans.changes.push(`Set ${SETTING_INFO[key].label} to ${SETTING_INFO[key].type === 'toggle' ? (value ? 'on' : 'off') : value}`);
+      ans.reply = `Done! I set the ${SETTING_INFO[key].label} to ${SETTING_INFO[key].type === 'toggle' ? (value ? 'on' : 'off') : value}. Play it and see how it feels. You can change it any time in Settings.`;
+      ans.specificity = 'specific';
+      return ans;
+    }
+  }
+  const tip = settingTip(p, s);
+  const commands = /\b(make|set|change|turn|put)\b/.test(s) && (n !== null || /\b(on|off)\b/.test(s));
+  if (tip && !commands) {
+    ans.reply = `${tip.why} Try ${SETTING_INFO[tip.key].type === 'toggle' ? `turning the ${SETTING_INFO[tip.key].label} ${tip.value ? 'on' : 'off'}` : `changing the ${SETTING_INFO[tip.key].label} to ${tip.value}`} to make this work. It is in Settings, and I made it glow. Play it after and tell me how it feels.`;
+    ans.choices = ['I will try it', 'Do it for me', OWN_WORDS];
+    ans.specificity = 'partly';
+    return ans;
+  }
+
   if (p.kind === 'sandbox') { const sb = sandboxGuide(p, said, s, n, history, ans); if (sb) return sb; }
 
   // Step: idea. Their first sentences become the idea and the goal.
