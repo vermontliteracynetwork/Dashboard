@@ -19,7 +19,9 @@ import {
   type PlacementSession,
   startLevelFor,
   earlierQuestions,
+  conceptEvidence,
   withReserve,
+  breakLengths,
 } from '../../lib/mathPlacement';
 import { makeId } from '../../lib/id';
 import { type BreakOption } from '../../lib/assessmentBreak';
@@ -85,7 +87,8 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   /** Build Queue 787: what is on screen, for the teacher's live view */
   onLive?: (l: LiveScreen) => void;
   /** Build Queue 789: the student picked a break on the choice board (the Assessments app waits for the teacher's timer) */
-  onBreakChoice?: (c: BreakOption | null) => void;
+  /** Build Queue 861: with the break length from the settings (fixed, or the one the student picked) */
+  onBreakChoice?: (c: BreakOption | null, minutes?: number) => void;
   /** changes when the teacher answers "no break now": close the choice board */
   closeBoardSignal?: number;
   /** Build Queue 827: the join code this test runs under */
@@ -108,9 +111,13 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   // Build Queue 789: the break choice board, and the break picked while the teacher sets the time
   const [breakBoard, setBreakBoard] = useState(false);
   const [breakPicked, setBreakPicked] = useState<BreakOption | null>(null);
+  // Build Queue 861: the break picked, waiting for the student to pick how long
+  const [breakAct, setBreakAct] = useState<BreakOption | null>(null);
+  const lengths = breakLengths(settings);
   const [boardOptions, setBoardOptions] = useState<BreakOption[]>([]);
   const lastOffered = useRef<string[]>([]);
-  useEffect(() => { if (closeBoardSignal) { setBreakBoard(false); setBreakPicked(null); } }, [closeBoardSignal]);
+  useEffect(() => { if (closeBoardSignal) { setBreakBoard(false); setBreakPicked(null); setBreakAct(null); } }, [closeBoardSignal]);
+  const takeBreak = (o: BreakOption, minutes: number) => { setBreakAct(null); setBreakPicked(o); onBreakChoice?.(o, minutes); };
   const breaksOn = !!onBreakChoice && settings.breakEvery >= 3;
   // Build Queue 835: every tool open at any point during a question is recorded with its answer
   const usedTools = useRef<Set<string>>(new Set());
@@ -212,7 +219,9 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     }
     const from = settings.startAt ?? startLevelFor(bank, saved.sessions);
     // Build Queue 859: no question from an earlier assessment (the one set aside here counts too)
-    const earlier = preview ? {} : earlierQuestions([...(saved.sessions ?? []), ...(left && !left.finishedAt ? [left] : [])]);
+    const before = [...(saved.sessions ?? []), ...(left && !left.finishedAt ? [left] : [])];
+    // Build Queue 860: and it starts from what the earlier ones showed about each concept
+    const earlier = preview ? {} : { ...earlierQuestions(before), prior: conceptEvidence(bank, before) };
     const first = nextItem(bank, { ...newSession('', settings.maxItems, from), wordEvery: settings.wordEvery ?? 8, ...earlier });
     const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id, code, wordEvery: settings.wordEvery ?? 8, ...earlier };
     setSession(s);
@@ -266,6 +275,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       setBoardOptions(opts);
       setBreakBoard(true);
       setBreakPicked(null);
+      setBreakAct(null);
     }
     setSession(final);
     setValue('');
@@ -413,13 +423,24 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       {breakBoard && (
         <div className="mp-overlay">
           <div className="mp-card mp-break-card">
-            {!breakPicked ? (
+            {breakAct && !breakPicked ? (
+              <>
+                <div className="mp-prompt-row"><h2 className="mp-title">{breakAct.title}</h2><Listen text="How long do you need a break?" /></div>
+                <p className="mp-text-lg">How long do you need a break?</p>
+                <div className="mp-board">
+                  {lengths.map((m) => (
+                    <button key={m} type="button" className="mp-board-choice" onClick={() => { listen(`${m} minutes`); takeBreak(breakAct, m); }}>{m} min</button>
+                  ))}
+                </div>
+                <button type="button" className="mp-idk" onClick={() => setBreakAct(null)}>Pick a different break</button>
+              </>
+            ) : !breakPicked ? (
               <>
                 <div className="mp-prompt-row"><h2 className="mp-title">Break time!</h2><Listen text="Break time! Pick your break." /></div>
                 <p className="mp-text-lg">You filled your meter. Pick your break.</p>
                 <div className="mp-board">
                   {boardOptions.map((o) => (
-                    <button key={o.id} type="button" className="mp-board-choice" onClick={() => { setBreakPicked(o); onBreakChoice?.(o); listen(o.title); }}>
+                    <button key={o.id} type="button" className="mp-board-choice" onClick={() => { listen(o.title); if (lengths.length > 1) setBreakAct(o); else takeBreak(o, lengths[0]); }}>
                       {o.cover ? <img src={o.cover} alt="" className="mp-board-cover" /> : <span className="mp-board-icon" aria-hidden>{o.icon}</span>}
                       {o.title}
                     </button>
@@ -429,8 +450,8 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
               </>
             ) : (
               <>
-                <div className="mp-prompt-row"><h2 className="mp-title">{breakPicked.title}</h2><Listen text="Your teacher is setting your break time." /></div>
-                <p className="mp-text-lg">Your teacher is setting your break time. Your spot is saved.</p>
+                <div className="mp-prompt-row"><h2 className="mp-title">{breakPicked.title}</h2><Listen text="Your break is starting. Your spot is saved." /></div>
+                <p className="mp-text-lg">Your break is starting. Your spot is saved.</p>
                 <div className="as-wait" aria-hidden><span /><span /><span /></div>
                 <button type="button" className="mp-idk" onClick={() => setBreakPicked(null)}>Pick a different break</button>
               </>

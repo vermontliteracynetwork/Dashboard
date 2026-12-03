@@ -53,6 +53,15 @@ export function CheckInSettingsForm({ settings, onChange, answered = 0, beforeSt
             {Array.from({ length: 13 }, (_, i) => 3 + i).map((n) => <option key={n} value={n}>Every {n} questions</option>)}
           </select>
         </label>
+        {settings.breakEvery > 0 && (
+          <label title="Set once here. A fixed time starts the break right away; three lengths let the student pick (for 3: 2, 3 or 4 minutes).">
+            Break length
+            <select value={`${settings.breakChoose ?? true ? 'c' : 'f'}${settings.breakMinutes ?? 3}`} onChange={(e) => set({ breakChoose: e.target.value[0] === 'c', breakMinutes: Number(e.target.value.slice(1)) })}>
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={`f${n}`} value={`f${n}`}>{n} min</option>)}
+              {Array.from({ length: 9 }, (_, i) => i + 2).map((n) => <option key={`c${n}`} value={`c${n}`}>Student picks {n - 1}, {n} or {n + 1} min</option>)}
+            </select>
+          </label>
+        )}
       </div>
       <div className="pl-settings-sup">
         <span className="mc-meta" title="Off unless you turn them on. Locked answers can not be tapped yet.">Answer locks (extra, off unless you pick them):</span>

@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-03-break-length",
+    date: "2026-12-03",
+    icon: "⏱️",
+    title: "Pick how long your break is",
+    body: "On an assessment break, pick your break and then pick how long you need, like 2, 3 or 4 minutes. Your break starts right away.",
+  },
+  {
     id: "2026-12-03-computer-first",
     date: "2026-12-03",
     icon: "🖥️",

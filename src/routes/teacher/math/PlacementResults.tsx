@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { useStore } from '../../../store/store';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
-import { SUPPORT_LABELS, placementOwner, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
+import { CONCEPT_CALL_LABEL, SUPPORT_LABELS, conceptNeeds, placementOwner, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
 import { driveUrl } from './mathCurriculumTypes';
 import AssessmentLauncher from './AssessmentLauncher';
@@ -19,6 +19,34 @@ const SCHOOL_MONTHS = ['September', 'October', 'November', 'December', 'January'
 
 function fmtDate(iso?: string) {
   return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+}
+
+// Build Queue 860: what all the assessments together say about each concept, clearest needs first.
+function ConceptNeedsPanel({ bank, sessions, name }: { bank: PlacementBank; sessions: PlacementSession[]; name: string }) {
+  const [showAll, setShowAll] = useState(false);
+  const withAnswers = sessions.filter((x) => x.answers.length > 0);
+  const last = [...withAnswers].reverse()[0];
+  const level = last ? result(bank, last).level : 5;
+  const list = useMemo(() => conceptNeeds(bank, withAnswers, level), [bank, withAnswers, level]);
+  if (!withAnswers.length) return null;
+  const focus = list.filter((c) => c.call === 'need' || c.call === 'shaky' || c.call === 'maybe');
+  const checking = list.filter((c) => c.call === 'unclear');
+  const rest = list.filter((c) => !focus.includes(c) && !checking.includes(c));
+  const row = (c: (typeof list)[number]) => (
+    <tr key={c.id}><td>{c.title}<div className="mc-meta">{c.header}</div></td><td><strong>{CONCEPT_CALL_LABEL[c.call]}</strong></td><td>{c.why}</td></tr>
+  );
+  return (
+    <div className="mp-over-time">
+      <h3 title="Every assessment adds to this. After the first few questions, each assessment leans toward the concepts that are still unclear, so the picture gets sharper each time.">Concepts {name} needs</h3>
+      <p className="mc-meta">From {withAnswers.length} assessment{withAnswers.length === 1 ? '' : 's'}, at about {level.toFixed(1)}. Each new assessment checks the concepts that are still unclear first.</p>
+      {focus.length ? (
+        <table className="mp-table"><thead><tr><th>Concept</th><th>What it shows</th><th>Why</th></tr></thead><tbody>{focus.map(row)}</tbody></table>
+      ) : <p className="mc-meta">No concept shows a clear need yet.</p>}
+      {checking.length > 0 && <p className="mc-meta">Still checking near the level: {checking.map((c) => c.title).join('; ')}.</p>}
+      <button type="button" className="btn btn-sm" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Hide the other concepts' : `Show the other ${rest.length} concepts`}</button>
+      {showAll && <table className="mp-table" style={{ marginTop: 8 }}><tbody>{rest.map(row)}</tbody></table>}
+    </div>
+  );
 }
 
 function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: PlacementBank; s: PlacementSession; name: string; all: PlacementSession[] }) {
@@ -233,6 +261,7 @@ export default function PlacementResults({ data }: { data: McData }) {
             </table>
             <p className="mc-meta">The next assessment starts at {(startLevelFor(bank, saved?.sessions) ?? 5).toFixed(1)}.</p>
           </div>
+          <ConceptNeedsPanel bank={bank} sessions={sessions} name={st.name} />
           <SessionDetail data={data} bank={bank} s={shown} name={st.name} all={sessions} />
           {saved?.current && (
             <button type="button" className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => { if (window.confirm(`Mark ${st.name}'s unfinished assessment as stopped? Every answer is kept, and the next one starts fresh.`) && saved?.current) mergeStyleRow(placementOwner(st.id), { current: null, sessions: [...(saved.sessions ?? []), { ...saved.current, stoppedAt: new Date().toISOString(), currentId: undefined }] }); }}>

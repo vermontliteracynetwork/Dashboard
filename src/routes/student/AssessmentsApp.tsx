@@ -47,7 +47,7 @@ export default function AssessmentsApp() {
   const joined = useRef<AssessmentCode | null>(null);
   const tts = student?.ttsSettings;
   // Build Queue 789: a break picked on the choice board, waiting for the teacher's timer
-  const [pending, setPending] = useState<{ option: BreakOption; at: number } | null>(null);
+  const [pending, setPending] = useState<{ option: BreakOption; at: number; minutes?: number } | null>(null);
   const [closeBoard, setCloseBoard] = useState(0);
 
   // Build Queue 827 (her words: "student should always go to join screen ... it should never load the old assessment"):
@@ -94,6 +94,15 @@ export default function AssessmentsApp() {
   useEffect(() => {
     if (!pending || !joined.current || !student) return;
     const c = joined.current.code;
+    // Build Queue 861: the break length comes from the settings (or the student's pick), so the break starts now
+    if (pending.minutes && pending.minutes > 0) {
+      const p = pending; setPending(null);
+      const endsAt = new Date(Date.now() + p.minutes! * 60000).toISOString();
+      mergeStyleRow(placementOwner(student.id), { live: { value: '', locked: false, tools: [], onBreak: { choice: p.option.title, endsAt }, at: new Date().toISOString() } });
+      startBreak({ code: c, studentId: student.id, choice: p.option.kind, option: p.option, startedAt: Date.now(), minutes: p.minutes! });
+      navigate(p.option.route);
+      return;
+    }
     const t = window.setInterval(async () => {
       const now = await readCode(c);
       const b = now?.break;
@@ -168,7 +177,7 @@ export default function AssessmentsApp() {
         autoStart
         code={joined.current?.code}
         closeBoardSignal={closeBoard}
-        onBreakChoice={(o) => setPending(o ? { option: o, at: Date.now() } : null)}
+        onBreakChoice={(o, minutes) => setPending(o ? { option: o, at: Date.now(), minutes } : null)}
         settings={{ ...DEFAULT_CHECKIN_SETTINGS, ...base, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...base?.supports }, breakChoices: { ...DEFAULT_CHECKIN_SETTINGS.breakChoices, ...base?.breakChoices } }}
         onLive={(l) => mergeStyleRow(placementOwner(student.id), { live: l })}
         onSave={(next) => {

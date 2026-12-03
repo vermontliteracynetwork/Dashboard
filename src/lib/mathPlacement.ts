@@ -92,6 +92,76 @@ export interface PlacementSession {
   avoid?: string[];
   /** Build Queue 859: the questions of the assessment just before this one (never repeated, even when all others are used) */
   avoidLast?: string[];
+  /** Build Queue 860: what earlier assessments showed for each concept, topic -> [right, missed] */
+  prior?: Record<string, [number, number]>;
+}
+
+// ---------- Build Queue 860: narrowing down the concepts a student needs ----------
+// Her words: "narrow down the main concepts they need to improve within the adaptive engine, so that as the
+// assessments are running we are getting clearer and clear data about their needs in subject/concept and not just in
+// grade equavelency". The level still moves the same way (it keeps the grade equivalent honest), but once it is
+// roughly found the next question leans to the concept that tells the most: a concept missed once (is it a real
+// need?), one answered both ways (shaky), the earlier skill of a missed one (how deep does the gap go?), or one near the
+// level not yet asked. A concept already clear (right twice, or missed twice) gets fewer questions. Evidence adds up
+// across assessments, so each one starts where the last left the picture.
+
+/** The concept that comes before each one: the books' order inside a directory heading, linked across headings by hand. */
+const ACROSS: Record<string, string> = {
+  'two-step': 'addsub-1000', 'area-meaning': 'mult-meaning', 'pv-million': 'addsub-1000', 'mult-compare': 'md-story-100',
+  'mult-multi': 'md-story-100', 'frac-equiv': 'frac-compare-3', 'frac-addsub-like': 'frac-equiv', 'frac-tenths': 'frac-equiv',
+  'convert-units': 'mass-volume', 'volume-meaning': 'area-mult', 'order-ops': 'mult-multi', 'coord-1': 'graphs',
+  'frac-as-division': 'frac-addsub-unlike',
+};
+const beforeCache = new WeakMap<PlacementBank, Record<string, string | undefined>>();
+export function conceptBefore(bank: PlacementBank): Record<string, string | undefined> {
+  const hit = beforeCache.get(bank); if (hit) return hit;
+  const lastIn: Record<string, string> = {}, out: Record<string, string | undefined> = {};
+  for (const t of [...bank.topics].sort((x, y) => x.diff - y.diff)) { out[t.id] = lastIn[t.header] ?? ACROSS[t.id]; lastIn[t.header] = t.id; }
+  beforeCache.set(bank, out);
+  return out;
+}
+
+/** Right and missed for each concept, over the given assessments ("I don't know yet" counts as missed). */
+export function conceptEvidence(bank: PlacementBank, sessions: PlacementSession[]): Record<string, [number, number]> {
+  const byId = new Map(bank.items.map((i) => [i.id, i]));
+  const out: Record<string, [number, number]> = {};
+  for (const x of sessions) for (const a of x.answers) {
+    const it = byId.get(a.id); if (!it) continue;
+    const [r, w] = out[it.topic] ?? [0, 0];
+    out[it.topic] = a.correct ? [r + 1, w] : [r, w + 1];
+  }
+  return out;
+}
+
+export type ConceptCall = 'need' | 'maybe' | 'shaky' | 'secure' | 'likelySecure' | 'unclear' | 'notYet';
+export const CONCEPT_CALL_LABEL: Record<ConceptCall, string> = {
+  need: 'Needs work', maybe: 'Maybe a need (checking)', shaky: 'Shaky', secure: 'Secure', likelySecure: 'Probably secure', unclear: 'Not checked yet', notYet: 'Above the level',
+};
+/** What the answers so far say about one concept. */
+export function conceptCall(e: [number, number] | undefined, diff: number, level: number): ConceptCall {
+  const [r, w] = e ?? [0, 0];
+  if (!r && !w) return diff < level - 0.6 ? 'likelySecure' : diff > level + 0.5 ? 'notYet' : 'unclear';
+  if (w >= 2 && w > r) return 'need';
+  if (w >= 1 && r === 0) return 'maybe';
+  if (r >= 2 && w === 0) return 'secure';
+  if (w === 0) return diff <= level ? 'secure' : 'likelySecure';
+  return r >= w * 2 + 1 ? 'likelySecure' : 'shaky';
+}
+
+export interface ConceptNeed { id: string; title: string; header: string; call: ConceptCall; right: number; missed: number; before?: string; why: string }
+/** Build Queue 860: every concept with what the assessments say, the clearest needs first. */
+export function conceptNeeds(bank: PlacementBank, sessions: PlacementSession[], level: number): ConceptNeed[] {
+  const ev = conceptEvidence(bank, sessions), before = conceptBefore(bank);
+  const order: ConceptCall[] = ['need', 'shaky', 'maybe', 'unclear', 'likelySecure', 'secure', 'notYet'];
+  const title = new Map(bank.topics.map((t) => [t.id, t.title]));
+  return bank.topics.map((t) => {
+    const [r, w] = ev[t.id] ?? [0, 0];
+    const call = conceptCall(ev[t.id], t.diff, level);
+    const b = before[t.id], bCall = b ? conceptCall(ev[b], bank.topics.find((x) => x.id === b)?.diff ?? 0, level) : null;
+    const why = r + w === 0 ? (call === 'notYet' ? 'Not asked: above the current level' : call === 'likelySecure' ? 'Not asked: well below the current level' : 'Not asked yet; a coming assessment will check it')
+      : `${r} right, ${w} missed${sessions.length > 1 ? ' across assessments' : ''}${(call === 'need' || call === 'shaky') && b && (bCall === 'need' || bCall === 'maybe' || bCall === 'shaky') ? `. The skill before it (${title.get(b)}) is also not secure, so start there` : ''}`;
+    return { id: t.id, title: t.title, header: t.header, call, right: r, missed: w, before: b, why };
+  }).sort((a, b) => order.indexOf(a.call) - order.indexOf(b.call) || (b.missed - b.right) - (a.missed - a.right));
 }
 
 /** Build Queue 859 (her words: "students should never see the same questions in assessments when adminstered as they
@@ -161,6 +231,8 @@ export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => n
   }
   const recent = s.answers.slice(-2).map((a) => byId.get(a.id)).filter(Boolean).map((i) => domainOf(i!.std));
   const plan = new Set(s.reviews?.[s.reviews.length - 1]?.planTopics ?? []);
+  // Build Queue 860: once the level is roughly found, lean to the concept that tells the most
+  const probe = s.answers.length >= 6 ? conceptProbe(bank, s) : null;
   // a question already asked, right or wrong, is never asked again (her rule, Build Queue 798)
   // Build Queue 801: 1 word problem to every 8 equation or model questions. A word problem
   // may come only once 8 others have been asked for each word problem so far (plus this one).
@@ -189,6 +261,7 @@ export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => n
         (recent.includes(domainOf(i.std)) ? 0.12 * recent.filter((d) => d === domainOf(i.std)).length : 0) -
         // Build Queue 794: lean toward the topics the last break's review planned (a nudge, not a lock)
         (plan.has(i.topic) ? 0.22 : 0) +
+        (probe ? probe(i.topic) : 0) +
         // Build Queue 859: the assessment bank's own questions first, the practice bank's as the reserve
         (i.reserve ? 0.15 : 0) +
         // only reached when fresh ones ran out: the ones asked longest ago come back first
@@ -197,6 +270,26 @@ export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => n
     }))
     .sort((a, b) => a.score - b.score);
   return scored[0]?.i ?? null;
+}
+
+/** Build Queue 860: how much a question on each concept would add, as a score change (lower = asked sooner). */
+function conceptProbe(bank: PlacementBank, s: PlacementSession): (topic: string) => number {
+  const now = conceptEvidence(bank, [s]);
+  const ev: Record<string, [number, number]> = { ...(s.prior ?? {}) };
+  for (const [k, [r, w]] of Object.entries(now)) { const [pr, pw] = ev[k] ?? [0, 0]; ev[k] = [pr + r, pw + w]; }
+  const before = conceptBefore(bank), diff = new Map(bank.topics.map((t) => [t.id, t.diff]));
+  const gaps = new Set(Object.keys(ev).filter((k) => { const c = conceptCall(ev[k], diff.get(k) ?? 0, s.theta); return c === 'need' || c === 'maybe' || c === 'shaky'; }));
+  const underGaps = new Set([...gaps].map((k) => before[k]).filter(Boolean) as string[]);
+  return (topic) => {
+    const d = diff.get(topic) ?? 0;
+    if (d < s.theta - 0.9 && !underGaps.has(topic)) return 0; // far below and not under a gap: leave it to the level
+    const c = conceptCall(ev[topic], d, s.theta);
+    const asked = now[topic] ? now[topic][0] + now[topic][1] : 0;
+    if (asked >= 3) return 0.4; // enough on it today
+    let v = c === 'maybe' ? -0.4 : c === 'shaky' ? -0.3 : c === 'unclear' ? -0.15 : c === 'need' || c === 'secure' ? 0.25 : 0;
+    if (underGaps.has(topic) && c !== 'secure') v -= 0.3;
+    return v;
+  };
 }
 
 function parseNumber(raw: string): number | null {
@@ -347,11 +440,23 @@ export interface CheckInSettings {
   breakEvery: number;
   /** which breaks the choice board offers */
   breakChoices: { cinema: boolean; music: boolean; arcade: boolean; gameBuilder: boolean };
+  /** Build Queue 861 (her words: "break time should be determined in initial settings rather than before each
+   *  break"): how long each break is, in minutes */
+  breakMinutes?: number;
+  /** Build Queue 861: the student picks one of three lengths around breakMinutes ("2 min, 3 min, 4 min") */
+  breakChoose?: boolean;
+}
+/** Build Queue 861: the break lengths a student is offered (one when the teacher set a fixed time). */
+export function breakLengths(s: CheckInSettings): number[] {
+  const m = Math.max(1, Math.round(s.breakMinutes ?? 3));
+  return s.breakChoose ?? true ? [Math.max(1, m - 1), m, m + 1].filter((x, i, a) => a.indexOf(x) === i) : [m];
 }
 
 export const DEFAULT_CHECKIN_SETTINGS: CheckInSettings = {
   maxItems: 30,
   breakEvery: 0,
+  breakMinutes: 3,
+  breakChoose: true,
   breakChoices: { cinema: true, music: true, arcade: true, gameBuilder: true }, // Build Queue 826: Game Builder too
   // Build Queue 805 (her words: "tts should be automatic but dont lock asnwers without that specific setting on"):
   // every question reads aloud by itself; answers lock only when she turns a lock on
