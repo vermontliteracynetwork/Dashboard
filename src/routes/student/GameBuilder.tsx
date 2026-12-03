@@ -20,6 +20,7 @@ import ArtPanel, { Preview } from './GameBuilderArt';
 import SoundPanel from './GameBuilderSound';
 import { LivePreview, Player } from './GameBuilderPlayer';
 import ScenePanel from './GameBuilderScene';
+import { PowerPanel } from './GameBuilderThing';
 import SettingsControls from './GameBuilderSettings';
 import { Win, useFreeLayout } from './GameBuilderLayout';
 import './GameBuilder.css';
@@ -148,7 +149,7 @@ function NewProject({ studentId, onCancel, onMade }: { studentId: string; onCanc
 // Look, Sound, Settings), the live game always shows exactly what they made, Azalea's voice is always on, and the
 // checklist is a list of ideas to try (it checks itself off as the game grows; tapping one opens the right tool and
 // Azalea explains it). Nothing is locked.
-type ToolTab = 'scene' | 'blocks' | 'look' | 'sound' | 'settings';
+type ToolTab = 'scene' | 'powers' | 'blocks' | 'look' | 'sound' | 'settings';
 
 // Ideas to try, in a sensible order (rules first, then test, then the look), all open at any time.
 interface Idea { id: string; label: string; tab: ToolTab; tip: string; done: (q: GameProject) => boolean; help?: string[] }
@@ -188,7 +189,7 @@ export function Editor({ initial, studentId, tts, onClose, teacher = false }: { 
   // 700: an older Custom game (made when Azalea had to write the code) opens as a blank game built with blocks.
   // 842: an older Custom game with no code opens as a blank sandbox (no example game logic)
   const [p, setP] = useState<GameProject>(() => (initial.kind === 'custom' && !initial.code ? { ...initial, kind: 'sandbox', rules: [], design: { ...initial.design, blank: true, scene: initial.design.scene ?? [] } } : initial));
-  setSandboxThings(p.design.scene);
+  setSandboxThings(p.design.scene, p.design.powers);
   // 842: pointing at the live game, for the Scene tool ("put it somewhere") or for Azalea ("Where do you want that?")
   const [point, setPoint] = useState<{ thing?: string; azalea?: boolean } | null>(null);
   const [playing, setPlayingRaw] = useState(false);
@@ -337,10 +338,11 @@ export function Editor({ initial, studentId, tts, onClose, teacher = false }: { 
         </Win>
         <Win id="live" title="Live game" box={lay.boxes.live} size={lay.size} setBox={lay.setBox} front={lay.front} minW={240} minH={160}>
           <LivePreview bare p={p}
-            pointing={point ? (point.thing ? `Tap where the ${(p.design.scene ?? []).find((t) => t.id === point.thing)?.name ?? 'thing'} goes` : 'Tap the spot you mean') : undefined}
+            update={update}
+            pointing={point ? (point.thing ? `Tap where the ${[...(p.design.scene ?? []), ...(p.design.powers ?? [])].find((t) => t.id === point.thing)?.name ?? 'thing'} goes` : 'Tap the spot you mean') : undefined}
             onPoint={(x, y) => {
               const pt = point; setPoint(null); if (!pt) return;
-              if (pt.thing) { update((q) => ({ ...q, design: { ...q.design, scene: (q.design.scene ?? []).map((t) => (t.id === pt.thing ? { ...t, x, y } : t)) } })); return; }
+              if (pt.thing) { update((q) => ({ ...q, design: { ...q.design, scene: (q.design.scene ?? []).map((t) => (t.id === pt.thing ? { ...t, x, y } : t)), powers: (q.design.powers ?? []).map((w) => (w.id === pt.thing ? { ...w, x, y, where: 'placed' as const } : w)) } })); return; }
               sendRef.current(`Here is the spot I mean: ${Math.round(x * 100)}% across and ${Math.round(y * 100)}% down the game.`);
             }}
             onPlayed={(r) => update((q) => withLog({ ...q, plays: q.plays + 1 }, [{ kind: 'test', by: 'student', text: `Play test ${q.plays + 1} in the live game: ${r === 'win' ? 'won' : 'game over'}` }]))} />
@@ -398,7 +400,7 @@ function SendIcon() { return <svg width="24" height="24" viewBox="0 0 24 24" ari
 
 // Every tool, always open (695): Blocks (every game, custom too), Look, Sound, Settings.
 function ToolsView({ p, update, tab, setTab, setLoose, place }: { p: GameProject; update: (f: (q: GameProject) => GameProject) => void; tab: ToolTab; setTab: (t: ToolTab) => void; setLoose: (n: number) => void; place: (thingId: string) => void }) {
-  const tabs: [ToolTab, string][] = [...(p.kind === 'sandbox' ? [['scene', 'Scene'] as [ToolTab, string]] : []), ...(p.kind === 'custom' ? [] : [['blocks', 'Blocks'] as [ToolTab, string]]), ['look', 'Look'], ['sound', 'Sound'], ['settings', 'Settings']];
+  const tabs: [ToolTab, string][] = [...(p.kind === 'sandbox' ? [['scene', 'Scene'] as [ToolTab, string], ['powers', 'Power ups'] as [ToolTab, string]] : []), ...(p.kind === 'custom' ? [] : [['blocks', 'Blocks'] as [ToolTab, string]]), ['look', 'Look'], ['sound', 'Sound'], ['settings', 'Settings']];
   const t = p.kind === 'custom' && tab === 'blocks' ? 'look' : tab === 'scene' && p.kind !== 'sandbox' ? 'blocks' : tab;
   return (
     <div className="gbx-tools">
@@ -408,6 +410,7 @@ function ToolsView({ p, update, tab, setTab, setLoose, place }: { p: GameProject
       <div className="gbx-toolbody">
         {t === 'blocks' && <Blocks p={p} onMore={() => update((q) => ({ ...q, moreBlocks: true }))} onRules={(rules, l) => { setLoose(l); update((q) => (JSON.stringify(q.rules) === JSON.stringify(rules) ? q : { ...q, rules })); }} />}
         {t === 'scene' && <ScenePanel p={p} update={update} place={place} />}
+        {t === 'powers' && <PowerPanel p={p} update={update} place={place} />}
         {t === 'look' && <ArtPanel p={p} update={update} />}
         {t === 'sound' && <SoundPanel p={p} update={update} />}
         {t === 'settings' && <DesignPanel p={p} update={update} />}

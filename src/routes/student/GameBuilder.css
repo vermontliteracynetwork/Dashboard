@@ -482,3 +482,30 @@ button.gbx-card:disabled { opacity: 0.55; cursor: default; }
 .gbc-switch.on { background: #7c3aed; color: #fff; border-color: #7c3aed; }
 .gbc-switch.on .gbc-knob { transform: translateX(4px); }
 .gbc-tip { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fff7e6; border: 2px solid #f59e0b; font-weight: 700; }
+
+/* Build Queue 867 and 868: i buttons, drop downs, the pop up card on the live game, and the Power ups section */
+.gbc-info-wrap { position: relative; display: inline-flex; }
+.gbc-info { min-width: 44px; min-height: 44px; border-radius: 50%; border: 2px solid #c4b5fd; background: #f5f3ff; color: #5b21b6; font: italic 800 1.05rem Georgia, serif; cursor: pointer; }
+.gbc-bubble { position: absolute; right: 0; top: 48px; z-index: 30; width: min(280px, 70vw); background: #fff; border: 2px solid #7c3aed; border-radius: 12px; padding: 10px 12px; font-size: .92rem; line-height: 1.35; font-weight: 600; color: #1f2937; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; gap: 6px; align-items: flex-start; }
+.gbc-select { min-height: 48px; border-radius: 12px; border: 2px solid #c4b5fd; background: #fff; font-size: 1rem; font-weight: 700; padding: 0 10px; }
+.gbc-text { min-height: 48px; border-radius: 12px; border: 2px solid #c4b5fd; font-size: 1rem; padding: 0 10px; width: 100%; box-sizing: border-box; }
+.gbt-card { position: absolute; z-index: 20; width: min(420px, 92%); max-height: 88%; overflow: auto; background: #fbfaff; border: 3px solid #7c3aed; border-radius: 18px; box-shadow: 0 12px 32px rgba(0,0,0,.28); padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.gbt-card-head { display: flex; align-items: center; gap: 8px; position: sticky; top: -10px; background: #fbfaff; padding: 6px 0; z-index: 2; }
+.gbt-card-head b { flex: 1; font-size: 1.1rem; }
+.gbt-card .gbc-grid { grid-template-columns: 1fr; }
+.gbt-sec { display: flex; flex-direction: column; gap: 8px; }
+.gbt-sec h4 { margin: 4px 0 0; color: #4c1d95; font-size: 1rem; }
+.gbt-looks { display: flex; flex-wrap: wrap; gap: 4px; }
+.gbt-looks button { min-width: 44px; min-height: 44px; font-size: 1.4rem; border-radius: 10px; border: 2px solid transparent; background: #fff; cursor: pointer; }
+.gbt-looks button.on { border-color: #7c3aed; }
+.gbp-mode { display: inline-flex; border: 2px solid #7c3aed; border-radius: 999px; overflow: hidden; }
+.gbp-mode button { min-height: 40px; min-width: 64px; border: none; background: #fff; color: #5b21b6; font-weight: 800; cursor: pointer; }
+.gbp-mode button.on { background: #7c3aed; color: #fff; }
+.gbp-editnote { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); background: rgba(255,255,255,.92); border-radius: 999px; padding: 6px 14px; font-weight: 800; color: #4c1d95; pointer-events: none; white-space: nowrap; }
+.gbp-pan { position: absolute; top: 50%; transform: translateY(-50%); min-width: 52px; min-height: 52px; border-radius: 50%; border: 3px solid #7c3aed; background: rgba(255,255,255,.92); font-size: 1.4rem; font-weight: 800; color: #5b21b6; cursor: pointer; }
+.gbp-pan.l { left: 8px; } .gbp-pan.r { right: 8px; }
+.gbpw-list { display: flex; flex-direction: column; gap: 10px; }
+.gbpw-item { border: 2px solid #e9e3fb; border-radius: 14px; background: #fff; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+.gbpw-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gbpw-row .gbpw-emoji { font-size: 1.8rem; min-width: 48px; min-height: 48px; border-radius: 12px; border: 2px solid #c4b5fd; background: #f5f3ff; cursor: pointer; }
+.gbs-quick { display: flex; flex-wrap: wrap; gap: 6px; } .gbs-quick .gbx-btn { min-height: 44px; }

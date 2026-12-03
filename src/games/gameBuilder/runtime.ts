@@ -1,5 +1,6 @@
+import { sandbox } from './sandbox';
 import { makeArtist, spriteCanvas, isSprite } from './art';
-import { SOUND_FILES, heroEmoji, settingsOf, type Action, type GameProject, type Rule, type SceneThing, type Settings } from '../../lib/gameBuilder/model';
+import { SOUND_FILES, heroEmoji, settingsOf, type Action, type GameProject, type Rule, type Settings } from '../../lib/gameBuilder/model';
 
 // The Game Builder runtime (Build Queue 658): plays a student's project. One small rules engine reads the same
 // hat-and-action rules the blocks and Azalea edit, and four game engines (platformer, match three, clicker, maze)
@@ -7,8 +8,12 @@ import { SOUND_FILES, heroEmoji, settingsOf, type Action, type GameProject, type
 // dashboard; nothing is copied from Scratch, it only looks and reads like it.
 
 export type EndResult = 'win' | 'lose';
-export interface RunHooks { onEnd: (r: EndResult, score: number) => void; onNote?: (t: string) => void; sound: boolean }
-export interface RunHandle { stop: () => void; press: (key: string, down: boolean) => void; tap: (x: number, y: number) => void }
+export interface RunHooks { onEnd: (r: EndResult, score: number) => void; onNote?: (t: string) => void; sound: boolean; edit?: boolean; selected?: string | null; camStart?: number }
+export interface RunHandle {
+  stop: () => void; press: (key: string, down: boolean) => void; tap: (x: number, y: number) => void;
+  // Build Queue 867: the sandbox's edit view (tap a thing for its card, drag it, slide along a long world)
+  pick?: (x: number, y: number) => string | null; drag?: (id: string, x: number, y: number) => void; pan?: (dx: number) => void; cam?: () => number;
+}
 
 // ---------- sounds (made in the browser, no files) ----------
 let ac: AudioContext | null = null;
@@ -32,7 +37,7 @@ export function tone(kind: string) {
 }
 
 // ---------- the rules engine ----------
-export interface Ctx { remove?: () => void; spawn?: (thing: string, n: number) => void; bounce?: () => void; restart?: () => void; num?: number }
+export interface Ctx { remove?: () => void; spawn?: (thing: string, n: number) => void; bounce?: () => void; restart?: () => void; num?: number; checkpoint?: () => void; toCheckpoint?: () => void; jumpUp?: () => void }
 
 export class Rules {
   score = 0; lives = 3; time = 0; perTap = 1; perSecond = 0; over: EndResult | null = null;
@@ -40,6 +45,11 @@ export class Rules {
   private fired = new Set<string>(); private every = new Map<string, number>(); private now = 0;
   costs = new Map<string, number>(); endTimer = 0;
   p: GameProject; private hooks: RunHooks;
+  /** Build Queue 867: the sandbox moves the player after a life is lost; true when it handled running out of lives. */
+  lifeHook?: (out: boolean) => boolean;
+  showLives = false; keys = 0;
+  /** Build Queue 868: a power up the student designed (the give power up block can name one). */
+  powerHook?: (id: string) => boolean;
   constructor(p: GameProject, hooks: RunHooks) {
     this.p = p; this.hooks = hooks;
     this.settings = settingsOf(p); // Build Queue 862: older games get the new settings at their normal values
@@ -64,19 +74,30 @@ export class Rules {
       case 'cost': break; // read by the clicker before the rule runs
       case 'remove': ctx.remove?.(); break;
       case 'spawn': ctx.spawn?.(a.arg, Math.max(1, Math.min(20, a.num || 1))); break;
-      case 'loseLife': if (!this.has('shield')) { this.lives -= 1; if (this.lives <= 0) { if (!this.fire('nolives')) this.end('lose'); } } break;
+      case 'loseLife': this.loseLife(); break;
       case 'addLife': this.lives = Math.max(0, this.lives + a.num); break;
       case 'set': if (a.arg in s) (s as unknown as Record<string, number>)[a.arg] = a.num; if (a.arg === 'lives') this.lives = a.num; if (a.arg === 'timer') this.time = a.num; break;
-      case 'power': this.powers.set(a.arg, this.now + Math.max(1, a.num || 5) * 1000); this.note(`Power up: ${a.arg === 'double' ? 'double points' : a.arg}!`); break;
+      case 'power': if (this.powerHook?.(a.arg)) break; this.powers.set(a.arg, this.now + Math.max(1, a.num || 5) * 1000); this.note(`Power up: ${a.arg === 'double' ? 'double points' : a.arg}!`); break;
       case 'sound': if (this.hooks.sound) tone(a.arg); break;
       case 'say': this.note(a.arg); break;
       case 'addTime': this.time = Math.max(0, this.time + a.num); break;
       case 'bounce': ctx.bounce?.(); break;
       case 'restart': ctx.restart?.(); break;
+      case 'checkpoint': ctx.checkpoint?.(); break;
+      case 'toCheckpoint': ctx.toCheckpoint?.(); break;
+      case 'jumpUp': ctx.jumpUp?.(); break;
       case 'win': this.end('win'); break;
       case 'lose': this.end('lose'); break;
     }
     void r;
+  }
+  /** Lose a life. Lives set to 0 in a sandbox game never run out (Build Queue 867). */
+  loseLife() {
+    if (this.has('shield') || this.over) return;
+    if (this.p.kind === 'sandbox' && this.p.settings.lives === 0) { this.fire('loselife'); this.lifeHook?.(false); return; }
+    this.lives -= 1; this.fire('loselife');
+    if (this.lives <= 0) { if (this.fire('nolives')) return; if (this.lifeHook?.(true)) return; this.end('lose'); }
+    else this.lifeHook?.(false);
   }
   addScore(n: number) { this.score += n; this.checkScore(); }
   private checkScore() {
@@ -105,7 +126,9 @@ export class Rules {
   hud(ctx: CanvasRenderingContext2D, w: number, ink: string) {
     ctx.save(); ctx.font = 'bold 18px system-ui, sans-serif'; ctx.fillStyle = ink; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
     const bits = [`Score ${Math.floor(this.score)}`];
-    if (this.p.kind === 'platformer' || this.p.kind === 'maze' || (this.p.kind === 'sandbox' && this.p.rules.some((r) => r.actions.some((a) => a.do === 'loseLife')))) bits.push(`Lives ${'♥'.repeat(Math.max(0, Math.min(9, this.lives)))}`);
+    const sb = this.p.kind === 'sandbox';
+    if (this.p.kind === 'platformer' || this.p.kind === 'maze' || (sb && this.showLives && this.p.settings.lives > 0)) bits.push(sb && !this.settings.hearts ? `Lives ${this.lives}` : `Lives ${'♥'.repeat(Math.max(0, Math.min(9, this.lives)))}`);
+    if (sb && this.keys > 0) bits.push(`Keys ${this.keys}`);
     if (this.time > 0 || this.p.settings.timer > 0) bits.push(`Time ${Math.ceil(this.time)}`);
     const active = [...this.powers.entries()].filter(([, t]) => t > this.now).map(([k]) => k);
     if (active.length) bits.push(`Power: ${active.join(', ')}`);
@@ -135,7 +158,7 @@ export function pathAt(pa: { pts: number[][]; secs: number }, t: number): [numbe
   return [a[0] + (b[0] - a[0]) * k - pts[0][0], a[1] + (b[1] - a[1]) * k - pts[0][1]];
 }
 
-function loop(step: (now: number, dt: number) => void) {
+export function loop(step: (now: number, dt: number) => void) {
   let raf = 0; let last = performance.now(); let on = true;
   const f = (now: number) => { if (!on) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; step(now, dt); raf = requestAnimationFrame(f); };
   raf = requestAnimationFrame(f);
@@ -390,118 +413,7 @@ function clicker(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHan
   return { stop: () => { stop(); window.clearTimeout(R.endTimer); }, press: () => {}, tap };
 }
 
-// ---------- Sandbox (Build Queue 842: a blank game, nothing from the example games) ----------
-// Only what the student added: each thing starts where they put it and moves the way they picked. The player moves a
-// "player" thing with the arrow buttons, the keyboard, or by tapping where it should go. Touching and tapping things,
-// timers and scores do only what the student's rules say.
-interface SThing { t: SceneThing; x: number; y: number; vx: number; vy: number; gone?: boolean; cool: number; r: number; hx: number; hy: number; ph: number; jumps: number; ground: boolean }
-function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHandle {
-  const g = cv.getContext('2d')!; const W = cv.width, H = cv.height; const A = makeArtist(p); const th = A.colors;
-  const R = new Rules(p, hooks); const scene = p.design.scene ?? [];
-  const S0 = settingsOf(p);
-  // Build Queue 862: a thing's own size in percent (Scratch style) when set, times "size of everything"
-  const sizePx = (t: SceneThing, player = t.move === 'player') => (t.scale ? 52 * Math.max(25, Math.min(300, t.scale)) / 100 : [0, 34, 52, 78][Math.max(1, Math.min(3, t.size || 2))])
-    * (0.5 + S0.thingSize * 0.1) * (player ? 0.5 + S0.heroSize * 0.1 : 1);
-  const objs: SThing[] = [];
-  const add = (t: SceneThing, x: number, y: number) => {
-    const sp = 30 + Math.max(1, Math.min(10, t.speed || 4)) * 22;
-    const a = Math.random() * Math.PI * 2;
-    objs.push({ t, x, y, hx: x, hy: y, r: sizePx(t) / 2, cool: 0, ph: Math.random() * 6, jumps: 0, ground: false,
-      vx: t.move === 'leftright' ? sp : t.move === 'wander' ? Math.cos(a) * sp : 0,
-      vy: t.move === 'updown' ? sp : t.move === 'fall' ? sp : t.move === 'wander' ? Math.sin(a) * sp : 0 });
-  };
-  for (const t of scene) {
-    const n = Math.max(1, Math.min(12, t.move === 'player' ? 1 : t.count || 1));
-    for (let i = 0; i < n; i++) {
-      // copies spread out in a loose ring around the first spot
-      const ang = i * 2.4, d = i ? 60 + i * 18 : 0;
-      add(t, Math.max(20, Math.min(W - 20, t.x * W + Math.cos(ang) * d)), Math.max(50, Math.min(H - 20, t.y * H + Math.sin(ang) * d)));
-    }
-  }
-  const players = () => objs.filter((o) => o.t.move === 'player' && !o.gone);
-  const keys: Record<string, boolean> = {};
-  let target: [number, number] | null = null;
-  let held = false, jumpTap = false;
-  const counts = () => { const c: Record<string, number> = {}; objs.forEach((o) => { if (!o.gone && o.t.move !== 'player') c[o.t.id] = (c[o.t.id] ?? 0) + 1; }); return c; };
-  const had = new Set(Object.keys(counts())); const allFired = new Set<string>();
-  const restart = () => { for (const o of players()) { o.x = o.hx; o.y = o.hy; } };
-  const spawn = (id: string, n: number) => { const t = scene.find((x) => x.id === id); if (!t) return; for (let i = 0; i < n; i++) add(t, 30 + Math.random() * (W - 60), t.move === 'fall' ? -20 : 60 + Math.random() * (H - 100)); had.add(id); allFired.delete(id); };
-  R.start();
-  const stop = loop((now, dt) => {
-    R.tick(now, dt); const s = R.settings;
-    if (!R.over) {
-      const psp = 60 + s.heroSpeed * 30 * (R.has('speed') ? 1.6 : 1);
-      for (const pl of players()) {
-        let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
-        if (!dx && !dy && target) { const ex = target[0] - pl.x, ey = target[1] - pl.y, dd = Math.hypot(ex, ey); if (dd > 6) { dx = ex / dd; dy = s.sideView ? 0 : ey / dd; } else target = null; }
-        if (s.sideView >= 1) {
-          // Build Queue 862: side view: the player falls to the ground and jumps (up, jump, or a tap above it)
-          const want = Math.sign(dx) * psp;
-          const grip = want ? 30 / Math.max(1, s.weight) * 6 : (pl.ground ? 40 * (1 - Math.min(10, s.slippery) / 11) / Math.max(1, s.weight) * 5 : 4);
-          pl.vx += (want - pl.vx) * Math.min(1, grip * dt);
-          pl.vy += (400 + s.gravity * 140) * (0.75 + s.weight * 0.05) * dt;
-          const jump = keys.up || keys.jump || jumpTap;
-          if (jump && !held && (pl.ground || (s.doubleJump >= 1 && pl.jumps < 2))) { pl.vy = -(260 + s.jumpHeight * 45); pl.jumps = pl.ground ? 1 : pl.jumps + 1; pl.ground = false; if (hooks.sound) tone('boing'); }
-          pl.x += pl.vx * dt; pl.y += pl.vy * dt; pl.ground = false;
-          if (s.wrap >= 1) { if (pl.x < -pl.r) pl.x = W + pl.r; if (pl.x > W + pl.r) pl.x = -pl.r; } else pl.x = Math.max(pl.r, Math.min(W - pl.r, pl.x));
-          if (pl.y > H - pl.r) { pl.y = H - pl.r; const up = pl.vy * Math.min(10, s.bounce) / 12; if (up > 120) pl.vy = -up; else { pl.vy = 0; pl.ground = true; pl.jumps = 0; } }
-          if (pl.y < 40 + pl.r) { pl.y = 40 + pl.r; pl.vy = Math.max(0, pl.vy); }
-        } else {
-          const m = Math.hypot(dx, dy) || 1; pl.x += (dx / m) * psp * dt; pl.y += (dy / m) * psp * dt;
-          if (s.wrap >= 1) { if (pl.x < -pl.r) pl.x = W + pl.r; if (pl.x > W + pl.r) pl.x = -pl.r; if (pl.y < 40 - pl.r) pl.y = H + pl.r; if (pl.y > H + pl.r) pl.y = 40 - pl.r; }
-          else { pl.x = Math.max(pl.r, Math.min(W - pl.r, pl.x)); pl.y = Math.max(40 + pl.r, Math.min(H - pl.r, pl.y)); }
-        }
-      }
-      held = !!(keys.up || keys.jump || jumpTap); jumpTap = false;
-      const pl0 = players()[0];
-      for (const o of objs) {
-        if (o.gone || o.t.move === 'player') continue;
-        o.cool = Math.max(0, o.cool - dt);
-        if (R.has('freeze')) continue;
-        const sp = 30 + Math.max(1, Math.min(10, o.t.speed || 4)) * 22;
-        if (o.t.move === 'chase' && pl0) { const ex = pl0.x - o.x, ey = pl0.y - o.y, d = Math.hypot(ex, ey) || 1; o.x += (ex / d) * sp * 0.7 * dt; o.y += (ey / d) * sp * 0.7 * dt; }
-        if (o.t.move === 'leftright' || o.t.move === 'updown' || o.t.move === 'wander') {
-          o.x += o.vx * dt; o.y += o.vy * dt;
-          if (s.wrap >= 1) {
-            // Build Queue 862: wrap around the edges
-            if (o.x < -o.r) o.x = W + o.r; if (o.x > W + o.r) o.x = -o.r; if (o.y < 40 - o.r) o.y = H + o.r; if (o.y > H + o.r) o.y = 40 - o.r;
-          } else {
-            if (o.x < o.r || o.x > W - o.r) { o.vx = -o.vx; o.x = Math.max(o.r, Math.min(W - o.r, o.x)); }
-            if (o.y < 40 + o.r || o.y > H - o.r) { o.vy = -o.vy; o.y = Math.max(40 + o.r, Math.min(H - o.r, o.y)); }
-          }
-          if (o.t.move === 'wander' && Math.random() < dt * 0.5) { const a = Math.random() * Math.PI * 2; o.vx = Math.cos(a) * sp; o.vy = Math.sin(a) * sp; }
-        }
-        // Build Queue 862: falling things speed up with gravity and their own weight (up to their speed times 3)
-        if (o.t.move === 'fall') { o.vy = Math.min(sp * 3, o.vy + (s.gravity * 12 + (o.t.weight ?? 5) * 10) * dt); o.y += o.vy * dt; if (o.y > H + o.r) { o.y = -o.r; o.vy = sp; o.x = 30 + Math.random() * (W - 60); } }
-      }
-      const pths = p.design.paths ?? {};
-      for (const o of objs) { const pa = pths[o.t.id]; if (!pa || o.gone || o.t.move !== 'still') continue; const [dx, dy] = pathAt(pa, now / 1000 + o.ph); o.x = o.hx + dx; o.y = o.hy + dy; }
-      for (const pl of players()) for (const o of objs) {
-        if (o.gone || o === pl || o.t.move === 'player' || o.cool > 0) continue;
-        if (Math.hypot(o.x - pl.x, o.y - pl.y) < (o.r + pl.r) * 0.8) {
-          o.cool = 0.8;
-          R.fire('touch', o.t.id, { remove: () => { o.gone = true; }, spawn, restart });
-        }
-      }
-      const c = counts();
-      for (const id of had) if (!c[id] && !allFired.has(id)) { allFired.add(id); R.fire('allgone', id, { spawn, restart }); }
-    }
-    A.sky(g, W, H);
-    for (const o of objs) if (!o.gone) A.thing(g, o.t.id, o.t.emoji || '⭐', o.x, o.y, o.r * 2, o.t.move !== 'still');
-    if (!scene.length) { g.fillStyle = th.ink; g.font = 'bold 22px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Your game is empty. Add things in the Scene tab, or tell Azalea.', W / 2, H / 2); }
-    R.hud(g, W, th.ink);
-  });
-  return {
-    stop: () => { stop(); window.clearTimeout(R.endTimer); },
-    press: (k, d) => { keys[k] = d; if (d) { target = null; R.fire('key', k); } },
-    tap: (x, y) => {
-      const hitO = [...objs].reverse().find((o) => !o.gone && Math.hypot(o.x - x, o.y - y) < Math.max(28, o.r));
-      if (hitO && hitO.t.move !== 'player' && R.fire('tap', hitO.t.id, { remove: () => { hitO.gone = true; }, spawn, restart })) return;
-      if (players().length) { target = [x, y]; if (S0.sideView >= 1 && players().some((pl) => y < pl.y - pl.r)) jumpTap = true; }
-    },
-  };
-}
-
+// The sandbox engine (Build Queue 842, 867, 868) is in sandbox.ts.
 export function runGame(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHandle {
   if (p.kind === 'sandbox') return sandbox(cv, p, hooks);
   if (p.kind === 'platformer') return platformer(cv, p, hooks);
