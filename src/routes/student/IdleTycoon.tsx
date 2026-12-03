@@ -147,21 +147,8 @@ const SHOPPERS = ['meowing-cat', 'dainty-pig', 'tiny-chick', 'pasturing-sheep', 
 const DAY = Math.floor(Date.now() / 86400000);
 // Build Queue 436 (e): what a customer says when it buys, as a pixel picture in a speech bubble (a heart, a star, the coin, or the treat itself).
 const SAYS = ['ic-heart', 'star-on', 'coin', 'treat', 'ic-heart'];
-// Build Queue 436 (b): achievement stickers for milestones, each one pixel art the student already knows from the game.
-const traysSold = (sh: Shop) => Object.values(sh.book ?? {}).reduce((a, b) => a + b, 0);
-const STICKERS: { id: string; name: string; img: string; got: (sh: Shop) => boolean }[] = [
-  { id: 'first-sale', name: 'First sale', img: `${ART}treats/cupcakes.png`, got: (sh) => traysSold(sh) >= 1 },
-  { id: 'baker', name: 'First baker', img: `${ART}ui/ic-baker.png`, got: (sh) => Object.values(sh.lines).some((o) => o.baker) },
-  { id: 'trays-100', name: '100 trays sold', img: `${ART}ui/ic-box.png`, got: (sh) => traysSold(sh) >= 100 },
-  { id: 'money-1000', name: '$1,000 earned', img: `${ART}shop/coin.svg`, got: (sh) => sh.total >= 1000 },
-  { id: 'whisk', name: 'First whisk', img: `${ART}ui/whisk-bronze.png`, got: (sh) => (sh.whisk ?? 0) >= 1 },
-  { id: 'recipes-10', name: '10 recipes found', img: `${ART}ui/ic-book.png`, got: (sh) => Object.keys(sh.book ?? {}).length >= 10 },
-  { id: 'counters-5', name: '5 counters open', img: `${ART}treats/donuts.png`, got: (sh) => Object.keys(sh.lines).length >= 5 },
-  { id: 'gold-whisk', name: 'Golden Whisk', img: `${ART}ui/whisk-gold.png`, got: (sh) => (sh.whisk ?? 0) >= 2 },
-  { id: 'money-1m', name: '$1,000,000 earned', img: `${ART}ui/star-on.png`, got: (sh) => sh.total >= 1e6 },
-  { id: 'golden-oven', name: 'Golden oven', img: `${ART}factory/oven6.png`, got: (sh) => (sh.oven ?? 0) >= 5 },
-  { id: 'all-counters', name: 'Every counter open', img: `${ART}menu/bs-baguette.png`, got: (sh) => Object.keys(sh.lines).length >= 9 },
-];
+// Build Queue 856 (her words: "remove achievements entirely... (no badges, stickers, awards, etc.)"): the milestone
+// stickers from 436 (b) are gone; old saves keep their `stickers` list, unused.
 // Build Queue 425 (her words: "use pixel images for bakery tycoon rather than emojis"): every icon on the screen is pixel art
 // from her packs (Pastel UI, the bakery Demo pack, Little Factory), plus a pixel whisk and speaker drawn to match.
 const UI = `${ART}ui/`;
@@ -196,7 +183,6 @@ export default function IdleTycoon() {
   const [menuOpen, setMenuOpen] = useState(false);
   // Build Queue 436 (a): the Recipe book, every flavor sold becomes a card with its count.
   const [bookOpen, setBookOpen] = useState(false);
-  const [newSticker, setNewSticker] = useState<string | null>(null);
   const [rushAt, setRushAt] = useState<Record<string, number>>({});
   // Build Queue 436 (f): counters that got a new flavor sparkle when My menu closes.
   const newFlavors = useRef<Set<string>>(new Set());
@@ -276,16 +262,6 @@ export default function IdleTycoon() {
     if (got > 0) { earn(got, 'away'); setAway(got); window.setTimeout(() => clip('earnings'), 300); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Award any sticker just earned (checked whenever the bakery changes).
-  const stickerKey = `${Math.floor(shop.total)}|${traysSold(shop)}|${Object.keys(shop.lines).length}|${Object.values(shop.lines).filter((o) => o.baker).length}|${shop.whisk}|${shop.oven}|${shop.orders}|${Object.keys(shop.book ?? {}).length}`;
-  useEffect(() => {
-    const have = shopRef.current.stickers ?? [];
-    const fresh = STICKERS.filter((k) => !have.includes(k.id) && k.got(shopRef.current));
-    if (!fresh.length) return;
-    setS({ ...shopRef.current, stickers: [...have, ...fresh.map((k) => k.id)] });
-    clip('star'); setNewSticker(fresh[fresh.length - 1].id);
-    window.setTimeout(() => setNewSticker((x) => (x === fresh[fresh.length - 1].id ? null : x)), 3500);
-  }, [stickerKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { preloadClips(Object.values(SND)); }, []);
   useEffect(() => { setCafeMusicVolume(musicVol); lsSet('ty-music', musicVol); }, [musicVol]);
   useEffect(() => { lsSet('ty-sfx', sfxVol); setCafeSfxVolume(sfxVol); }, [sfxVol]);
@@ -590,14 +566,10 @@ export default function IdleTycoon() {
               </div>
             ); })}
           </div>
-          <div className="ty6-casehead ty7-sthead"><h3>Stickers <small>{(shop.stickers ?? []).length} of {STICKERS.length}</small></h3>{info('stickers', 'stickers')}</div>
-          {tip('stickers', <>Stickers come from big moments: {STICKERS.map((k) => k.name).join(', ')}.</>)}
-          <div className="ty7-stickers">{STICKERS.map((k) => { const on = (shop.stickers ?? []).includes(k.id); return <span key={k.id} className={`ty7-st${on ? ' on' : ''}${newSticker === k.id ? ' new' : ''}`} title={k.name}><img src={k.img} alt={on ? k.name : 'A sticker to earn'} /></span>; })}</div>
           <div className="ty3-cakes">{SHOWCASE.map((c, i) => <img key={c} className={shop.total >= SHOWCASE_AT[i] ? 'got' : ''} src={`${ART}showcase/${c}.png`} alt={shop.total >= SHOWCASE_AT[i] ? SHOWCASE_NAME[i] : 'A cake still to unlock'} title={shop.total >= SHOWCASE_AT[i] ? SHOWCASE_NAME[i] : money(SHOWCASE_AT[i])} />)}</div>
         </section>
       </main>
       {note && <p className="ty3-note" role="status">{note}</p>}
-      {newSticker && (() => { const k = STICKERS.find((x) => x.id === newSticker)!; return <div className="ty7-toast" role="status"><span className="ty7-st on new"><img src={k.img} alt="" /></span><span><small>New sticker</small><b>{k.name}</b></span></div>; })()}
       {shower > 0 && <div key={shower} className="ty5-shower" aria-hidden>{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ left: `${5 + i * 6.5}%`, animationDelay: `${(i % 5) * 0.08}s` }}>$</i>)}</div>}
       {bookOpen && (() => {
         const bk = shop.book ?? {}, all = LINES.flatMap((l) => FLAVORS[l.id]), found = all.filter((f) => bk[f.id]).length;

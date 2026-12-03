@@ -72,7 +72,6 @@ export default function StudentHome() {
   const [showMusic, setShowMusic] = useState(false);
   const currentStudentId = useStore((s) => s.currentStudentId);
   const students = useStore((s) => s.students);
-  const badges = useStore((s) => s.badges);
   const logoutStudent = useStore((s) => s.logoutStudent);
   const rotations = useStore((s) => s.rotations);
   const progress = useStore((s) => s.progress);
@@ -80,7 +79,6 @@ export default function StudentHome() {
   const applyTodaysScheduleIfNeeded = useStore((s) => s.applyTodaysScheduleIfNeeded);
   const [showHelp, setShowHelp] = useState(false);
   const [showWhatNow, setShowWhatNow] = useState(false);
-  const [showBadges, setShowBadges] = useState(false);
   const [showSpinWheel, setShowSpinWheel] = useState(false);
   const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [showChat, setShowChat] = useState(false);
@@ -137,7 +135,6 @@ export default function StudentHome() {
   const litDone = litTasks.length === 0 || (litProg?.date === today && litProg.subjectComplete);
   const bothDone = mathDone && litDone && (mathTasks.length > 0 || litTasks.length > 0);
 
-  const earnedBadges = badges.filter((b) => student.badgeIds.includes(b.id));
 
   // Real running-balance points for the Bank widget's sparkline — same
   // per-day-total derivation PiggyBankCharts.tsx uses for its full chart,
@@ -205,30 +202,6 @@ export default function StudentHome() {
         </div>
       )}
 
-      {showBadges && (
-        <div className="overlay-backdrop" onClick={() => setShowBadges(false)}>
-          <div className="overlay-panel chrome-frame" style={{ padding: 24 }} onClick={(e) => e.stopPropagation()}>
-            <div className="content-well stack">
-              <h2 style={{ margin: 0 }}><Icon name="trophy" size={20} fallback="🏆" /> Your Achievements</h2>
-              {earnedBadges.length === 0 ? (
-                <p style={{ opacity: 0.75 }}>No badges yet. Keep going!</p>
-              ) : (
-                <div className="row-wrap">
-                  {earnedBadges.map((b) => (
-                    <div className="badge-chip" key={b.id}>
-                      <span style={{ fontSize: '1.8rem' }}>{b.icon}</span>
-                      {b.name}
-                    </div>
-                  ))}
-                </div>
-              )}
-              <button className="btn btn-primary btn-lg" style={{ alignSelf: 'center' }} onClick={() => setShowBadges(false)}>
-                Got it!
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
 
       {showSpinWheel && <DailySpinWheel studentId={student.id} onClose={() => setShowSpinWheel(false)} />}
@@ -345,14 +318,6 @@ export default function StudentHome() {
         >
           <span className="widget-icon"><Icon name="shop" size={28} fallback="🛍️" /></span>
           <span className="widget-label">Marketplace</span>
-        </button>
-        <button
-          className="widget-card widget-icon-card widget-badges"
-          onClick={() => setShowBadges(true)}
-          aria-label="Your achievements"
-        >
-          <span className="widget-icon"><Icon name="trophy" size={28} fallback="🏆" /></span>
-          <span className="widget-label">{earnedBadges.length} Badges</span>
         </button>
         <button
           className="widget-card widget-icon-card widget-spin"

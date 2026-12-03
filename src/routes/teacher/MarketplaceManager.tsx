@@ -16,8 +16,11 @@ const KIND_LABELS: Record<MarketplaceItemKind, string> = {
   prize: 'Prize',
   furniture: 'Home/Furniture',
 };
+// Build Queue 857 (her words: "remove home/furniture from marketplace"): furniture can no longer be made or sold. The
+// label stays so the type is complete; every picker below skips it.
+const KINDS = (Object.keys(KIND_LABELS) as MarketplaceItemKind[]).filter((k) => k !== 'furniture');
 
-const STARTER_CATEGORIES = ['Free Time', 'Pets', 'Build a House', 'Tools', 'Fonts', 'Text Colors', 'Highlight Colors', 'Whiteboard Markers', 'Voices', 'Power-Ups', 'Seasonal'];
+const STARTER_CATEGORIES = ['Free Time', 'Pets', 'Tools', 'Fonts', 'Text Colors', 'Highlight Colors', 'Whiteboard Markers', 'Voices', 'Power-Ups', 'Seasonal'];
 
 // A separate, class-wide bonus for finishing the WHOLE day's assignment
 // (both Math and Literacy complete) — on top of the per-activity rewards
@@ -359,6 +362,7 @@ export default function MarketplaceManager() {
   const existingCategories = [...new Set([...STARTER_CATEGORIES, ...marketplaceItems.map((it) => it.category)])];
   const searchLower = search.trim().toLowerCase();
   const visibleItems = marketplaceItems.filter((it) => {
+    if (it.kind === 'furniture') return false;
     if (kindFilter !== 'all' && it.kind !== kindFilter) return false;
     if (!searchLower) return true;
     return (
@@ -433,7 +437,7 @@ export default function MarketplaceManager() {
                   }
                 }}
               >
-                {(Object.keys(KIND_LABELS) as MarketplaceItemKind[]).map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
+                {KINDS.map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
               </select>
             </div>
             <div>
@@ -517,7 +521,7 @@ export default function MarketplaceManager() {
 
         <div className="row-wrap" style={{ alignItems: 'center' }}>
           <button className={`btn btn-sm ${kindFilter === 'all' ? 'btn-primary' : ''}`} onClick={() => setKindFilter('all')}>All</button>
-          {(Object.keys(KIND_LABELS) as MarketplaceItemKind[]).map((k) => (
+          {KINDS.map((k) => (
             <button key={k} className={`btn btn-sm ${kindFilter === k ? 'btn-primary' : ''}`} onClick={() => setKindFilter(k)}>{KIND_LABELS[k]}</button>
           ))}
           <input

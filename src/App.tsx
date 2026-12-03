@@ -44,7 +44,6 @@ import LessonPlanBuilder from './routes/teacher/LessonPlanBuilder';
 import ReviewInbox from './routes/teacher/ReviewInbox';
 import GameManager from './routes/teacher/GameManager';
 import NewQuestionSet from './routes/teacher/NewQuestionSet';
-import BadgeManager from './routes/teacher/BadgeManager';
 import MarketplaceManager from './routes/teacher/MarketplaceManager';
 import TeacherStudentBank from './routes/teacher/TeacherStudentBank';
 import ScoreHistory from './routes/teacher/ScoreHistory';
@@ -326,7 +325,7 @@ export default function App() {
             {/* Build Queue 849: everything that changes the game sits behind her Settings PIN. */}
             <Route element={<RequireSettingsPin />}>
             <Route path="/teacher/game" element={<GameManager />} />
-            <Route path="/teacher/badges" element={<BadgeManager />} />
+            <Route path="/teacher/badges" element={<Navigate to="/teacher/game" replace />} />
             <Route path="/teacher/marketplace" element={<MarketplaceManager />} />
             <Route path="/teacher/supernature" element={<SupernatureLocks />} />
             <Route path="/teacher/game/themes" element={<GameThemes />} />
