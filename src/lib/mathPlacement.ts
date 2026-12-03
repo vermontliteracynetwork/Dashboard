@@ -31,6 +31,9 @@ export interface PlacementItem {
   image?: string;
   imageAlt?: string;
   source: { c: 'B' | 'IM'; label: string; file: string; page: number };
+  /** Build Queue 859: a question from the practice bank, used in an assessment once the assessment bank's own
+   *  questions near the student's level have all been asked before */
+  reserve?: boolean;
 }
 
 export interface PlacementTopicInfo {
@@ -85,6 +88,26 @@ export interface PlacementSession {
   lastBreakAt?: number;
   /** Build Queue 794: the review of each set, made at each break, with the plan for the next set */
   reviews?: SetReview[];
+  /** Build Queue 859: every question asked in this student's earlier assessments (never asked again) */
+  avoid?: string[];
+  /** Build Queue 859: the questions of the assessment just before this one (never repeated, even when all others are used) */
+  avoidLast?: string[];
+}
+
+/** Build Queue 859 (her words: "students should never see the same questions in assessments when adminstered as they
+ *  did in the preiovus time they took the test"): the questions an earlier assessment already asked. */
+export function earlierQuestions(sessions: PlacementSession[] | undefined): { avoid: string[]; avoidLast: string[] } {
+  const done = (sessions ?? []).filter((x) => x.answers.length > 0);
+  const avoid = [...new Set(done.flatMap((x) => x.answers.map((a) => a.id)))];
+  return { avoid, avoidLast: done[done.length - 1]?.answers.map((a) => a.id) ?? [] };
+}
+
+/** Build Queue 859: the assessment bank plus the practice bank's questions as a reserve (each question once). */
+export function withReserve(a: PlacementBank, b: PlacementBank): PlacementBank {
+  const key = (i: PlacementItem) => `${i.prompt.trim().toLowerCase()}|${i.answer}|${i.image ?? ''}`;
+  const seen = new Set(a.items.map(key));
+  const extra = b.items.filter((i) => i.choices?.length && !seen.has(key(i)) && (seen.add(key(i)), true)).map((i) => ({ ...i, reserve: true }));
+  return { ...a, items: [...a.items, ...extra] };
 }
 
 /** Build Queue 794: what one set of answers showed, and what the next set should look at. */
@@ -144,7 +167,18 @@ export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => n
   const words = s.answers.filter((a) => byId.get(a.id)?.isWord).length;
   const every = s.wordEvery ?? 8; // Build Queue 834: her setting
   const wordOk = every > 0 && s.answers.length - words >= every * (words + 1);
-  const open = bank.items.filter((i) => !asked.has(i.id));
+  // Build Queue 859: never a question from an earlier assessment, matched by id and by its words (the same question
+  // can sit in both banks). Only when every question near enough is used up does an older one come back, and never
+  // one from the assessment just before.
+  const prompts = new Map(bank.items.map((i) => [i.id, i.prompt.trim().toLowerCase()]));
+  const before = new Set(s.avoid ?? []), last = new Set(s.avoidLast ?? []);
+  const beforeWords = new Set([...before].map((id) => prompts.get(id)).filter(Boolean) as string[]);
+  const lastWords = new Set([...last].map((id) => prompts.get(id)).filter(Boolean) as string[]);
+  const askedWords = new Set(s.answers.map((a) => prompts.get(a.id)).filter(Boolean) as string[]);
+  const notAsked = bank.items.filter((i) => !asked.has(i.id) && !askedWords.has(i.prompt.trim().toLowerCase()));
+  const fresh = notAsked.filter((i) => !before.has(i.id) && !beforeWords.has(i.prompt.trim().toLowerCase()));
+  const near = fresh.some((i) => Math.abs(i.diff - s.theta) <= 0.6);
+  const open = near || !s.avoid?.length ? fresh : notAsked.filter((i) => !last.has(i.id) && !lastWords.has(i.prompt.trim().toLowerCase()));
   const pool = wordOk || !open.some((i) => !i.isWord) ? open : open.filter((i) => !i.isWord);
   const scored = pool
     .map((i) => ({
@@ -155,6 +189,10 @@ export function nextItem(bank: PlacementBank, s: PlacementSession, rand: () => n
         (recent.includes(domainOf(i.std)) ? 0.12 * recent.filter((d) => d === domainOf(i.std)).length : 0) -
         // Build Queue 794: lean toward the topics the last break's review planned (a nudge, not a lock)
         (plan.has(i.topic) ? 0.22 : 0) +
+        // Build Queue 859: the assessment bank's own questions first, the practice bank's as the reserve
+        (i.reserve ? 0.15 : 0) +
+        // only reached when fresh ones ran out: the ones asked longest ago come back first
+        (before.has(i.id) ? 1 : 0) +
         rand() * 0.05,
     }))
     .sort((a, b) => a.score - b.score);

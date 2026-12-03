@@ -168,7 +168,7 @@ export default function PlacementResults({ data }: { data: McData }) {
         <div>
           <h2>Assessments</h2>
           <p className="mc-sub">
-            {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each assessment is about 30 questions. The first one starts near the beginning of grade 5; every later one starts at the level the last one ended on,
+            {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each assessment is about 30 questions, and none is one the student was asked in an earlier assessment. The first one starts near the beginning of grade 5; every later one starts at the level the last one ended on,
             easier after a miss and harder after a right answer. Give it here with a join code (students open Assessments on their Computer), or assign the "Math assessment" activity.
           </p>
         </div>

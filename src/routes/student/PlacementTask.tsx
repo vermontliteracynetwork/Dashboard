@@ -18,6 +18,8 @@ import {
   type PlacementItem,
   type PlacementSession,
   startLevelFor,
+  earlierQuestions,
+  withReserve,
 } from '../../lib/mathPlacement';
 import { makeId } from '../../lib/id';
 import { type BreakOption } from '../../lib/assessmentBreak';
@@ -209,8 +211,10 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       return;
     }
     const from = settings.startAt ?? startLevelFor(bank, saved.sessions);
-    const first = nextItem(bank, { ...newSession('', settings.maxItems, from), wordEvery: settings.wordEvery ?? 8 });
-    const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id, code, wordEvery: settings.wordEvery ?? 8 };
+    // Build Queue 859: no question from an earlier assessment (the one set aside here counts too)
+    const earlier = preview ? {} : earlierQuestions([...(saved.sessions ?? []), ...(left && !left.finishedAt ? [left] : [])]);
+    const first = nextItem(bank, { ...newSession('', settings.maxItems, from), wordEvery: settings.wordEvery ?? 8, ...earlier });
+    const s = { ...newSession(makeId(), settings.maxItems, from), currentId: first?.id, code, wordEvery: settings.wordEvery ?? 8, ...earlier };
     setSession(s);
     setItem(first);
     // Build Queue 838 (her words: "keep all logs of prior assessment"): an unfinished one is kept as stopped early
@@ -460,8 +464,10 @@ export function usePlacementBank() {
   const [bank, setBank] = useState<PlacementBank | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    import('../../lib/mathCurriculum/placementBank.json')
-      .then((m) => setBank(m.default as unknown as PlacementBank))
+    // Build Queue 859: the practice bank rides along as a reserve, so a student who has taken many assessments still
+    // gets questions they have never seen in one
+    Promise.all([import('../../lib/mathCurriculum/placementBank.json'), import('../../lib/mathCurriculum/practiceBank.json')])
+      .then(([a, b]) => setBank(withReserve(a.default as unknown as PlacementBank, b.default as unknown as PlacementBank)))
       .catch(() => setFailed(true));
   }, []);
   return { bank, failed };
