@@ -637,3 +637,27 @@
 @keyframes cmbKnockFoe { 30% { translate: 40px 0; } 100% { translate: 0 0; } }
 body.calm-games .cmb-side .cmb-stand { animation-duration: 1s; }
 @media (prefers-reduced-motion: reduce) { .cmb-side.dodging .cmb-stand, .cmb-side.lunge .cmb-stand, .cmb-side.hit .cmb-stand { animation: none; } .cmb-side.dodging .cmb-stand { opacity: 0.45; } .cmb-warn { animation: none; } }
+/* Build Queue 865: walking, jumping, chosen power ups and power up orbs */
+.cmb-side { transition: left 0.08s linear; }
+.cmb-side.powered .cmb-stand { filter: drop-shadow(0 0 14px #ffd23f); }
+.fb-mid { left: 50%; transform: translateX(-50%); }
+.fb-btn.walk { width: 96px; height: 96px; background: radial-gradient(circle at 35% 30%, #fff6, #6c5ce7 55%, #241a5a); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fb-arrow { font-size: 2.2rem; line-height: 1; }
+.fb-btn.dodge { width: 104px; height: 104px; background: radial-gradient(circle at 35% 30%, #fff6, #ff9f1c 55%, #5a2a00); }
+.fb-btn.pw { width: 80px; height: 80px; background: radial-gradient(circle at 35% 30%, #fff6, #f06595 55%, #4a0f2a); }
+.fb-btn.pw.on { box-shadow: 0 0 0 5px #ffd23f, 0 0 24px #ffd23f; filter: none; }
+.fb-btn.pw img { width: 28px; height: 28px; }
+.fb-far { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #1d2238; color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 0.7rem; white-space: nowrap; }
+.cmb-orb { position: absolute; bottom: 30%; transform: translateX(-50%); width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #f06595 60%, #7a1040); box-shadow: 0 0 20px #f06595; display: grid; place-items: center; z-index: 3; animation: cmbOrb 1.4s ease-in-out infinite; }
+.cmb-orb img { width: 30px; height: 30px; image-rendering: pixelated; }
+@keyframes cmbOrb { 50% { translate: 0 -10px; } }
+.lo-pw { display: flex; flex-direction: column; gap: 6px; }
+.lo-pw small { font-weight: 900; color: #ffd23f; }
+.lo-pw-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.lo-pw-btn { min-height: 64px; display: grid; grid-template-columns: 28px 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; text-align: left; padding: 6px 8px; border-radius: 12px; border: 3px solid #4a5490; background: #262c4a; color: #fff; cursor: pointer; font: inherit; }
+.lo-pw-btn img { grid-row: span 2; width: 26px; height: 26px; image-rendering: pixelated; }
+.lo-pw-btn b { font-size: 0.85rem; }
+.lo-pw-btn em { font-style: normal; font-size: 0.68rem; color: #c9c3e8; line-height: 1.2; }
+.lo-pw-btn.on { border-color: #ffd23f; background: #3a3170; box-shadow: 0 0 0 2px #ffd23f; }
+@media (max-width: 1100px) { .fb-mid { bottom: 130px; } }
+@media (prefers-reduced-motion: reduce) { .cmb-orb { animation: none; } .cmb-side { transition: none; } }

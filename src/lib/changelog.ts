@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-03-cm-walk",
+    date: "2026-12-03",
+    icon: "🐉",
+    title: "Creaturemon battles: you move your creature",
+    body: "In a battle, hold Left or Right to walk your creature across the island, and tap Jump to dodge. Get close to Tackle! Before a battle, pick 2 power ups like Speed boots or Power gem, then tap one in the fight when you want it. Walk over the glowing orbs that drop on the island to get more.",
+  },
+  {
     id: "2026-12-03-gb-powerups",
     date: "2026-12-03",
     icon: "⚡",
