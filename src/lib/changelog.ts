@@ -21,6 +21,8 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     icon: "🎛️",
     title: "Game Builder: more settings to play with",
     body: "Open Settings in Game Builder to change gravity, player size, weight, bounciness, slippery ground, double jump and more, with sliders, number boxes and switches. Stuck? Tell Azalea how your game feels and she will tell you which setting to try.",
+  },
+  {
     id: "2026-12-03-break-length",
     date: "2026-12-03",
     icon: "⏱️",
