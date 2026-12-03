@@ -59,6 +59,7 @@ import { WritingPage, ReadingPage, GusReportPage } from './routes/teacher/Academ
 import CreditsPage from './routes/teacher/CreditsPage';
 import SettingsAccess from './routes/teacher/SettingsAccess';
 import RequireSettingsPin from './components/RequireSettingsPin';
+import LiveViewShare from './components/LiveViewShare';
 import StudentLiveView from './routes/teacher/StudentLiveView';
 import TeacherHelpAlert from './components/TeacherHelpAlert';
 import StudentChatAlert from './components/StudentChatAlert';
@@ -191,6 +192,7 @@ export default function App() {
         <GymWatcher />
         <CheckOnPetHost />
         <SyncTroubleAlert />
+        <LiveViewShare />
         </NotOnBoard>
         {/* Direct teacher instruction: music keeps playing across every
             route, including while doing an assignment — mounted once here

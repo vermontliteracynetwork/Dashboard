@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import TeacherNav from '../../components/TeacherNav';
@@ -9,11 +9,15 @@ import ChatPanel from '../../components/ChatPanel';
 import { nextRequiredTaskId } from '../../lib/taskOrder';
 import { formatMoney, DEFAULT_TASK_REWARD_CENTS } from '../../lib/money';
 import type { Subject, Task } from '../../types';
+import { useScreenFrames } from '../../lib/screenShare';
+import { useControlSender, type LiveControl, type Stroke } from '../../lib/liveControl';
+import { useWatchBeacon } from '../../lib/liveWatch';
+import { ScreenControl } from './math/PlacementLive';
 
-// A read-only mirror of exactly what this student's checklist looks like
-// right now — not a literal screen capture (this app has no video/screen
-// streaming), but the same live, synced data the student sees, so a
-// teacher can check progress without walking over.
+// Build Queue 855 (her words: "live mode should always be an actual view of what the student is seeing"): the real
+// picture of the student's screen, every 1.5 seconds, wherever they are in the app, with Freeze, Draw and Control
+// (the same tools as the Math assessment live view). Their checklist sits beside it, and ticking a box there still
+// marks the task done for them.
 export default function StudentLiveView() {
   const { studentId } = useParams<{ studentId: string }>();
   const navigate = useNavigate();
@@ -29,6 +33,14 @@ export default function StudentLiveView() {
   const [overrideNotice, setOverrideNotice] = useState<string | null>(null);
 
   const student = students.find((s) => s.id === studentId);
+  useWatchBeacon(student ? student.id : null);
+  const frame = useScreenFrames(student ? student.id : null);
+  const [frozen, setFrozen] = useState(false);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [tap, setTap] = useState<LiveControl['tap']>();
+  const [draft, setDraft] = useState<Stroke | null>(null);
+  const ctl = useMemo<LiveControl>(() => ({ frozen, strokes: draft ? [...strokes, draft] : strokes, tap, at: new Date().toISOString() }), [frozen, strokes, draft, tap]);
+  useControlSender(student ? student.id : null, ctl);
 
   if (!student) {
     return (
@@ -93,10 +105,18 @@ export default function StudentLiveView() {
           </div>
         </div>
         {showChat && <ChatPanel studentId={student.id} role="teacher" onClose={() => setShowChat(false)} />}
-        <p style={{ opacity: 0.75, fontSize: '0.85rem' }}>
-          This mirrors {student.name}'s live checklist data as it updates. It isn't a video of their screen, so
-          it won't show mouse movement or exactly what's on their tab, but progress here is real-time and accurate.
-        </p>
+        <div className="lv-screen">
+          <ScreenControl
+            frame={frame}
+            frozen={frozen}
+            setFrozen={setFrozen}
+            strokes={strokes}
+            setStrokes={setStrokes}
+            setDraft={setDraft}
+            onTap={(x, y) => setTap({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, x, y })}
+            fallback={<p className="t-muted" style={{ margin: 0, padding: 24 }}>Waiting for {student.name}'s screen. It shows here when their iPad is open on the dashboard and signed in as {student.name}.</p>}
+          />
+        </div>
 
         <div className="chrome-frame row-wrap" style={{ padding: 14 }}>
           <strong>Status:</strong> {status.replace(/-/g, ' ')}

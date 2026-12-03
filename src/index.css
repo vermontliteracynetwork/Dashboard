@@ -12992,3 +12992,7 @@ body.calm-games .me-burst { display: none; }
 /* 772: the weekend 2x money announcement */
 .wk-card { text-align: center; }
 .wk-big { display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6, #ffc107 60%, #c98a00); color: #3a2600; font: 900 2.4rem/1 system-ui, sans-serif; border: 4px solid #fff; box-shadow: 0 6px 16px rgba(0,0,0,0.25); margin-bottom: 6px; }
+
+/* Build Queue 855: the real screen at the top of a student's Live View. */
+.lv-screen { max-width: 980px; width: 100%; }
+.lv-screen .pl-control:not(.big) { width: 100%; }
