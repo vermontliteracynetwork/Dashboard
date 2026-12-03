@@ -37,15 +37,72 @@ const COL: Record<Habitat, [string, string]> = {
   meadow: ['#7cc850', '#5ea83c'], forest: ['#3f8f3a', '#2f6f2e'], lake: ['#9ccf6a', '#d8c98a'], snow: ['#f2f6ff', '#c9d8f0'],
   night: ['#4a4a8a', '#3a3570'], ember: ['#8a4a36', '#5a3428'],
 };
-// Which of her models grow where, and how many.
-const PLANTS: Record<Habitat, { m: string; n: number }[]> = {
-  meadow: [{ m: 'tree-g', n: 5 }, { m: 'mushroom_v1', n: 10 }, { m: 'rock_v1', n: 6 }],
-  forest: [{ m: 'tree-g', n: 14 }, { m: 'tree-o', n: 8 }, { m: 'tree-y', n: 8 }, { m: 'mushroom_v2', n: 12 }, { m: 'cut_tree_v1', n: 6 }],
-  lake: [{ m: 'rock_v2', n: 10 }, { m: 'tree-y', n: 6 }],
-  snow: [{ m: 'tree-gsnow', n: 30 }, { m: 'rock_sv1', n: 10 }, { m: 'rock_sv2', n: 6 }],
-  night: [{ m: 'tree-o', n: 18 }, { m: 'mushroom_v1', n: 16 }, { m: 'mushroom_v2', n: 10 }],
-  ember: [{ m: 'dead_tree_v1', n: 16 }, { m: 'rock_v3', n: 14 }, { m: 'rock_v2', n: 10 }],
+// Build Queue 805 (2026-12-01, her words: "Brown mushrooms, snowy bushes, and rocks are placed wierd and sideways. world
+// rendering need to be improve. Improve spacing, have defined forrest areas"): one layout for every model in the world.
+// Trees only grow in groves (a slow noise decides where the woods are, so each habitat gets real forest patches with
+// open clearings between them), mushrooms and stumps sit in the shade near a tree, rocks sit out in the open, and
+// nothing is placed on top of anything else (each thing keeps its own space).
+type Role = 'tree' | 'small' | 'rock';
+interface HabPlan { trees: string[]; small: string[]; rocks: string[]; grove: number; nTree: number; nSmall: number; nRock: number }
+const PLAN: Record<Habitat, HabPlan> = {
+  meadow: { trees: ['tree-g', 'tree'], small: ['mushroom_v1'], rocks: ['rock_v1', 'rock2'], grove: 0.6, nTree: 34, nSmall: 18, nRock: 14 },
+  forest: { trees: ['tree-g', 'tree-o', 'tree-y', 'tree', 'tree3'], small: ['mushroom_v2', 'mushroom_v1', 'cut_tree_v1'], rocks: ['rock2', 'rock_v1'], grove: 0.42, nTree: 190, nSmall: 70, nRock: 16 },
+  lake: { trees: ['tree-y', 'tree'], small: [], rocks: ['rock_v2', 'rock2'], grove: 0.6, nTree: 20, nSmall: 0, nRock: 18 },
+  snow: { trees: ['tree-gsnow'], small: [], rocks: ['rock_sv1', 'rock_sv2'], grove: 0.47, nTree: 70, nSmall: 0, nRock: 26 },
+  night: { trees: ['tree-o', 'tree3'], small: ['mushroom_v1', 'mushroom_v2'], rocks: ['rock2'], grove: 0.46, nTree: 64, nSmall: 50, nRock: 8 },
+  ember: { trees: ['dead_tree_v1'], small: [], rocks: ['rock_v3', 'rock_v2'], grove: 0.52, nTree: 34, nSmall: 0, nRock: 30 },
 };
+const ROOM: Record<Role, number> = { tree: 1.7, small: 0.55, rock: 1.3 };
+export const groveAt = (x: number, z: number) => fbm(x * 0.045 + 11, z * 0.045 - 5);
+// the lowest ground under a thing's foot, so nothing floats on a slope
+const footY = (x: number, z: number, r: number) => Math.min(heightAt(x, z), heightAt(x + r, z), heightAt(x - r, z), heightAt(x, z + r), heightAt(x, z - r));
+type Spot = { x: number; y: number; z: number; yaw: number; k: number };
+let LAYOUT: Record<string, Spot[]> | null = null;
+function worldLayout() {
+  if (LAYOUT) return LAYOUT;
+  const r = rng(4243); const out: Record<string, Spot[]> = {};
+  const grid = new Map<string, { x: number; z: number; rr: number }[]>(); const CELL = 4;
+  const free = (x: number, z: number, rr: number) => {
+    const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of grid.get(`${gx + i},${gz + j}`) ?? []) if (Math.hypot(q.x - x, q.z - z) < q.rr + rr) return false;
+    return true;
+  };
+  const put = (m: string, role: Role, x: number, z: number, k: number) => {
+    const rr = ROOM[role] * (m === 'rock_v3' || m === 'rock_v2' || m === 'rock_sv2' ? 1.6 : 1) * k;
+    if (!free(x, z, rr)) return false;
+    const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`; grid.set(key, [...(grid.get(key) ?? []), { x, z, rr }]);
+    (out[m] = out[m] ?? []).push({ x, y: footY(x, z, role === 'small' ? 0.3 : 0.7) - 0.08, z, yaw: r() * Math.PI * 2, k });
+    return true;
+  };
+  const ok = (x: number, z: number) => Math.hypot(x, z) > 14 && heightAt(x, z) > WATER + 0.6 && Math.max(Math.abs(x), Math.abs(z)) < R - 12;
+  const count: Record<string, number> = {};
+  const trees: { x: number; z: number; hab: Habitat }[] = [];
+  // 1 trees, in the groves only
+  for (let i = 0; i < 60000; i++) {
+    const x = (r() * 2 - 1) * (R - 12), z = (r() * 2 - 1) * (R - 12); if (!ok(x, z)) continue;
+    const hab = habitatAt(x, z); const P = PLAN[hab]; const c = `${hab}:t`;
+    if ((count[c] ?? 0) >= P.nTree || groveAt(x, z) < P.grove) continue;
+    const m = P.trees[Math.floor(r() * P.trees.length)];
+    if (put(m, 'tree', x, z, 0.85 + r() * 0.35)) { count[c] = (count[c] ?? 0) + 1; trees.push({ x, z, hab }); }
+  }
+  // 2 mushrooms and stumps, in the shade next to a tree
+  for (let i = 0; i < 6000 && trees.length; i++) {
+    const t = trees[Math.floor(r() * trees.length)]; const P = PLAN[t.hab]; const c = `${t.hab}:s`;
+    if (!P.small.length || (count[c] ?? 0) >= P.nSmall) continue;
+    const a = r() * Math.PI * 2, d = 2.2 + r() * 1.6; const x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d;
+    if (!ok(x, z) || habitatAt(x, z) !== t.hab) continue;
+    if (put(P.small[Math.floor(r() * P.small.length)], 'small', x, z, 0.8 + r() * 0.4)) count[c] = (count[c] ?? 0) + 1;
+  }
+  // 3 rocks, out in the open between the groves
+  for (let i = 0; i < 20000; i++) {
+    const x = (r() * 2 - 1) * (R - 12), z = (r() * 2 - 1) * (R - 12); if (!ok(x, z)) continue;
+    const hab = habitatAt(x, z); const P = PLAN[hab]; const c = `${hab}:r`;
+    if ((count[c] ?? 0) >= P.nRock || groveAt(x, z) > P.grove + 0.04) continue;
+    if (put(P.rocks[Math.floor(r() * P.rocks.length)], 'rock', x, z, 0.75 + r() * 0.5)) count[c] = (count[c] ?? 0) + 1;
+  }
+  return (LAYOUT = out);
+}
+const spotMats = (m: string, base = 1) => (worldLayout()[m] ?? []).map((p) => new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, p.yaw, 0)), new THREE.Vector3(p.k * base, p.k * base, p.k * base)));
 const MODEL_H: Record<string, number> = { 'tree-g': 7, 'tree-o': 7.5, 'tree-y': 6.5, 'tree-gsnow': 7, mushroom_v1: 1.2, mushroom_v2: 1.5, rock_v1: 1.4, rock_v2: 2.2, rock_v3: 3.2, rock_sv1: 1.6, rock_sv2: 2.4, cut_tree_v1: 1.4, dead_tree_v1: 5.5 };
 const MODELS = Object.keys(MODEL_H);
 const FOG: Record<string, string> = { demo01: '#bcd6ef', demo02: '#7a8496', demo04: '#3a2a5a', demo05: '#b8bfe8' };
@@ -80,21 +137,7 @@ const hash2 = (x: number, z: number) => { const s = Math.sin(x * 12.9898 + z * 7
 
 function Plants() {
   const fbx = useLoader(FBXLoader, MODELS.map((m) => `${IMG}env/${m}.fbx`));
-  const items = useMemo(() => {
-    const r = rng(4242); const out: Record<string, THREE.Matrix4[]> = {};
-    for (let i = 0; i < 9000; i++) {
-      const x = (r() * 2 - 1) * (R - 8), z = (r() * 2 - 1) * (R - 8);
-      if (Math.hypot(x, z) < 12) continue;
-      const hab = habitatAt(x, z); const h = heightAt(x, z); if (h < WATER + 0.5) continue;
-      const list = PLANTS[hab]; const pick = list[Math.floor(r() * list.length)];
-      out[pick.m] = out[pick.m] ?? [];
-      const want = pick.n * (hab === 'forest' ? 1.6 : 1.2);
-      if (out[pick.m].length >= want * 2 || r() > 0.08) continue;
-      const k = 0.8 + r() * 0.45;
-      out[pick.m].push(new THREE.Matrix4().compose(new THREE.Vector3(x, h - 0.1, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * Math.PI * 2, 0)), new THREE.Vector3(k, k, k)));
-    }
-    return out;
-  }, []);
+  const items = useMemo(() => Object.fromEntries(MODELS.map((m) => [m, spotMats(m)])) as Record<string, THREE.Matrix4[]>, []);
   const meshes = useMemo(() => MODELS.map((m, i) => {
     const geo = mergeModel(fbx[i], MODEL_H[m]); const mats = items[m] ?? [];
     if (!geo || !mats.length) return null;
@@ -120,12 +163,10 @@ class Safe extends Component<{ children: ReactNode }, { bad: boolean }> {
 const TOON = (() => { const d = new Uint8Array([90, 160, 230, 255]); const t = new THREE.DataTexture(d, 4, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 const VEG = ['tree', 'tree3', 'rock2'];
 const VEG_H: Record<string, number> = { tree: 7.5, tree3: 9, rock2: 1.6 };
-const VEG_WHERE: Record<string, Habitat[]> = { tree: ['forest', 'meadow', 'lake'], tree3: ['forest', 'night'], rock2: ['meadow', 'forest', 'lake', 'snow', 'night'] };
-const VEG_N: Record<string, number> = { tree: 70, tree3: 50, rock2: 60 };
 function Vegetation() {
   const gl = useLoader(GLTFLoader, VEG.map((v) => `${IMG}veg/${v}.glb`));
   const meshes = useMemo(() => {
-    const r = rng(9090); const out: THREE.InstancedMesh[] = [];
+    const out: THREE.InstancedMesh[] = [];
     VEG.forEach((v, vi) => {
       const root = gl[vi].scene; root.updateMatrixWorld(true);
       const parts: { geo: THREE.BufferGeometry; leaf: boolean }[] = [];
@@ -135,13 +176,7 @@ function Vegetation() {
       // the leaf cloud is the part that starts well above the ground (the trunk starts at the bottom)
       parts.forEach((p) => { p.leaf = v !== 'rock2' && p.geo.boundingBox!.min.y > box.min.y + (box.max.y - box.min.y) * 0.2; });
       const size = new THREE.Vector3(); box.getSize(size); const c = new THREE.Vector3(); box.getCenter(c); const k = VEG_H[v] / Math.max(0.001, size.y);
-      const spots: THREE.Matrix4[] = [];
-      for (let i = 0; i < 4000 && spots.length < VEG_N[v]; i++) {
-        const x = (r() * 2 - 1) * (R - 12), z = (r() * 2 - 1) * (R - 12); if (Math.hypot(x, z) < 14) continue;
-        if (!VEG_WHERE[v].includes(habitatAt(x, z))) continue; const h = heightAt(x, z); if (h < WATER + 0.6) continue;
-        const sc = k * (0.8 + r() * 0.5);
-        spots.push(new THREE.Matrix4().compose(new THREE.Vector3(x, h - 0.15, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 6.28, 0)), new THREE.Vector3(sc, sc, sc)));
-      }
+      const spots = spotMats(v, k);
       parts.forEach((p) => {
         p.geo.translate(-c.x, -box.min.y, -c.z); p.geo.computeVertexNormals();
         const mat = v === 'rock2' ? new THREE.MeshToonMaterial({ color: '#8a8f80', gradientMap: TOON })

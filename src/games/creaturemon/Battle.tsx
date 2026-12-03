@@ -13,7 +13,7 @@ import { Fx, XpBar, uiSound, type CmApi } from './shared';
 import { FightHud, IslandStage } from './Island';
 import { IMG, abName, abv, LINES, STRONG, TYPE_COLOR, battleXp, displayName, form, line, rollAbility, statsAt, typeMult, type AbilityId, type CType, type Mon } from './data';
 
-type MoveId = 'tackle' | 'special' | 'guard' | 'berry';
+type MoveId = 'tackle' | 'special' | 'guard' | 'berry' | 'dodge';
 interface F { name: string; formId: string; level: number; type: CType; hp: number; max: number; atk: number; def: number; spd: number; guard: boolean; berry: boolean; abs: AbilityId[] }
 const UI = `${IMG}ui/`;
 const fighter = (formId: string, level: number, name: string, abs: AbilityId[] = []): F => {
@@ -55,6 +55,13 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const [glow, setGlow] = useState<{ side: 'me' | 'foe'; name: string; key: number } | null>(null);
   const [shot, setShot] = useState<{ from: 'me' | 'foe'; type: CType; x: number; y: number; dx: number; dy: number } | null>(null);
   const [lunge, setLunge] = useState<'me' | 'foe' | null>(null);
+  // Build Queue 804 (2026-12-01, her words: "attacks and dodges need to have an animation/movement to them so you can
+  // dodge"): the other creature winds up before it attacks (it pulls back and a ! flashes over it), so there is time to
+  // tap Dodge. A dodging creature jumps out of the way, and any attack that lands while it is in the air misses.
+  const [windup, setWindup] = useState<'me' | 'foe' | null>(null);
+  const [dodging, setDodging] = useState<{ me?: boolean; foe?: boolean }>({});
+  const dodgeUntil = useRef({ me: 0, foe: 0 });
+  const hop = (s: 'me' | 'foe', ms = 650) => { setDodging((d) => ({ ...d, [s]: true })); window.setTimeout(() => setDodging((d) => ({ ...d, [s]: false })), ms); };
   const dealt = useRef(0); const taken = useRef(0);
   const arenaRef = useRef<HTMLDivElement>(null); const meRef = useRef<HTMLDivElement>(null); const foeRef = useRef<HTMLDivElement>(null);
   const showGlow = (side: 'me' | 'foe', name: string) => { setGlow({ side, name, key: Date.now() }); window.setTimeout(() => setGlow((g) => (g?.name === name ? null : g)), 1300); };
@@ -144,7 +151,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     const special = m === 'special';
     const miss = Math.random() > (special ? 0.88 : 0.96) - (has(d, 'speedy') ? abv('speedy', stg(d)) : 0);
     setFx({ side: other, hit: !miss, type: a.type, name: special ? fxOf(a.type) : 'stone' }); window.setTimeout(() => setFx(null), 1000);
-    if (miss) { sfx.boing(); return { a, d: { ...d, guard: false }, text: `${a.name} uses ${moveName(a, m)}, but ${d.name} dodges!${has(d, 'speedy') ? ' So speedy!' : ''}` }; }
+    if (miss) { sfx.boing(); hop(other); return { a, d: { ...d, guard: false }, text: `${a.name} uses ${moveName(a, m)}, but ${d.name} dodges!${has(d, 'speedy') ? ' So speedy!' : ''}` }; }
     const mult = special ? typeMult(a.type, d.type) : 1;
     let dmg = (special ? 1.45 : 1) * a.atk * mult * (0.75 + 0.5 * foc) * (9 / (d.def + 9)) * (0.85 + Math.random() * 0.3) * 1.3;
     const notes: string[] = [];
@@ -195,8 +202,8 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const meR = useRef<F | null>(null); const foeR = useRef<F | null>(null);
   meR.current = me; foeR.current = foe;
   const live = useRef(false); const hold = useRef(false);
-  const CD: Record<MoveId, number> = { tackle: 900, special: learn ? 1800 : 3200, guard: 3500, berry: 0 };
-  const [ready, setReady] = useState<Record<MoveId, number>>({ tackle: 0, special: 0, guard: 0, berry: 0 });
+  const CD: Record<MoveId, number> = { tackle: 900, special: learn ? 1800 : 3200, guard: 3500, berry: 0, dodge: 1500 };
+  const [ready, setReady] = useState<Record<MoveId, number>>({ tackle: 0, special: 0, guard: 0, berry: 0, dodge: 0 });
   const [charges, setCharges] = useState(0); const chargesRef = useRef(0); chargesRef.current = charges;
   const [, setTick] = useState(0);
   useEffect(() => { if (phase !== 'fight') return; const t = window.setInterval(() => setTick((x) => x + 1), 120); return () => window.clearInterval(t); }, [phase]);
@@ -210,6 +217,12 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
       const a2 = side === 'me' ? meR.current : foeR.current, d2 = side === 'me' ? foeR.current : meR.current;
       setShot((sh) => (sh?.from === side ? null : sh)); setLunge((l) => (l === side ? null : l));
       if (!a2 || !d2 || !live.current || a2.hp <= 0 || d2.hp <= 0) return;
+      const other = side === 'me' ? 'foe' : 'me';
+      if ((m === 'tackle' || m === 'special') && dodgeUntil.current[other] > Date.now()) {
+        sfx.boing(); setFx({ side: other, hit: false, type: a2.type }); window.setTimeout(() => setFx(null), 900);
+        add(`${a2.name} uses ${moveName(a2, m)}, but ${d2.name} jumps out of the way!${other === 'me' ? ' Great dodge!' : ''}`, false);
+        return;
+      }
       const r = doMove({ ...a2, guard: m === 'guard' ? false : a2.guard }, d2, m, side, foc);
       const na = nap(r.a, side);
       if (side === 'me') { meR.current = na; foeR.current = r.d; setMe(na); setFoe(r.d); } else { foeR.current = na; meR.current = r.d; setFoe(na); setMe(r.d); }
@@ -226,9 +239,16 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     wait(1300, () => { if (!tapOut(iLost, a, b)) finish(!iLost, a, b); });
   };
   const act = (m: MoveId) => {
+    if (m === 'dodge') {
+      if (!meR.current || !live.current || hold.current || Date.now() < ready.dodge) return;
+      uiSound('select-1'); sfx.pop(); dodgeUntil.current.me = Date.now() + (cm.calm ? 900 : 700); hop('me', cm.calm ? 900 : 700);
+      setReady((r) => ({ ...r, dodge: Date.now() + CD.dodge })); return;
+    }
     const a = meR.current; if (!a || !live.current || hold.current || busy.current.me || (m === 'berry' && !a.berry) || Date.now() < ready[m]) return;
     uiSound('select-1');
-    const go = (foc: number) => { busy.current.me = true; setReady((r) => ({ ...r, [m]: Date.now() + CD[m] })); if (foc >= 1 && m !== 'guard' && m !== 'berry') showGlow('me', 'power'); applyHit('me', m, foc); };
+    const go = (foc: number) => {
+      if ((m === 'tackle' || m === 'special') && foeR.current && Math.random() < Math.min(0.22, 0.06 + foeR.current.spd * 0.004)) window.setTimeout(() => { dodgeUntil.current.foe = Date.now() + 500; hop('foe', 600); }, 120);
+      busy.current.me = true; setReady((r) => ({ ...r, [m]: Date.now() + CD[m] })); if (foc >= 1 && m !== 'guard' && m !== 'berry') showGlow('me', 'power'); applyHit('me', m, foc); };
     if (m === 'special' && learn) {
       if (chargesRef.current > 0) { setCharges((c) => c - 1); go(1); return; }
       hold.current = true; setStage('power');
@@ -253,7 +273,12 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
         const m: MoveId = f2.hp < f2.max * 0.4 && f2.berry ? 'berry'
           : f2.hp <= myHit && !f2.guard && Math.random() < 0.3 ? 'guard'
           : tm >= 1 && Math.random() < 0.45 ? 'special' : 'tackle';
-        busy.current.foe = true; applyHit('foe', m, 0.75);
+        busy.current.foe = true;
+        if (m === 'tackle' || m === 'special') {
+          // the wind up: a clear warning before every attack, longer in calm mode
+          setWindup('foe'); sfx.tick();
+          window.setTimeout(() => { setWindup(null); if (live.current && !hold.current) applyHit('foe', m, 0.75); else busy.current.foe = false; }, cm.calm ? 1100 : 800);
+        } else applyHit('foe', m, 0.75);
       }
       if (phaseRef.current === 'fight') foeThink();
     }, gap);
@@ -264,15 +289,15 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     setStage('choose'); setRound((x) => x + 1); busy.current = { me: false, foe: false };
     live.current = true; add(`Go, ${a.name}! Tap your moves.`); foeThink();
   };
-  const again = () => { live.current = false; window.clearTimeout(foeLoop.current); setCharges(0); setReady({ tackle: 0, special: 0, guard: 0, berry: 0 }); setPhase('pick'); setMe(null); setFoe(null); setWon(null); setLines([]); setMine(null); setPicks([]); if (!wildFoe) setFoePick(null); };
+  const again = () => { live.current = false; window.clearTimeout(foeLoop.current); setCharges(0); setReady({ tackle: 0, special: 0, guard: 0, berry: 0, dodge: 0 }); setWindup(null); setDodging({}); setPhase('pick'); setMe(null); setFoe(null); setWon(null); setLines([]); setMine(null); setPicks([]); if (!wildFoe) setFoePick(null); };
 
   const step = phase === 'pick' ? 1 : phase === 'foe' ? 2 : 3;
   const doNow = phase === 'pick' ? (teamMode ? 'Tap up to 3 creatures for your team, then tap Start team battle.' : 'Tap the creature you want to battle with.')
     : phase === 'foe' ? 'Tap Battle under the creature you want to battle. Or tap New opponents.'
     : phase === 'done' ? (won ? (wildFoe ? 'You won! Tap Throw orb to catch it.' : 'You won! Tap Battle again or Done.') : 'Good try! Tap Battle again or Done.')
     : stage === 'power' ? 'Answer the question to charge your special move. The battle waits for you.'
-    : learn ? `Battle! Tap moves when they are ready. Your special move needs a charge${charges ? ` (${charges} left)` : ': tap it to answer a question'}.`
-    : 'Battle! Tap moves when they are ready. Guard blocks for 2 seconds.';
+    : learn ? `Battle! When the other creature flashes !, tap Dodge. Your special move needs a charge${charges ? ` (${charges} left)` : ': tap it to answer a question'}.`
+    : 'Battle! When the other creature flashes !, tap Dodge. Guard blocks for 2 seconds.';
   useEffect(() => { if (phase === 'pick' || phase === 'foe') say(doNow); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [phase]);
 
   // Build Queue 729 (her words: "battles should be heart related and xp bar. show health meters on left and right sides.
@@ -281,11 +306,12 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const side = (f: F, s: 'me' | 'foe') => {
     const ff = form(f.formId); const back = s === 'me' && !!ff.sprite.back;
     return (
-      <div className={`cmb-side side-${s}${fx?.side === s ? (fx.hit ? ' hit' : ' miss') : ''}${lunge === s ? ' lunge' : ''}${falling[s] ? ' falling' : ''}`}>
+      <div className={`cmb-side side-${s}${fx?.side === s ? (fx.hit ? ' hit' : ' miss') : ''}${lunge === s ? ' lunge' : ''}${falling[s] ? ' falling' : ''}${windup === s ? ' windup' : ''}${dodging[s] ? ' dodging' : ''}`}>
         <div className="cmb-stand" ref={s === 'me' ? meRef : foeRef}>
           {back ? <img className="cmb-back" src={`${IMG}forms/${ff.id}_back.png`} alt="" style={{ height: Math.min(170, ff.sprite.fh * Math.max(1, Math.floor(150 / ff.sprite.fh))) }} />
             : <Sprite f={ff} px={Math.min(150, 60 + ff.stage * 26)} anim={fx?.side === s && fx.hit ? 'hurt' : 'idle'} style={s === 'me' ? { transform: 'scaleX(-1)' } : undefined} />}
           <span className="cmb-plat"><img src={`${UI}grass_basic_01.png`} alt="" className="cmb-tuft l" /><img src={`${UI}grass_basic_03.png`} alt="" className="cmb-tuft r" /></span>
+          {windup === s && <span className="cmb-warn" aria-hidden>!</span>}
           {fx?.side === s && !fx.hit && <span className="cmb-boom">Dodged!</span>}
           {fx?.side === s && fx.hit && <span className="cmb-fxat"><Fx name={fx.name ?? fxOf(fx.type)} size={170} /></span>}
           {glow?.side === s && <span className="cmb-fxat" key={glow.key}><Fx name={glow.name} size={190} /></span>}
@@ -299,6 +325,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     { id: 'special', icon: 'thunder', name: (f) => line(f.formId).special.name, how: (f) => `${f.type} move. Strong vs ${STRONG[f.type].join(' and ')}`, cls: 'orange' },
     { id: 'guard', icon: 'shield', name: () => 'Guard', how: () => 'Block most of the next hit', cls: 'grey' },
     { id: 'berry', icon: 'meat', name: () => 'Berry snack', how: (f) => (f.berry ? 'Get health back (once)' : 'Eaten'), cls: 'grey' },
+    { id: 'dodge', icon: 'target_2', name: () => 'Dodge', how: () => 'Jump out of the way when the other creature winds up', cls: 'grey' },
   ];
 
   return (
@@ -390,7 +417,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
               {/* 743: round action buttons in the bottom corners, like her mobile fighter: Guard and Berry on the left,
                   the special move and a big Tackle on the right */}
               <div className="fb fb-left">
-                {MOVES.filter((mv) => mv.id === 'guard' || mv.id === 'berry').map((mv) => (
+                {MOVES.filter((mv) => mv.id === 'dodge' || mv.id === 'guard' || mv.id === 'berry').map((mv) => (
                   <button key={mv.id} type="button" className={`fb-btn ${mv.id}`} disabled={stage !== 'choose' || (mv.id === 'berry' && !me.berry)} onClick={() => act(mv.id)} title={mv.how(me)} aria-label={`${mv.name(me)}: ${mv.how(me)}`}
                     style={{ ['--cd' as string]: `${cdPct(mv.id)}%` } as React.CSSProperties} data-cooling={cdPct(mv.id) > 0 || undefined}>
                     <img src={`${UI}i_${mv.icon}.png`} alt="" /><small>{mv.name(me)}</small>

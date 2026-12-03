@@ -211,7 +211,9 @@ export default function Creaturemon() {
       {orbFruit && <FruitTap count={6} calm={cm.calm} title="Tap the fruit to make orbs!" onDone={(h) => { setOrbFruit(false); const n = 1 + Math.floor(h / 2); cm.put({ orbs: cm.sRef.current.orbs + n }); sfx.coin(); say(`${n} new orb${n > 1 ? 's' : ''}!`); }} />}
       <EvoScene cm={cm} />
       <AbilityScene cm={cm} />
-      {element}
+      {/* Build Queue 803, 2026-12-01 fix (her words: "In battle, questions can't be answered"): the question screen sits above the
+          battle, Explore and training layers, so a student can always see and answer it. */}
+      <div className="cm-ask-layer">{element}</div>
     </div>
   );
 }

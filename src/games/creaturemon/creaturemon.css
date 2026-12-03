@@ -611,3 +611,29 @@
 .fb-btn::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; pointer-events: none; background: conic-gradient(rgba(10,14,30,0.62) var(--cd, 0%), transparent 0); }
 .fb-btn[data-cooling] { cursor: default; }
 .fb-charge { position: absolute; top: -6px; right: -6px; min-width: 30px; height: 30px; border-radius: 15px; background: #ffd23f; color: #2b1d00; border: 3px solid #fff; font: 900 0.8rem/24px system-ui, sans-serif; text-shadow: none; z-index: 1; padding: 0 4px; }
+
+/* 2026-12-01: questions show above every Creaturemon layer (battle 1100, training 1200) */
+.cm-ask-layer { position: relative; z-index: 1300; }
+/* 2026-12-01 (her words: "attacks and dodges need to have an animation/movement to them so you can dodge") */
+.fb-btn.dodge { background: radial-gradient(circle at 35% 30%, #fff6, #9a4fd0 55%, #2a1048); }
+.cmb-side.windup .cmb-stand { animation: cmbWindFoe 0.8s ease-in-out both; }
+.cmb-side.side-me.windup .cmb-stand { animation-name: cmbWindMe; }
+@keyframes cmbWindFoe { 0% { translate: 0 0; } 60% { translate: 34px -6px; } 75%, 85% { translate: 30px -6px; rotate: 4deg; } 80%, 100% { translate: 34px -6px; rotate: -4deg; } }
+@keyframes cmbWindMe { 0% { translate: 0 0; } 60% { translate: -34px -6px; } 75%, 85% { translate: -30px -6px; rotate: -4deg; } 80%, 100% { translate: -34px -6px; rotate: 4deg; } }
+.cmb-warn { position: absolute; left: 50%; top: -34px; translate: -50% 0; z-index: 5; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #ffd23f; color: #5a1408; font: 900 2rem/1 system-ui, sans-serif; border: 3px solid #fff; box-shadow: 0 0 18px #ffd23f; animation: cmbWarn 0.4s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes cmbWarn { to { scale: 1.2; } }
+.cmb-side.dodging .cmb-stand { animation: cmbHopMe 0.65s ease-out both; }
+.cmb-side.side-foe.dodging .cmb-stand { animation-name: cmbHopFoe; }
+@keyframes cmbHopMe { 0% { translate: 0 0; } 35% { translate: -70px -90px; rotate: -12deg; } 70% { translate: -60px -20px; rotate: -4deg; } 100% { translate: 0 0; rotate: 0deg; } }
+@keyframes cmbHopFoe { 0% { translate: 0 0; } 35% { translate: 70px -90px; rotate: 12deg; } 70% { translate: 60px -20px; rotate: 4deg; } 100% { translate: 0 0; rotate: 0deg; } }
+/* a Tackle is a real dash in and back, and a hit knocks the other creature back a little */
+.cmb-side.side-me.lunge .cmb-stand { animation: cmbDashMe 0.36s ease-out both; }
+.cmb-side.side-foe.lunge .cmb-stand { animation: cmbDashFoe 0.36s ease-out both; }
+@keyframes cmbDashMe { 0% { translate: -20px 0; } 60% { translate: 130px -10px; } 100% { translate: 110px 0; } }
+@keyframes cmbDashFoe { 0% { translate: 20px 0; } 60% { translate: -130px -10px; } 100% { translate: -110px 0; } }
+.cmb-side.side-me.hit .cmb-stand { animation: cmbKnockMe 0.45s ease-out both; }
+.cmb-side.side-foe.hit .cmb-stand { animation: cmbKnockFoe 0.45s ease-out both; }
+@keyframes cmbKnockMe { 30% { translate: -40px 0; } 100% { translate: 0 0; } }
+@keyframes cmbKnockFoe { 30% { translate: 40px 0; } 100% { translate: 0 0; } }
+body.calm-games .cmb-side .cmb-stand { animation-duration: 1s; }
+@media (prefers-reduced-motion: reduce) { .cmb-side.dodging .cmb-stand, .cmb-side.lunge .cmb-stand, .cmb-side.hit .cmb-stand { animation: none; } .cmb-side.dodging .cmb-stand { opacity: 0.45; } .cmb-warn { animation: none; } }
