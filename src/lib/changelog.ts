@@ -16,6 +16,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-03-gb-powerups",
+    date: "2026-12-03",
+    icon: "⚡",
+    title: "Game Builder: make your own power ups",
+    body: "My own game has a new Power ups tab. Pick what your power up does (super speed, shield, flying, magnet and more), how the player gets it, and where it is found. Tap the i button on any setting to learn what it does. Or ask Azalea to make one with you. Power ups are a choice: your game does not need one.",
+  },
+  {
+    id: "2026-12-03-gb-world",
+    date: "2026-12-03",
+    icon: "🧱",
+    title: "Game Builder: floors, platforms, coins and more",
+    body: "In My own game you can now add floors, platforms, walls, moving and falling platforms, trampolines, ice, ladders and breakable blocks, plus coins, spikes, hearts, keys, doors, checkpoints and a goal. Tap Edit on the live game, then tap any thing to change it, or drag it to move it. Each thing can have its own gravity, weight and bounce. Your world can be wider than the screen, and you pick what happens when lives run out.",
+  },
+  {
     id: "2026-12-03-gb-settings",
     date: "2026-12-03",
     icon: "🎛️",

@@ -1,6 +1,6 @@
-import { NumberControl } from './GameBuilderSettings';
+import { ThingSettings } from './GameBuilderThing';
 import { useState } from 'react';
-import { MOVES, type GameProject, type SceneThing, type ThingMove } from '../../lib/gameBuilder/model';
+import { MOVES, type GameProject, type SceneThing } from '../../lib/gameBuilder/model';
 
 // Build Queue 842 (her words: "custom should always be a blank sandbox game"): the Scene tool for a sandbox game. The
 // student adds every thing, names it, picks how it looks and how it moves, and taps the live game to put it where
@@ -8,6 +8,23 @@ import { MOVES, type GameProject, type SceneThing, type ThingMove } from '../../
 
 const LOOKS = ['🐱', '🐶', '🐸', '🐔', '🦖', '🐟', '🦄', '🐉', '🤖', '👾', '🚀', '🛸', '🚗', '⚽', '🏀', '🍎', '🍕', '🍩', '🍪', '🧁', '🍌', '⭐', '💎', '🪙', '❤️', '⚡', '🔥', '💧', '❄️', '🌵', '🌳', '🌸', '🍄', '🪨', '🧱', '📦', '🏠', '🏰', '🚩', '🎈', '👻', '🐌', '🐝', '🕷️', '🦀', '🐙', '🐧', '🧙'];
 
+const QUICK: [string, string, Partial<SceneThing>][] = [
+  ['floor', '🧱', { surface: 'floor', y: 0.92 }],
+  ['platform', '🧱', { surface: 'oneway', blocks: 3, y: 0.62 }],
+  ['wall', '🧱', { surface: 'solid', blocks: 1, scale: 130 }],
+  ['moving platform', '🧱', { surface: 'moving', blocks: 3, y: 0.5 }],
+  ['trampoline', '🧱', { surface: 'bouncy', blocks: 2, y: 0.8 }],
+  ['ice', '🧊', { surface: 'ice', blocks: 4, y: 0.75 }],
+  ['ladder', '🪜', { surface: 'ladder', blocks: 4 }],
+  ['breakable block', '🧱', { surface: 'breakable', blocks: 1, y: 0.4 }],
+  ['coin', '🪙', { job: 'collect', jobNum: 1, count: 5, scale: 70 }],
+  ['spikes', '🔺', { job: 'hurt' }],
+  ['heart', '❤️', { job: 'heal', scale: 70 }],
+  ['key', '🔑', { job: 'key', scale: 70 }],
+  ['door', '🚪', { job: 'door', scale: 150 }],
+  ['checkpoint', '🚩', { job: 'checkpoint' }],
+  ['goal', '🏁', { job: 'goal', scale: 120 }],
+];
 const slug = (s: string, taken: string[]) => {
   const base = s.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 14) || 'thing';
   let id = base, n = 2; while (taken.includes(id)) id = `${base}${n++}`;
@@ -19,12 +36,13 @@ export default function ScenePanel({ p, update, place }: { p: GameProject; updat
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
-  const set = (id: string, patch: Partial<SceneThing>) => update((q) => ({ ...q, design: { ...q.design, scene: (q.design.scene ?? []).map((t) => (t.id === id ? { ...t, ...patch } : t)) } }));
-  const add = (emoji: string) => {
-    const label = name.trim() || 'thing';
+  const add = (emoji: string, preset?: Partial<SceneThing>) => {
+    const label = preset?.name ?? (name.trim() || 'thing');
     const id = slug(label, scene.map((t) => t.id).concat(['any', 'hero']));
-    const t: SceneThing = { id, name: label, emoji, x: 0.5, y: 0.5, move: scene.some((x) => x.move === 'player') ? 'still' : 'player', speed: 4, count: 1, size: 2 };
-    update((q) => ({ ...q, design: { ...q.design, scene: [...(q.design.scene ?? []), t] } }));
+    const t: SceneThing = { id, name: label, emoji, x: 0.5, y: 0.5, move: !preset && !scene.some((x) => x.move === 'player') ? 'player' : 'still', speed: 4, count: 1, size: 2, ...preset };
+    // floors and platforms need side view (falling) to stand on, so it turns on with the first one
+    const side = !!preset?.surface && preset.surface !== 'solid' && preset.surface !== 'breakable';
+    update((q) => ({ ...q, ...(side ? { settings: { ...q.settings, sideView: 1 } } : {}), design: { ...q.design, scene: [...(q.design.scene ?? []), t] } }));
     setAdding(false); setName(''); setOpen(id);
     place(id);
   };
@@ -40,22 +58,9 @@ export default function ScenePanel({ p, update, place }: { p: GameProject; updat
             <button type="button" className="gbx-btn" onClick={() => place(t.id)} style={{ whiteSpace: "nowrap" }}>Place it</button>
           </div>
           {open === t.id && (
-            <div className="gbs-row" style={{ gridColumn: '1 / -1' }}>
-              <label>Name <input type="text" value={t.name} maxLength={20} onChange={(e) => set(t.id, { name: e.target.value })} /></label>
-              <label>How it moves
-                <select value={t.move} onChange={(e) => set(t.id, { move: e.target.value as ThingMove })}>
-                  {MOVES.map(([m, l]) => <option key={m} value={m}>{l}</option>)}
-                </select>
-              </label>
-              {/* Build Queue 862: Scratch style sprite settings: size in percent, speed, weight and how many */}
-              <div className="gbc-grid" style={{ width: '100%' }}>
-                <NumberControl label="size" suffix="%" value={t.scale ?? [0, 65, 100, 150][t.size || 2]} min={25} max={300} step={5} onChange={(v) => set(t.id, { scale: v })} hint="100 is normal. Bigger numbers make it bigger." />
-                {t.move !== 'still' && <NumberControl label="speed" value={t.speed} min={1} max={10} onChange={(v) => set(t.id, { speed: v })} hint="How fast it moves." />}
-                {t.move === 'fall' && <NumberControl label="weight" value={t.weight ?? 5} min={1} max={10} onChange={(v) => set(t.id, { weight: v })} hint="Heavy things speed up faster as they fall." />}
-                {t.move !== 'player' && <NumberControl label="how many" value={t.count} min={1} max={12} onChange={(v) => set(t.id, { count: v })} hint="How many start in the game." />}
-              </div>
-              <div className="gbs-pick" style={{ width: '100%' }}>{LOOKS.map((e) => <button key={e} type="button" onClick={() => set(t.id, { emoji: e })} aria-label={`Look like ${e}`}>{e}</button>)}</div>
-              <button type="button" className="gbx-btn" onClick={() => { update((q) => ({ ...q, design: { ...q.design, scene: (q.design.scene ?? []).filter((x) => x.id !== t.id) }, rules: q.rules.filter((r) => r.whenArg !== t.id) })); setOpen(null); }}>Take it out of the game</button>
+            <div className="gbs-row" style={{ gridColumn: '1 / -1', flexDirection: 'column', alignItems: 'stretch' }}>
+              {/* Build Queue 867: the same settings as the pop up card on the live game */}
+              <ThingSettings p={p} t={t} update={update} />
             </div>
           )}
         </div>
@@ -69,7 +74,16 @@ export default function ScenePanel({ p, update, place }: { p: GameProject; updat
           <p className="gbx-small" style={{ gridColumn: '1 / -1', margin: 0 }}>Tap how it looks. You can change it later, or use a picture or your own drawing in Look.</p>
           <div className="gbs-pick" style={{ gridColumn: '1 / -1' }}>{LOOKS.map((e) => <button key={e} type="button" onClick={() => add(e)} aria-label={`Looks like ${e}`}>{e}</button>)}</div>
         </div>
-      ) : <button type="button" className="gbx-btn gbx-primary" onClick={() => setAdding(true)}>Add a thing</button>}
+      ) : (
+        <>
+          <button type="button" className="gbx-btn gbx-primary" onClick={() => setAdding(true)}>Add a thing</button>
+          {/* Build Queue 867: one tap adds a ready made floor, platform, wall, coin and more; every part can be changed after */}
+          <p className="gbx-small gbx-muted" style={{ margin: '6px 0 0' }}>Quick add:</p>
+          <div className="gbs-quick">
+            {QUICK.map(([label, emoji, preset]) => <button key={label} type="button" className="gbx-btn" onClick={() => add(emoji, { name: label, ...preset })}>{emoji} {label}</button>)}
+          </div>
+        </>
+      )}
     </div>
   );
 }

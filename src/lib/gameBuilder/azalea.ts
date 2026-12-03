@@ -1,6 +1,6 @@
 import {
   ACTIONS, ANIMS, HERO_LOOKS, KEYS, KIND_INFO, POWERS, SETTING_INFO, SOUNDS, STEPS, THEMES, THINGS, TRIGGERS,
-  MOVES, gameCheck, newId, ruleText, settingsOf, type BuildStep, type GameProject, type Rule, type SceneThing, type Settings, type ThingMove,
+  MOVES, POWER_EFFECTS, newPower, type PowerEffect, type PowerUp, gameCheck, newId, ruleText, settingsOf, type BuildStep, type GameProject, type Rule, type SceneThing, type Settings, type ThingMove,
 } from './model';
 import type { Specificity } from './store';
 import { PRESET_TUNES } from '../../games/gameBuilder/music';
@@ -26,6 +26,7 @@ export interface AzaleaAnswer {
   look?: Partial<Look>; // 717: how the game looks, so every request shows in the live game
   picUrls?: Record<string, string>; bgUrl?: string; // the library pictures her picture searches found
   scene?: SceneOp[]; // Build Queue 842: sandbox games, the things to add or change
+  powers?: PowerUp[]; // Build Queue 868: the game's power ups after Azalea made or changed one
 }
 /** Build Queue 842: add (id "") or change a sandbox thing. x and y are parts of the screen, or -1 to leave them. */
 export interface SceneOp { id: string; name: string; emoji: string; x: number; y: number; move: string; speed: number; count: number; size: number; remove: boolean }
@@ -177,7 +178,7 @@ export function applyScene(scene: SceneThing[], ops: SceneOp[]): SceneThing[] {
   return out;
 }
 
-export function applyAnswer(p: GameProject, a: Pick<AzaleaAnswer, 'ops' | 'design' | 'next_step' | 'code' | 'music'> & Partial<Pick<AzaleaAnswer, 'look' | 'picUrls' | 'bgUrl' | 'changes' | 'scene'>>): GameProject {
+export function applyAnswer(p: GameProject, a: Pick<AzaleaAnswer, 'ops' | 'design' | 'next_step' | 'code' | 'music'> & Partial<Pick<AzaleaAnswer, 'look' | 'picUrls' | 'bgUrl' | 'changes' | 'scene' | 'powers'>>): GameProject {
   let rules = [...p.rules];
   const settings = { ...p.settings };
   const okRule = (o: Op): Rule | null => {
@@ -213,6 +214,7 @@ export function applyAnswer(p: GameProject, a: Pick<AzaleaAnswer, 'ops' | 'desig
   if (tuneP) d.music = { kind: 'tune', notes: tuneP.notes, tempo: tuneP.tempo, wave: tuneP.wave };
   if (p.kind === 'sandbox' && a.scene?.length) d.scene = applyScene(d.scene ?? [], a.scene);
   const azNote = a.changes?.length ? { at: Date.now(), text: a.changes.slice(0, 3).join('. ') } : p.azNote;
+  if (a.powers) d.powers = a.powers;
   return { ...p, azNote, rules, settings, design: d, step: a.next_step || p.step, code: a.code ? a.code : p.code, name: d.title && p.name.startsWith('My ') ? d.title : p.name };
 }
 
@@ -572,8 +574,65 @@ export function guideAnswer(p: GameProject, said: string, history: { from: strin
   return ans;
 }
 
+// Build Queue 868 (her words: "Azalea should also make power ups when asked, including prompting the student with things
+// like "how should it work" how is it collected, where should it be found"): a short talk, one question at a time.
+// It runs here, the same every time, so every step lands in the Power ups tab where each choice can be changed.
+const PW_ASK = { how: 'How should it work?', collect: 'How is it collected?', where: 'Where should it be found?' };
+const EFFECT_WORDS: [RegExp, PowerEffect][] = [
+  [/\b(shield|safe|protect|invincible|cannot get hurt|can't get hurt)\b/, 'shield'], [/\b(fly|flying|float|wings)\b/, 'fly'], [/\b(magnet|pull)/, 'magnet'],
+  [/\b(jump|jumps|higher|bounce)\b/, 'jump'], [/\b(giant|grow|bigger|huge|big)\b/, 'giant'], [/\b(tiny|shrink|smaller|small)\b/, 'tiny'],
+  [/\b(double|two times|2x)\b/, 'double'], [/\b(freeze|frozen|stop everything)\b/, 'freeze'], [/\b(slow|slow motion)\b/, 'slow'],
+  [/\b(life|lives|heart|heal)\b/, 'life'], [/\b(fast|faster|speed|run|zoom)\b/, 'speed'],
+];
+const effectIn = (s: string) => EFFECT_WORDS.find(([re]) => re.test(s))?.[1] ?? null;
+const effectName = (e: PowerEffect) => POWER_EFFECTS.find(([k]) => k === e)?.[1] ?? e;
+export function powerTalk(p: GameProject, said: string, history: { from: string; text: string }[]): AzaleaAnswer | null {
+  if (p.kind !== 'sandbox') return null;
+  const s = said.toLowerCase();
+  const last = [...history].reverse().find((h) => h.from === 'azalea')?.text ?? '';
+  const base: AzaleaAnswer = { reply: '', specificity: 'partly', details: [], missing: [], changes: [], ops: [], design: {}, revision: false, next_step: '', code: '', source: 'guide' };
+  const powers = [...(p.design.powers ?? [])];
+  const cur = powers[powers.length - 1];
+  const secs = s.match(/(\d+)\s*(?:sec|second)/); const forever = /\b(forever|whole game|never ends|all game)\b/.test(s);
+  const patch = (w: PowerUp, x: Partial<PowerUp>) => { const i = powers.findIndex((q) => q.id === w.id); powers[i] = { ...w, ...x }; return powers[i]; };
+  if (last.includes(PW_ASK.how) && !/\bnever ?mind|no power/.test(s)) {
+    const e = effectIn(s);
+    if (!e) return { ...base, reply: `${PW_ASK.how} Tell me what it does for the player, like super speed, a shield, super jump, flying, or an extra life.`, choices: twoPlusOwn(['It makes the player super fast.', 'It gives the player a shield.']) };
+    const w = newPower(effectName(e), e);
+    if (secs) w.secs = Number(secs[1]); if (forever) w.secs = 0;
+    powers.push(w);
+    return { ...base, powers, changes: [`Made a power up: ${w.name}`], reply: `I made a ${w.name} power up. ${PW_ASK.collect} Does the player touch it, tap it, or earn it with points?`, choices: twoPlusOwn(['The player touches it.', 'The player earns it with 20 points.']) };
+  }
+  if (cur && last.includes(PW_ASK.collect)) {
+    const n = firstNum(s);
+    const collect: PowerUp['collect'] = /\b(points|score|earn)\b/.test(s) ? 'score' : /\b(tap|click|press)\b/.test(s) ? 'tap' : 'touch';
+    const w = patch(cur, { collect, ...(collect === 'score' ? { scoreAt: n ?? 10 } : {}), ...(secs ? { secs: Number(secs[1]) } : {}) });
+    if (collect === 'score') return { ...base, powers, specificity: 'specific', changes: [`The ${w.name} comes at ${w.scoreAt} points`], reply: `Done. The player gets the ${w.name} at ${w.scoreAt} points. It lasts ${w.secs ? `${w.secs} seconds` : 'until the game ends'}. Every part of it is in the Power ups tab, and each one has an i button that explains it.` };
+    return { ...base, powers, changes: [`The ${w.name} is collected by ${collect === 'tap' ? 'tapping' : 'touching'} it`], reply: `Got it, the player ${collect === 'tap' ? 'taps' : 'touches'} it. ${PW_ASK.where} A spot you pick, popping up in random places, or hidden in a breakable block?`, choices: twoPlusOwn(['A spot I pick.', 'It pops up in random places.']) };
+  }
+  if (cur && last.includes(PW_ASK.where)) {
+    const blocks = (p.design.scene ?? []).filter((t) => t.surface === 'breakable');
+    const where: PowerUp['where'] = /\b(random|anywhere|pops? up|everywhere)\b/.test(s) ? 'random' : /\b(block|break|hidden|inside)\b/.test(s) ? 'block' : 'placed';
+    const w = patch(cur, { where, ...(where === 'block' ? { blockId: blocks[0]?.id } : {}) });
+    const end = `It lasts ${w.secs ? `${w.secs} seconds` : 'until the game ends'}. You can change anything about it in the Power ups tab, and each setting has an i button that explains it.`;
+    if (where === 'placed') return { ...base, powers, specificity: 'specific', changes: [`The ${w.name} is in the game`], reply: `I put the ${w.name} in the middle of your game. Open Power ups and tap Place it to move it where you want. ${end}` };
+    if (where === 'random') return { ...base, powers, specificity: 'specific', changes: [`The ${w.name} pops up every ${w.every} seconds`], reply: `Done. A ${w.name} pops up somewhere new every ${w.every} seconds. ${end}` };
+    return { ...base, powers, specificity: 'specific', changes: [`The ${w.name} is hidden in a block`], reply: blocks.length ? `Done. The ${w.name} is hidden in the ${blocks[0].name}. Break it to get it out. ${end}` : `Done. It will hide in a breakable block, but your game has none yet. Add one in Scene: Quick add, breakable block. Then pick it in Power ups. ${end}` };
+  }
+  if (/\bpower ?-?ups?\b/.test(s) && !/\b(no|remove|delete|take out)\b/.test(s)) {
+    const e = effectIn(s.replace(/power ?-?ups?/g, ''));
+    if (e) { // they already said what it does
+      const w = newPower(effectName(e), e); if (secs) w.secs = Number(secs[1]); if (forever) w.secs = 0; powers.push(w);
+      return { ...base, powers, changes: [`Made a power up: ${w.name}`], reply: `I made a ${w.name} power up. ${PW_ASK.collect} Does the player touch it, tap it, or earn it with points?`, choices: twoPlusOwn(['The player touches it.', 'The player earns it with 20 points.']) };
+    }
+    return { ...base, specificity: 'vague', missing: ['what it does'], reply: `Let us make a power up! You do not need one, but they are fun. ${PW_ASK.how} What does it do for the player?`, choices: twoPlusOwn(['It makes the player super fast.', 'It gives the player a shield.']) };
+  }
+  return null;
+}
+
 export async function askAzalea(p: GameProject, said: string, loose: number, short = false): Promise<AzaleaAnswer> {
   const history = p.chat.slice(-16).map((m) => ({ from: m.from, text: m.text }));
+  const pt = powerTalk(p, said, history); if (pt) return pt;
   const slim = { ...p, chat: undefined, code: p.code ? p.code.slice(0, 40000) : '' };
   try {
     const ctl = new AbortController(); const t = window.setTimeout(() => ctl.abort(), p.kind === 'custom' ? 110000 : 20000);

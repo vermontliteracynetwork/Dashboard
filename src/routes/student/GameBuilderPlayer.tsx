@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { GameProject } from '../../lib/gameBuilder/model';
+import { settingsOf, type GameProject } from '../../lib/gameBuilder/model';
+import { PopCard } from './GameBuilderThing';
 import { runGame, type RunHandle } from '../../games/gameBuilder/runtime';
 import { startMusic } from '../../games/gameBuilder/music';
 import { speak } from '../../components/ReadAloud';
@@ -93,7 +94,16 @@ export function Player({ p, onClose }: { p: GameProject; onClose: (r: 'win' | 'l
 // counts as a play test.
 // Build Queue 842: "pointing" turns a tap on the live game into a spot (as parts of the screen) for the Scene tool or
 // for Azalea ("Where do you want that? Tap the spot.").
-export function LivePreview({ p, onPlayed, bare, pointing, onPoint }: { p: GameProject; onPlayed?: (r: 'win' | 'lose') => void; bare?: boolean; pointing?: string; onPoint?: (x: number, y: number) => void }) {
+export function LivePreview({ p, onPlayed, bare, pointing, onPoint, update }: { p: GameProject; onPlayed?: (r: 'win' | 'lose') => void; bare?: boolean; pointing?: string; onPoint?: (x: number, y: number) => void; update?: (f: (q: GameProject) => GameProject) => void }) {
+  // Build Queue 867 (her answers 9 and 10: "pop up card when tapped", "make changes for edits in live view for sight,
+  // test, and play immediately"): a sandbox game has Play and Edit. In Edit the game stands still at its start, a tap
+  // on a thing opens its card, a drag moves it, and a tap on empty space opens the whole game's settings.
+  const [mode, setMode] = useState<'play' | 'edit'>('play');
+  const [card, setCard] = useState<{ id: string; x: number; y: number } | null>(null);
+  const hooksSel = useRef<{ selected?: string | null }>({});
+  const camRef = useRef(0);
+  const dragRef = useRef<{ id: string | null; sx: number; sy: number; moved: boolean } | null>(null);
+  const editable = p.kind === 'sandbox' && !!update;
   const cv = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const h = useRef<RunHandle | null>(null);
@@ -121,11 +131,18 @@ export function LivePreview({ p, onPlayed, bare, pointing, onPoint }: { p: GameP
   useEffect(() => {
     if (pp.kind === 'custom' || !cv.current) return;
     setEnd(null);
-    const handle = runGame(cv.current, pp, { sound: running && sound, onEnd: (r) => { setEnd(r); played.current?.(r); } }); h.current = handle;
+    const editing = editable && mode === 'edit';
+    const hooks = { sound: running && sound && !editing, edit: editing, selected: hooksSel.current.selected ?? null, camStart: camRef.current, onEnd: (r: 'win' | 'lose') => { setEnd(r); played.current?.(r); } };
+    hooksSel.current = hooks;
+    const handle = runGame(cv.current, pp, hooks); h.current = handle;
     if (!running) { const t = window.setTimeout(() => handle.stop(), 120); return () => { window.clearTimeout(t); handle.stop(); }; }
     return () => handle.stop();
-  }, [pp, round, sound, running]);
+  }, [pp, round, sound, running, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { hooksSel.current.selected = card?.id ?? null; }, [card]);
   const start = () => { setChanged(false); setEnd(null); setRunning(true); setRound((r) => r + 1); window.setTimeout(() => box.current?.focus(), 0); };
+  const editing = editable && mode === 'edit';
+  const ww = p.kind === 'sandbox' ? Math.max(1, settingsOf(p).worldWidth || 1) : 1;
+  const at = (e: React.PointerEvent) => { const c = cv.current!; const b = c.getBoundingClientRect(); const k = Math.min(b.width / c.width, b.height / c.height); const ox = (b.width - c.width * k) / 2, oy = (b.height - c.height * k) / 2; return [(e.clientX - b.left - ox) / k, (e.clientY - b.top - oy) / k] as [number, number]; };
   const keyMap: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: pp.kind === 'platformer' ? 'jump' : 'up', ArrowDown: 'down', ' ': 'jump' };
   const hold = (k: string) => ({
     onPointerDown: (e: React.PointerEvent) => { e.preventDefault(); box.current?.focus(); h.current?.press(k, true); },
@@ -137,6 +154,12 @@ export function LivePreview({ p, onPlayed, bare, pointing, onPoint }: { p: GameP
       onKeyUp={(e) => { const k = keyMap[e.key]; if (k) h.current?.press(k, false); }}>
       <div className="gbp-head">
         {!bare && <b>Live game</b>}
+        {editable && (
+          <span className="gbp-mode" role="group" aria-label="Play or edit">
+            <button type="button" className={mode === 'play' ? 'on' : ''} aria-pressed={mode === 'play'} onClick={() => { setMode('play'); setCard(null); setRunning(true); }}>Play</button>
+            <button type="button" className={mode === 'edit' ? 'on' : ''} aria-pressed={mode === 'edit'} onClick={() => { setMode('edit'); setRunning(true); }}>Edit</button>
+          </span>
+        )}
         <span className="gbp-grow" />
         {running && pp.kind !== 'custom' && <button type="button" className="gbx-link" onClick={() => setSound((s) => !s)}>{sound ? 'Sound on' : 'Sound off'}</button>}
         {changed && running && <span className="gbp-updated">Updated</span>}
@@ -147,13 +170,38 @@ export function LivePreview({ p, onPlayed, bare, pointing, onPoint }: { p: GameP
         {note && <div className="gbp-aznote" role="status"><b>Azalea changed:</b> {note}</div>}
         {pp.kind === 'custom'
           ? (pp.code ? (running ? <iframe key={round} title="Live game" sandbox="allow-scripts" srcDoc={pp.code} className="gbp-frame" /> : null) : <p className="gbp-empty">Your game shows up here after Azalea builds it.</p>)
-          : <canvas ref={cv} width={960} height={540} className={pointing ? 'gbp-pointing' : ''} onPointerDown={(e) => { const c = cv.current; if (!c) return; const b = c.getBoundingClientRect(); const k = Math.min(b.width / c.width, b.height / c.height); const ox = (b.width - c.width * k) / 2, oy = (b.height - c.height * k) / 2; const x = (e.clientX - b.left - ox) / k, y = (e.clientY - b.top - oy) / k; if (pointing && onPoint) { onPoint(Math.max(0, Math.min(1, x / c.width)), Math.max(0, Math.min(1, y / c.height))); return; } if (!running || !h.current) return; box.current?.focus(); h.current.tap(x, y); }} />}
+          : <canvas ref={cv} width={960} height={540} className={pointing ? 'gbp-pointing' : ''}
+              onPointerDown={(e) => {
+                const c = cv.current; if (!c) return; const [x, y] = at(e);
+                const cam = h.current?.cam?.() ?? 0; camRef.current = cam;
+                if (pointing && onPoint) { onPoint(Math.max(0, Math.min(ww, (x + cam) / c.width)), Math.max(0, Math.min(1, y / c.height))); return; }
+                if (editing) { dragRef.current = { id: h.current?.pick?.(x, y) ?? null, sx: x, sy: y, moved: false }; c.setPointerCapture?.(e.pointerId); return; }
+                if (!running || !h.current) return; box.current?.focus(); h.current.tap(x, y);
+              }}
+              onPointerMove={(e) => {
+                const d = dragRef.current; if (!d || !d.id) return; const [x, y] = at(e);
+                if (!d.moved && Math.hypot(x - d.sx, y - d.sy) < 10) return;
+                d.moved = true; h.current?.drag?.(d.id, x, y);
+              }}
+              onPointerUp={(e) => {
+                const d = dragRef.current; dragRef.current = null; const c = cv.current; if (!d || !c || !update) return; const [x, y] = at(e);
+                const cam = h.current?.cam?.() ?? 0;
+                if (d.moved && d.id) {
+                  const id = d.id, nx = Math.max(0, Math.min(ww, (x + cam) / c.width)), ny = Math.max(0, Math.min(1, y / c.height));
+                  update((q) => ({ ...q, design: { ...q.design, scene: (q.design.scene ?? []).map((t) => (t.id === id ? { ...t, x: nx, y: ny } : t)), powers: (q.design.powers ?? []).map((w) => (w.id === id ? { ...w, x: nx, y: ny } : w)) } }));
+                  return;
+                }
+                setCard({ id: d.id ?? '', x: x / c.width, y: y / c.height });
+              }} />}
+        {editing && !card && <div className="gbp-editnote">Edit: tap a thing to change it, drag to move it, tap empty space for the whole game</div>}
+        {editing && ww > 1 && <><button type="button" className="gbp-pan l" aria-label="Slide the world left" onClick={() => { h.current?.pan?.(-480); camRef.current = h.current?.cam?.() ?? 0; }}>◀</button><button type="button" className="gbp-pan r" aria-label="Slide the world right" onClick={() => { h.current?.pan?.(480); window.setTimeout(() => { camRef.current = h.current?.cam?.() ?? 0; }, 50); }}>▶</button></>}
+        {editing && card && update && <PopCard p={p} id={card.id} update={update} x={card.x} y={card.y} onClose={() => setCard(null)} />}
         {pointing && <div className="gbp-point-note" role="status">{pointing}</div>}
         {!running && (pp.kind !== 'custom' || pp.code) && <div className="gbp-end"><b>Paused</b><button type="button" className="gbx-btn gbx-primary gbx-big" onClick={start}>Keep playing</button></div>}
         {running && end && <div className="gbp-end"><b>{end === 'win' ? 'You won!' : 'Game over'}</b><button type="button" className="gbx-btn gbx-primary" onClick={start}>Test it again</button></div>}
       </div>
-      {running && pp.kind === 'platformer' && <div className="gbp-pad"><button type="button" {...hold('left')} aria-label="Left">Left</button><button type="button" {...hold('right')} aria-label="Right">Right</button><span className="gbp-grow" /><button type="button" {...hold('jump')}>Jump</button></div>}
-      {running && (pp.kind === 'maze' || (pp.kind === 'sandbox' && (pp.design.scene ?? []).some((t) => t.move === 'player'))) && <div className="gbp-pad"><button type="button" {...hold('left')}>Left</button><button type="button" {...hold('up')}>Up</button><button type="button" {...hold('down')}>Down</button><button type="button" {...hold('right')}>Right</button></div>}
+      {running && !editing && pp.kind === 'platformer' && <div className="gbp-pad"><button type="button" {...hold('left')} aria-label="Left">Left</button><button type="button" {...hold('right')} aria-label="Right">Right</button><span className="gbp-grow" /><button type="button" {...hold('jump')}>Jump</button></div>}
+      {running && !editing && (pp.kind === 'maze' || (pp.kind === 'sandbox' && (pp.design.scene ?? []).some((t) => t.move === 'player'))) && <div className="gbp-pad"><button type="button" {...hold('left')}>Left</button><button type="button" {...hold('up')}>Up</button><button type="button" {...hold('down')}>Down</button><button type="button" {...hold('right')}>Right</button></div>}
     </div>
   );
 }

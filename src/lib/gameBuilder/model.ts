@@ -31,11 +31,93 @@ export interface SceneThing {
   size: number;    // 1 small, 2 medium, 3 big
   scale?: number;  // Build Queue 862: size in percent, like Scratch (25 to 300); wins over size when set
   weight?: number; // Build Queue 862: 1 light to 10 heavy: how fast a falling thing speeds up with gravity
+  // Build Queue 867 (her words: "those settings arent always perminate and native for the game everywhere an all
+  // assets, they can be specific to just one or a few things"): a thing's own settings. Left out, the thing uses the
+  // game's setting (her answer 2: "game wide should be default for all until changed by student").
+  gravity?: number;   // 0 to 10; 0 floats up and away off the top of the screen (her answer 1)
+  falls?: boolean;    // pulled down by gravity and lands on floors (the player always is in side view)
+  bounce?: number; slippery?: number; jumpHeight?: number;
+  surface?: Surface;  // what it is to stand on or bump into
+  blocks?: number;    // a platform's width, in blocks (1 to 20)
+  job?: ThingJob;     // what it does when the player touches it
+  jobNum?: number;    // points, seconds or lives for the job
+  jobArg?: string;    // a power up, a message, or the thing a teleport sends you to
 }
+// Build Queue 867: what a thing is to stand on (her answers 3 and 4: a choice on each thing, all kinds, plus breakable).
+export type Surface = 'none' | 'solid' | 'floor' | 'oneway' | 'moving' | 'falling' | 'bouncy' | 'ice' | 'ladder' | 'breakable';
+export const SURFACES: [Surface, string, string][] = [
+  ['none', 'not something to stand on', 'The player goes right through it.'],
+  ['solid', 'solid wall or block', 'Nothing goes through it, from any side.'],
+  ['floor', 'floor (all the way across)', 'Ground that goes across the whole world at this height.'],
+  ['oneway', 'platform you can jump up through', 'Stand on top. Jump up through it from below.'],
+  ['moving', 'moving platform', 'Goes left and right and carries the player.'],
+  ['falling', 'falling platform', 'Drops a moment after the player stands on it.'],
+  ['bouncy', 'bouncy (trampoline)', 'Throws the player up high.'],
+  ['ice', 'ice', 'Slippery: the player keeps sliding.'],
+  ['ladder', 'ladder or vine (climb it)', 'Hold up or down to climb. No falling while on it.'],
+  ['breakable', 'breakable block', 'Walk into it or jump on it: it cracks, then breaks.'],
+];
+// Build Queue 867 (her answer 6): built-in jobs any thing can have.
+export type ThingJob = 'none' | 'collect' | 'hurt' | 'heal' | 'key' | 'door' | 'checkpoint' | 'goal' | 'power' | 'teleport' | 'talk';
+export const JOBS: [ThingJob, string, string][] = [
+  ['none', 'nothing (only my rules)', 'It only does what your rules say.'],
+  ['collect', 'collect it for points (like a coin)', 'Touch it: it disappears and you get points.'],
+  ['hurt', 'hurts the player (lose a life)', 'Touch it and you lose a life.'],
+  ['heal', 'gives a life (like a heart)', 'Touch it to get lives back.'],
+  ['key', 'key', 'Pick it up. It opens one door.'],
+  ['door', 'locked door', 'Solid until the player has a key.'],
+  ['checkpoint', 'checkpoint', 'Touch it: after losing a life you come back here.'],
+  ['goal', 'goal (win the game)', 'Touch it to win.'],
+  ['power', 'power up', 'Touch it to get a power up for some seconds.'],
+  ['teleport', 'teleport', 'Touch it to jump to another thing.'],
+  ['talk', 'talks (message)', 'Touch it to show a message.'],
+];
 export const MOVES: [ThingMove, string][] = [['still', 'stays still'], ['player', 'the player moves it'], ['leftright', 'goes left and right'], ['updown', 'goes up and down'], ['chase', 'chases the player'], ['wander', 'wanders around'], ['fall', 'falls from the top']];
+
+// Build Queue 868 (her words: "make an easy defined section for making power ups ... how should it work, how is it
+// collected, where should it be found"): a power up the student designs. Power ups are not needed to make a game.
+export type PowerEffect = 'speed' | 'jump' | 'shield' | 'giant' | 'tiny' | 'double' | 'freeze' | 'fly' | 'magnet' | 'life' | 'slow';
+export interface PowerUp {
+  id: string; name: string; emoji: string;
+  effect: PowerEffect; strength: number; secs: number; // strength 1 to 10; secs 0 means until the game ends
+  collect: 'touch' | 'tap' | 'score';  // how the player gets it
+  scoreAt?: number;                     // for 'score': the score that gives it
+  where: 'placed' | 'random' | 'block'; // where it is found: a spot they pick, popping up anywhere, or inside a breakable block
+  x?: number; y?: number; count?: number; every?: number; blockId?: string;
+  respawn: boolean; sound: string; message: string;
+}
+export const POWER_EFFECTS: [PowerEffect, string, string][] = [
+  ['speed', 'super speed', 'The player runs faster.'],
+  ['jump', 'super jump', 'The player jumps higher.'],
+  ['shield', 'shield', 'Nothing can hurt the player.'],
+  ['giant', 'giant', 'The player grows big.'],
+  ['tiny', 'tiny', 'The player shrinks small, to fit through gaps.'],
+  ['double', 'double points', 'Every point counts two times.'],
+  ['freeze', 'freeze everything', 'Everything else stops moving.'],
+  ['slow', 'slow motion', 'Everything else moves slowly.'],
+  ['fly', 'flying', 'No gravity for the player. Move up and down in the air.'],
+  ['magnet', 'magnet', 'Coins and things to collect fly to the player.'],
+  ['life', 'extra life', 'Gives one more life right away.'],
+];
+export const POWER_COLLECT: [PowerUp['collect'], string, string][] = [
+  ['touch', 'touch it', 'The player walks into it to get it.'],
+  ['tap', 'tap it', 'Tap it on the screen to get it.'],
+  ['score', 'earn it with points', 'The player gets it when the score reaches a number. Nothing to find.'],
+];
+export const POWER_WHERE: [PowerUp['where'], string, string][] = [
+  ['placed', 'a spot I pick', 'You put it where you want in the game.'],
+  ['random', 'pops up in random places', 'It shows up somewhere new every few seconds.'],
+  ['block', 'hidden in a breakable block', 'Break the block and it comes out.'],
+];
+export const POWER_LOOKS = ['⚡', '⭐', '🍄', '💎', '🛡️', '🚀', '🧲', '❤️', '🍬', '🪶', '🔥', '❄️', '🌈', '🍀', '🎁', '⏳'];
+export function newPower(name = 'power up', effect: PowerEffect = 'speed'): PowerUp {
+  const look: Partial<Record<PowerEffect, string>> = { speed: '⚡', jump: '🪶', shield: '🛡️', giant: '🍄', tiny: '🍬', double: '⭐', freeze: '❄️', slow: '⏳', fly: '🚀', magnet: '🧲', life: '❤️' };
+  return { id: `pw${rid()}`, name, emoji: look[effect] ?? '⚡', effect, strength: 5, secs: 8, collect: 'touch', where: 'placed', x: 0.5, y: 0.5, count: 1, every: 10, respawn: false, sound: 'zap', message: '' };
+}
 
 export interface Design {
   scene?: SceneThing[]; // sandbox games only
+  powers?: PowerUp[];   // Build Queue 868
   title: string;
   hero: string;       // a look id from HERO_LOOKS
   heroColor: string;
@@ -60,6 +142,8 @@ export interface Settings {
   // Build Queue 862 (her words: "add more setting sliders, toggles, number inputs (ex. size, scale, weight, gravity)"):
   heroSize: number; weight: number; bounce: number; slippery: number; doubleJump: number; coins: number; enemies: number;
   sideView: number; wrap: number; thingSize: number;
+  // Build Queue 867: a world wider than the screen, the background, and what losing a life does (her answers 5 and 7).
+  worldWidth: number; bgScroll: number; lifeLoss: number; outOfLives: number; hearts: number;
 }
 
 export interface ChatMsg { id: string; from: 'student' | 'azalea'; text: string; at: string; voice?: boolean; choices?: string[] }
@@ -105,8 +189,8 @@ export const THINGS: Record<GameKind, [string, string][]> = {
 // A sandbox game's things come from its own scene. The editor and player set the list for the game that is open.
 let sandboxThings: [string, string][] = [];
 Object.defineProperty(THINGS, 'sandbox', { get: () => sandboxThings, enumerable: true });
-export function setSandboxThings(scene: SceneThing[] | undefined) {
-  sandboxThings = (scene ?? []).map((t) => [t.id, t.name] as [string, string]);
+export function setSandboxThings(scene: SceneThing[] | undefined, powers: PowerUp[] = []) {
+  sandboxThings = (scene ?? []).map((t) => [t.id, t.name] as [string, string]).concat(powers.filter((w) => w.collect !== 'score').map((w) => [w.id, w.name] as [string, string]));
 }
 
 export const HERO_LOOKS: [string, string][] = [
@@ -128,24 +212,29 @@ export const theme = (id: string) => THEMES.find((t) => t.id === id) ?? THEMES[0
 // a slider with a number box (and minus and plus buttons), or an on and off switch, in groups. Each one changes the
 // live game, the "set" block can change it during play, and Azalea can suggest it ("Try changing the gravity to 3").
 export type SettingGroup = 'Player' | 'World' | 'Danger' | 'Game';
-export interface SettingSpec { label: string; min: number; max: number; kinds: GameKind[]; group: SettingGroup; type?: 'slider' | 'toggle'; step?: number; hint: string }
+export interface SettingSpec { label: string; min: number; max: number; kinds: GameKind[]; group: SettingGroup; type?: 'slider' | 'toggle' | 'choice'; choices?: string[]; step?: number; hint: string }
 export const SETTING_INFO: Record<keyof Settings, SettingSpec> = {
   heroSpeed: { label: 'player speed', min: 1, max: 10, kinds: ['platformer', 'maze', 'sandbox'], group: 'Player', hint: 'How fast the player moves.' },
   heroSize: { label: 'player size', min: 1, max: 10, kinds: ['platformer', 'sandbox'], group: 'Player', hint: 'How big the player is. 5 is normal.' },
   jumpHeight: { label: 'jump height', min: 1, max: 10, kinds: ['platformer', 'sandbox'], group: 'Player', hint: 'How high the player jumps.' },
   weight: { label: 'player weight', min: 1, max: 10, kinds: ['platformer', 'sandbox'], group: 'Player', hint: 'Heavy players speed up and stop slowly and fall faster. Light players turn fast.' },
   doubleJump: { label: 'double jump', min: 0, max: 1, kinds: ['platformer', 'sandbox'], group: 'Player', type: 'toggle', hint: 'Jump again in the air.' },
-  gravity: { label: 'gravity', min: 1, max: 10, kinds: ['platformer', 'sandbox'], group: 'World', hint: 'How hard things pull down. Low gravity is floaty, like the moon.' },
+  gravity: { label: 'gravity', min: 0, max: 10, kinds: ['platformer', 'sandbox'], group: 'World', hint: 'How hard things pull down. Low gravity is floaty, like the moon. 0 means things float up and away.' },
   bounce: { label: 'bounciness', min: 0, max: 10, kinds: ['platformer', 'sandbox'], group: 'World', hint: 'How much the player bounces when landing. 0 is no bounce.' },
   slippery: { label: 'slippery ground', min: 0, max: 10, kinds: ['platformer', 'sandbox'], group: 'World', hint: 'Like ice: the player keeps sliding after you let go.' },
   sideView: { label: 'side view (falling)', min: 0, max: 1, kinds: ['sandbox'], group: 'World', type: 'toggle', hint: 'On: the player falls to the ground and jumps with the up button, like a platformer. Off: the player moves in every direction.' },
   wrap: { label: 'wrap around the edges', min: 0, max: 1, kinds: ['sandbox'], group: 'World', type: 'toggle', hint: 'On: things that go off one side come back on the other side.' },
   thingSize: { label: 'size of everything', min: 1, max: 10, kinds: ['sandbox'], group: 'World', hint: 'Makes every thing in the game bigger or smaller. 5 is normal.' },
+  worldWidth: { label: 'world width (screens)', min: 1, max: 6, kinds: ['sandbox'], group: 'World', hint: '1 is one screen. More screens make a long world, and the screen follows the player.' },
+  bgScroll: { label: 'background moves with the player', min: 0, max: 1, kinds: ['sandbox'], group: 'World', type: 'toggle', hint: 'On: the background slides slowly as the player goes. Off: the background stays still.' },
   level: { label: 'level length', min: 1, max: 5, kinds: ['platformer', 'maze'], group: 'World', hint: 'How long the level is.' },
   coins: { label: 'coins', min: 0, max: 6, kinds: ['platformer'], group: 'World', hint: 'How many coins in each spot.' },
   enemySpeed: { label: 'enemy speed', min: 0, max: 10, kinds: ['platformer', 'maze'], group: 'Danger', hint: 'How fast the enemies move. 0 means they stand still.' },
   enemies: { label: 'how many enemies', min: 0, max: 10, kinds: ['platformer'], group: 'Danger', hint: '0 is none, 10 is one on every hill.' },
-  lives: { label: 'lives', min: 1, max: 9, kinds: ['platformer', 'maze', 'sandbox'], group: 'Game', hint: 'How many tries before game over.' },
+  lives: { label: 'lives', min: 0, max: 9, kinds: ['platformer', 'maze', 'sandbox'], group: 'Game', hint: 'How many tries before game over. 0 means lives never run out.' },
+  hearts: { label: 'show hearts', min: 0, max: 1, kinds: ['sandbox'], group: 'Game', type: 'toggle', hint: 'Show the lives as hearts at the top of the screen.' },
+  lifeLoss: { label: 'after losing a life', min: 0, max: 2, kinds: ['sandbox'], group: 'Game', type: 'choice', choices: ['stay where you are', 'go back to the start', 'go back to the last checkpoint'], hint: 'Where the player goes after losing a life.' },
+  outOfLives: { label: 'when lives run out', min: 0, max: 2, kinds: ['sandbox'], group: 'Game', type: 'choice', choices: ['game over', 'start the level over', 'back to the last checkpoint with full lives'], hint: 'What happens when the last life is gone.' },
   timer: { label: 'timer seconds', min: 0, max: 300, kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'], group: 'Game', step: 10, hint: '0 means no timer.' },
   tileColors: { label: 'tile colors', min: 3, max: 5, kinds: ['match3'], group: 'Game', hint: 'Fewer colors make matches easier.' },
 };
@@ -157,7 +246,10 @@ export const TRIGGERS: { id: string; label: string; arg?: 'thing' | 'key'; num?:
   { id: 'touch', label: 'when the player touches', arg: 'thing', kinds: ['platformer', 'maze', 'sandbox'] },
   { id: 'tap', label: 'when the player taps', arg: 'thing', kinds: ['clicker', 'sandbox'] },
   { id: 'match', label: 'when tiles match:', arg: 'thing', kinds: ['match3'] },
-  { id: 'key', label: 'when this button is pressed:', arg: 'key', kinds: ['platformer', 'maze'] },
+  { id: 'key', label: 'when this button is pressed:', arg: 'key', kinds: ['platformer', 'maze', 'sandbox'] },
+  { id: 'land', label: 'when the player lands on', arg: 'thing', kinds: ['sandbox'] },
+  { id: 'break', label: 'when this breaks:', arg: 'thing', kinds: ['sandbox'] },
+  { id: 'loselife', label: 'when the player loses a life', kinds: ['sandbox'] },
   { id: 'score', label: 'when the score reaches', num: 'score', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'every', label: 'every', num: 'seconds', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'allgone', label: 'when every one is gone:', arg: 'thing', kinds: ['platformer', 'maze', 'sandbox'] },
@@ -184,6 +276,9 @@ export const ACTIONS: { id: string; label: string; arg?: 'thing' | 'setting' | '
   { id: 'addTime', label: 'change time by', num: 'seconds', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'bounce', label: 'bounce the hero up', kinds: ['platformer'] },
   { id: 'restart', label: 'send the hero back to the start', kinds: ['platformer', 'maze', 'sandbox'] },
+  { id: 'checkpoint', label: 'save a checkpoint here', kinds: ['sandbox'] },
+  { id: 'toCheckpoint', label: 'send the player to the last checkpoint', kinds: ['sandbox'] },
+  { id: 'jumpUp', label: 'make the player jump', kinds: ['sandbox'] },
   { id: 'win', label: 'win the game', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'lose', label: 'game over', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
 ];
@@ -226,7 +321,8 @@ export function starterRules(kind: GameKind): Rule[] {
 }
 
 export const DEFAULT_SETTINGS: Settings = { heroSpeed: 5, jumpHeight: 5, gravity: 5, enemySpeed: 3, lives: 3, timer: 0, level: 2, tileColors: 4,
-  heroSize: 5, weight: 5, bounce: 0, slippery: 0, doubleJump: 0, coins: 3, enemies: 7, sideView: 0, wrap: 0, thingSize: 5 };
+  heroSize: 5, weight: 5, bounce: 0, slippery: 0, doubleJump: 0, coins: 3, enemies: 7, sideView: 0, wrap: 0, thingSize: 5,
+  worldWidth: 1, bgScroll: 1, lifeLoss: 1, outOfLives: 0, hearts: 1 };
 /** Build Queue 862: a project's settings with the new ones filled in for games made before them. */
 export const settingsOf = (p: Pick<GameProject, 'settings'>): Settings => ({ ...DEFAULT_SETTINGS, ...p.settings });
 
