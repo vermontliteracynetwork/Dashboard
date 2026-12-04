@@ -7,6 +7,7 @@
 export interface Credit { what: string; credit: string }
 
 export const CREDITS: Credit[] = [
+  { what: 'Computer winter theme', credit: 'Christmas dog art by Stefanie Shank (personal use license, approved 2026-12-04)' },
   { what: 'Buttons, panels and icons', credit: 'Graphics created by Penzilla Design' },
   { what: 'Farm animals', credit: 'Farm animal models: "Poly by Google" and jeremy, via Poly Pizza (CC BY)' },
   { what: 'Castle Defense', credit: 'Castle model: "Low Poly Castle" by treymill33, via Sketchfab (CC BY 4.0)' },
