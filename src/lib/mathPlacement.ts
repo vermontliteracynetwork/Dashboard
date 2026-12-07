@@ -386,12 +386,22 @@ export interface PlacementResult {
   topics: { id: string; status: TopicStatus; asked: number; right: number }[];
 }
 
+// Build Queue 877 (her words: "does 3.5 mean ... their score kind of understanding skills between 3rd and 4th grade? If
+// that's the case, keep it as is. And then if it goes below 3rd grade, just say below 3rd grade, and then above 5th
+// grade, say above"): the number is a grade equivalent. 3.5 means halfway through 3rd grade skills (between the start of
+// 3rd grade and the start of 4th). Under 3 reads "below 3rd grade"; grade 6 reads as 6th grade (the IM grade 6 skills);
+// past that, "above 6th grade".
+const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'];
 export function levelLabel(level: number): string {
+  if (level < 3) return 'below 3rd grade';
+  if (level >= 7) return 'above 6th grade';
   const g = Math.floor(level);
   const f = level - g;
   const part = f < 0.34 ? 'early' : f < 0.67 ? 'middle of' : 'late';
-  return `${part} grade ${g}`;
+  return `${part} ${ORD[g]} grade`;
 }
+/** What the grade numbers mean, for an i button. */
+export const LEVEL_HELP = 'The number is a grade equivalent. 3.0 is the start of 3rd grade skills, 3.5 is halfway through 3rd grade, and 4.0 is the start of 4th grade. Below 3.0 reads as below 3rd grade.';
 
 /**
  * Each topic's status from the estimate and the answers. Learn now: a topic
@@ -450,6 +460,9 @@ export interface CheckInSettings {
   /** Build Queue 788: questions in the test, 10 to 50 */
   /** Build Queue 828: the grade equivalent to start at; left out = where the last assessment ended (5.0 the first time) */
   startAt?: number | null;
+  /** Build Queue 880 (her words: "Setting 1 ... a combination of the two. 2, set just based on prior assessment to start. And 3,
+   *  set at like a current level"): combined (default), the latest assessment only, or the level in startAt */
+  startFrom?: 'combined' | 'assessment' | 'set';
   /** Build Queue 834: other questions per word problem (8 = her 1 to 8); 0 = no word problems */
   wordEvery?: number;
   maxItems: number;

@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-07-more-math",
+    date: "2026-12-07",
+    icon: "🧮",
+    title: "Lots more math questions",
+    body: "Math practice has over a thousand new questions, from 2nd grade math up to 6th grade. A question you get right two times in a row takes a rest, so you see new ones and the ones you are still learning. After a miss, the next question is a little easier.",
+  },
+  {
     id: "2026-12-07-adaptive-math",
     date: "2026-12-07",
     icon: "🧮",

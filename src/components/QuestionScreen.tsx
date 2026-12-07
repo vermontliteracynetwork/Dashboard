@@ -65,7 +65,7 @@ export interface QuestionScreenProps {
   imageAlt?: string;
   onCorrectAnswer: () => void;
   // Optional: told about each wrong pick (Buff Doge's Gym counts first-try answers for its dice).
-  onWrongAnswer?: () => void;
+  onWrongAnswer?: (given?: string) => void;
   onExit: () => void;
   // Direct teacher report (2026-09-30): a student who genuinely doesn't
   // know a question's answer had no way forward except guessing among the
@@ -275,7 +275,7 @@ function QuestionScreenInner({
     if (answeredCorrectly || feedback === 'wrong' || reading) return;
     if (qlog.current && !qlog.current.done) qlog.current.tries.push(said ?? choices[i] ?? String(i));
     // Build Queue 505: the answer counts toward how often this question comes back (missed ones come back more).
-    recordAnswer(keyOfQuestion({ prompt, typed }), i === correctIndex);
+    recordAnswer(keyOfQuestion({ prompt, typed }), i === correctIndex, choices[i]);
     playAnswer(i === correctIndex);
     if (i === correctIndex) {
       closeLog('right');
@@ -298,7 +298,7 @@ function QuestionScreenInner({
         if (FAST_MISSES.length >= 4) { FAST_MISSES.length = 0; openCheckOnPet('spam'); }
       }
       shownAt.current = now;
-      onWrongAnswer?.();
+      onWrongAnswer?.(choices[i]);
       // Build Queue 263: mark it wrong and move on to the next question by itself.
       if (onSkip) advanceTimer.current = window.setTimeout(() => onSkip(), 1400);
     }

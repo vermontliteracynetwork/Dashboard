@@ -24,6 +24,7 @@ import {
   breakLengths,
 } from '../../lib/mathPlacement';
 import { makeId } from '../../lib/id';
+import { combinedLevel } from '../../lib/adaptivePractice';
 import { type BreakOption } from '../../lib/assessmentBreak';
 import { reviewSet } from '../../lib/placementAnalysis';
 import { Calculator, Scratchpad } from '../../components/QuestionTools';
@@ -219,7 +220,11 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       if (!preview) onSave({ ...saved, current: s });
       return;
     }
-    const from = settings.startAt ?? startLevelFor(bank, saved.sessions);
+    // Build Queue 880: combined (assessments and practice), the latest assessment, or the level she set
+    const lastLevel = startLevelFor(bank, saved.sessions);
+    const from = settings.startFrom === 'set' ? (settings.startAt ?? lastLevel)
+      : settings.startFrom === 'assessment' ? (settings.startAt ?? lastLevel)
+      : settings.startAt ?? (student ? combinedLevel(student.id, lastLevel) : lastLevel);
     // Build Queue 859: no question from an earlier assessment (the one set aside here counts too)
     const before = [...(saved.sessions ?? []), ...(left && !left.finishedAt ? [left] : [])];
     // Build Queue 860: and it starts from what the earlier ones showed about each concept

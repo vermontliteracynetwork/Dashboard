@@ -1,6 +1,7 @@
 import { useStore } from '../store/store';
 import type { MCQuestion } from '../types';
 import { conceptBefore, conceptEvidence, withReserve, type PlacementBank, type PlacementItem, type PlacementSession } from './mathPlacement';
+import { EXTRA_BEFORE, EXTRA_TOPICS, generatedItems } from './mathGenerated';
 
 // Build Queue 846 (her words: "create an engine for an adaptive learning program based on the referencing curriculum
 // that runs similarly to test mode: adding easier questions when quesitons arent correctly answered and adding more
@@ -26,7 +27,7 @@ import { conceptBefore, conceptEvidence, withReserve, type PlacementBank, type P
 export interface AdaptState {
   theta: number; step: number; lastDir: 0 | 1 | -1; run: number;
   recent: string[];                          // item ids, newest last (last 25)
-  stats: Record<string, [number, number] | [number, number, 0 | 1]>;   // item id -> [right, wrong, last answer wrong (872)]
+  stats: Record<string, Stat>;   // item id -> [right, wrong, last answer wrong (872), right in a row (878)]
   answered: number; right: number;
   topics: Record<string, [number, number]>;  // topic -> [right, wrong]
   since: number;                             // others since the last word problem
@@ -39,7 +40,20 @@ export interface AdaptState {
   back?: { topic: string; left: number };
   /** starting estimates from the latest assessment, topic -> level */
   seeds?: Record<string, number>;
+  /** Build Queue 882: the last miss in a skill, so the next question in that skill is easier */
+  lastMiss?: { topic: string; diff: number };
+  /** Build Queue 883: the teacher's settings for this student */
+  ctrl?: AdaptControls;
+  /** Build Queue 883: every answer, newest last (the last 600), for her report */
+  log?: AdaptLogEntry[];
 }
+export type Stat = [number, number] | [number, number, 0 | 1] | [number, number, 0 | 1, number];
+/** Build Queue 883: what she sets per student. focus: only these skills; skip: never these skills; start: where practice starts. */
+export interface AdaptControls { focus?: string[]; skip?: string[]; start?: StartSetting }
+/** Build Queue 880 and 883: where an assessment or practice starts: combined (assessments and practice), the latest assessment, or a level she sets. */
+export interface StartSetting { mode: 'combined' | 'assessment' | 'set'; level?: number }
+/** One answer (the question's words, skill and answer come from the bank by id, so the saved row stays small). */
+export interface AdaptLogEntry { id: string; correct: boolean; given?: string; ms?: number; at: string; level: number; where?: 'game' | 'assignment' }
 
 /** Build Queue 852: a student's estimate on one skill. */
 export interface Skill {
@@ -55,16 +69,20 @@ export interface Skill {
 export type SkillStatus = 'new' | 'learning' | 'mastered' | 'review';
 export const skillStatus = (k?: Skill): SkillStatus => !k || (!k.n && !k.m) ? 'new' : k.m ? 'mastered' : k.nr ? 'review' : 'learning';
 
-const MIN = 3, MAX = 5.95, MIN_STEP = 0.15, MAX_STEP = 0.5;
+// Build Queue 875: the practice engine reaches down to 2nd grade skills and up to 6th grade ones
+const MIN = 2.2, MAX = 6.95, MIN_STEP = 0.15, MAX_STEP = 0.5;
 // Build Queue 852 (the 847 report, 6.1 and 6.2): aim for about 80% right (on the Elo curve below, a question about 0.35
 // under the skill's level), review a mastered skill 1 question in 5, step back after 2 misses in a row, and call a
 // skill mastered at about 85% right over its last 10 answers on at least 2 different days.
-const ELO = 4, AIM = 0.35, REVIEW_EVERY = 5, BACK_FOR = 3, MASTER_N = 10, MASTER_RIGHT = 9, MASTER_DAYS = 2;
+// Build Queue 879 (her words: "Mastery should definitely be more than 9 out of 10 questions" and "need a lot of
+// repetition"): mastered is 19 of the last 20 right on 3 or more days. Build Queue 881: 1 word problem in 15.
+const ELO = 4, AIM = 0.35, REVIEW_EVERY = 5, BACK_FOR = 3, MASTER_N = 20, MASTER_RIGHT = 19, MASTER_DAYS = 3, WORD_EVERY = 15;
 const today = () => new Date().toLocaleDateString('en-CA');
 export const adaptOwner = (id: string) => `adapt:${id}`;
 
 let bank: PlacementBank | null = null;
-let assessBank: PlacementBank | null = null; // the assessments' questions (both banks), to read their answers
+let assessBank: PlacementBank | null = null;
+let assessOnly: PlacementItem[] = []; // Build Queue 875: her assessment questions, only when a skill's practice questions run out // the assessments' questions (both banks), to read their answers
 let loading: Promise<void> | null = null;
 export function loadAdaptiveBank(): Promise<void> {
   loading ??= Promise.all([import('./mathCurriculum/placementBank.json'), import('./mathCurriculum/practiceBank.json')]).then(([a, b]) => {
@@ -73,9 +91,14 @@ export function loadAdaptiveBank(): Promise<void> {
     // for the assessment (and never one with the same words as an assessment question)
     const seen = new Set<string>(A.items.map((i) => `${i.prompt}|${i.answer}|${i.image ?? ''}`));
     const items = B.items.filter((i) => { const k = `${i.prompt}|${i.answer}|${i.image ?? ''}`; if (seen.has(k) || !i.choices?.length) return false; seen.add(k); return true; });
-    bank = { ...A, items };
+    // Build Queue 875: many more questions per skill, made from the skills themselves at three steps of difficulty, and
+    // 2nd and 6th grade skills past the books' ends. Her assessment questions come only when a skill runs out (asked).
+    const topics = [...A.topics, ...EXTRA_TOPICS.map(({ before: _b, ...t }) => t)];
+    const made = generatedItems(topics).filter((i) => { const k = `${i.prompt}|${i.answer}|`; if (seen.has(k)) return false; seen.add(k); return true; });
+    bank = { ...A, topics, items: [...items, ...made] };
+    assessOnly = A.items.filter((i) => i.choices?.length);
     assessBank = withReserve(A, B);
-    buildSkillMap(A);
+    buildSkillMap({ ...A, topics });
   }).catch(() => { loading = null; });
   return loading;
 }
@@ -90,7 +113,8 @@ export interface SkillInfo { id: string; title: string; header: string; diff: nu
 let skillMap: SkillInfo[] = [];
 function buildSkillMap(b: PlacementBank) {
   const before = conceptBefore(b); // the same map the assessments use (Build Queue 860)
-  skillMap = [...b.topics].sort((x, y) => x.diff - y.diff).map((t) => ({ id: t.id, title: t.title, header: t.header, diff: t.diff, before: before[t.id] }));
+  const extra = Object.fromEntries(EXTRA_TOPICS.filter((t) => t.before).map((t) => [t.id, t.before!]));
+  skillMap = [...b.topics].sort((x, y) => x.diff - y.diff).map((t) => ({ id: t.id, title: t.title, header: t.header, diff: t.diff, before: extra[t.id] ?? before[t.id] ?? EXTRA_BEFORE[t.id] }));
 }
 export const skills = () => skillMap;
 const info = (id: string) => skillMap.find((k) => k.id === id);
@@ -111,14 +135,39 @@ const ready = (s: AdaptState, k: SkillInfo) => {
 };
 
 /** The skills to practice, best first: the current one while it is still being learned, then the ready ones nearest the level. */
+// Build Queue 876 (her words: "they're going to be exposed to a lot of different things, especially at first while we
+// are defining what their learning plans are going to be", and "the student is not going to be on one unit, for
+// example, fractions, for the entirety of the time"): for a student's first EXPLORE answers the engine samples widely,
+// trying skills near their level it knows least about, never the same unit twice in a row. After that it works the
+// learning plan (the skills it found they need), and still changes unit after 4 questions in a row in one unit.
+// Inside a unit, misses step back to the skill before it (the scope and sequence's own order, Bridges, Bridges
+// Intervention and IM as one program), so a student struggling with fractions gets the easier fraction skills first.
+const EXPLORE = 80, SAME_UNIT_MAX = 4;
+const headerOf = (topic?: string) => (topic ? info(topic)?.header : undefined);
+function recentHeaders(s: AdaptState): (string | undefined)[] {
+  if (!bank) return [];
+  const byId = new Map(bank.items.map((i) => [i.id, i.topic]));
+  return s.recent.slice(-SAME_UNIT_MAX).map((id) => headerOf(byId.get(id)));
+}
+export const exploring = (s: AdaptState) => s.answered < EXPLORE;
+
+/** The skills to practice, best first. */
 function skillOrder(s: AdaptState): string[] {
   const open = skillMap.filter((k) => !s.skills?.[k.id]?.m && ready(s, k));
-  open.sort((a, b) => {
-    const pa = (s.skills?.[a.id]?.nr ? -0.5 : 0) + Math.abs(a.diff - s.theta), pb = (s.skills?.[b.id]?.nr ? -0.5 : 0) + Math.abs(b.diff - s.theta);
-    return pa - pb;
-  });
+  const heads = recentHeaders(s);
+  const last = heads[heads.length - 1];
+  const stuck = heads.length >= SAME_UNIT_MAX && heads.every((h) => h && h === last);
+  const explore = exploring(s);
+  const cost = (k: SkillInfo) => {
+    const known = s.skills?.[k.id]?.n ?? 0;
+    let c = Math.abs(k.diff - s.theta) + (s.skills?.[k.id]?.nr ? -0.5 : 0);
+    if (explore) c = c * 0.6 + Math.min(known, 6) * 0.15 + (k.header === last ? 0.8 : 0);
+    if (stuck && k.header === last) c += 1.5;
+    return c;
+  };
+  open.sort((a, b) => cost(a) - cost(b));
   const ids = open.map((k) => k.id);
-  if (s.focus && ids.includes(s.focus)) return [s.focus, ...ids.filter((x) => x !== s.focus)];
+  if (!explore && !stuck && s.focus && ids.includes(s.focus)) return [s.focus, ...ids.filter((x) => x !== s.focus)];
   return ids;
 }
 
@@ -146,26 +195,42 @@ export function nextAdaptiveItem(s: AdaptState, rand: () => number = Math.random
   // Build Queue 871: an assignment can keep the engine inside the concepts the teacher picked
   const inScope = (topic: string) => !only || !only.size || only.has(topic);
   const recent = new Set(s.recent.slice(-25));
-  const wordOk = s.since >= 8;
+  const wordOk = s.since >= WORD_EVERY - 1;
+  const skip = new Set(s.ctrl?.skip ?? []);
+  const focusOnly = s.ctrl?.focus?.length ? new Set(s.ctrl.focus) : null;
+  const allowed = (topic: string) => inScope(topic) && !skip.has(topic) && (!focusOnly || focusOnly.has(topic));
   const pickIn = (topic: string, allowRetired = false): PlacementItem | null => {
     const target = skillOf(s, topic).r - AIM;
     let best: PlacementItem | null = null, bestScore = Infinity;
-    for (const it of bank!.items) {
-      if (it.topic !== topic || !inScope(topic) || recent.has(it.id) || (it.isWord && !wordOk)) continue;
+    // Build Queue 875 (her words: "using assessment questions if there aren't enough practice questions"): her
+    // assessment's own questions for this skill come only when its practice questions have all been used up
+    for (const list of [bank!.items, assessOnly]) {
+    if (best) break;
+    for (const it of list) {
+      if (it.topic !== topic || !allowed(topic) || recent.has(it.id) || (it.isWord && !wordOk)) continue;
       // Build Queue 872: a question they keep getting right is set aside; missed and new ones come first
       if (!allowRetired && isRetired(s.stats[it.id])) continue;
-      const score = Math.abs(it.diff - target) + freshness(s.stats[it.id]) + rand() * 0.15;
+      // Build Queue 882: after a miss in this skill, the next one is easier than the one missed
+      const harder = s.lastMiss?.topic === topic && it.diff >= s.lastMiss.diff ? 1 : 0;
+      const score = Math.abs(it.diff - target) + freshness(s.stats[it.id]) + harder + rand() * 0.15;
       if (score < bestScore) { bestScore = score; best = it; }
+    }
     }
     return best;
   };
   if (skillMap.length) {
-    // 1 in 5: a mastered skill, the one practiced longest ago
+    // 1 in 5: review. A mastered skill (the one practiced longest ago), or else a question set aside after 2 right in a
+    // row, the one set aside longest ago (Build Queue 878: set aside questions come back only as review, at this pace)
     if (s.answered % REVIEW_EVERY === REVIEW_EVERY - 1) {
-      const done = Object.entries(s.skills ?? {}).filter(([, k]) => k.m).sort((a, b) => a[1].seen - b[1].seen);
+      const done = Object.entries(s.skills ?? {}).filter(([t, k]) => k.m && allowed(t)).sort((a, b) => a[1].seen - b[1].seen);
       for (const [t] of done) { const it = pickIn(t) ?? pickIn(t, true); if (it) return it; }
+      const byId = new Map(bank.items.map((i) => [i.id, i]));
+      for (const id of Object.keys(s.stats)) {
+        const it = byId.get(id);
+        if (it && isRetired(s.stats[id]) && allowed(it.topic) && !recent.has(id) && (!it.isWord || wordOk)) return it;
+      }
     }
-    if (s.back && s.back.left > 0) { const it = pickIn(s.back.topic); if (it) return it; }
+    if (s.back && s.back.left > 0 && allowed(s.back.topic)) { const it = pickIn(s.back.topic); if (it) return it; }
     for (const t of skillOrder(s)) { const it = pickIn(t); if (it) return it; }
   }
   // Nothing fits (the map is still loading, or every skill's questions were just seen): the nearest question overall,
@@ -174,7 +239,7 @@ export function nextAdaptiveItem(s: AdaptState, rand: () => number = Math.random
   for (const allowRetired of [false, true]) {
     let best: PlacementItem | null = null, bestScore = Infinity;
     for (const it of bank.items) {
-      if (recent.has(it.id) || !inScope(it.topic)) continue;
+      if (recent.has(it.id) || !allowed(it.topic)) continue;
       if (it.isWord && !wordOk) continue;
       if (!allowRetired && isRetired(s.stats[it.id])) continue;
       const score = Math.abs(it.diff - s.theta) + (lastTopics.includes(it.topic) ? 0.35 : 0) + freshness(s.stats[it.id]) + rand() * 0.25;
@@ -188,15 +253,21 @@ export function nextAdaptiveItem(s: AdaptState, rand: () => number = Math.random
 // ---------- Build Queue 872 (her words: "frequently correct questions stop presenting to students. if they are completing
 // them correctly over and over, that could instead be an opportunity for them to try questions theyve gotten wrong in the
 // past or questions they have yet to see") ----------
-/** Set aside: right twice and never missed, or right 3 more times than missed, with the last answer right. */
-export function isRetired(st: [number, number] | [number, number, 0 | 1] | undefined): boolean {
-  if (!st) return false;
+/** Build Queue 878 (her words: "it should be twice right in a row. So if they answer it right one time in a row and
+ * then get it wrong, the count starts again"): set aside after 2 right in a row. */
+export function isRetired(st: Stat | undefined): boolean {
+  return rightInARow(st) >= 2;
+}
+/** Right answers in a row (older saves without the count: none after a miss, every right one if never missed, else 1). */
+export function rightInARow(st: Stat | undefined): number {
+  if (!st) return 0;
+  if (st.length >= 4) return st[3] as number;
   const [r, w, lastWrong] = st;
-  if (lastWrong) return false;
-  return w === 0 ? r >= 2 : r >= w + 3;
+  if (lastWrong) return 0;
+  return w === 0 ? r : Math.min(1, r);
 }
 /** Lower is picked sooner: a question missed before (and not yet made up) first, then one never seen, then the rest. */
-export function freshness(st: [number, number] | [number, number, 0 | 1] | undefined): number {
+export function freshness(st: Stat | undefined): number {
   if (!st) return -0.25;
   const [r, w, lastWrong] = st;
   if (lastWrong || w > r) return -0.45;
@@ -216,7 +287,7 @@ export function updateSkill(k: Skill, item: PlacementItem, correct: boolean, ans
   return next;
 }
 
-export function answerAdaptive(s: AdaptState, item: PlacementItem, correct: boolean): AdaptState {
+export function answerAdaptive(s: AdaptState, item: PlacementItem, correct: boolean, extra?: { given?: string; ms?: number; where?: 'game' | 'assignment' }): AdaptState {
   const dir: 1 | -1 = correct ? 1 : -1;
   let step = s.step, run = s.lastDir === dir ? s.run + 1 : 1;
   if (s.lastDir !== 0 && dir !== s.lastDir) step = Math.max(MIN_STEP, step * 0.6);
@@ -225,7 +296,7 @@ export function answerAdaptive(s: AdaptState, item: PlacementItem, correct: bool
   const [tr, tw] = s.topics[item.topic] ?? [0, 0];
   const stats = { ...s.stats };
   delete stats[item.id]; // newest last, so the oldest are the ones dropped when the list is full
-  stats[item.id] = correct ? [r + 1, w, 0] : [r, w + 1, 1];
+  stats[item.id] = correct ? [r + 1, w, 0, rightInARow(s.stats[item.id]) + 1] : [r, w + 1, 1, 0];
   const keys = Object.keys(stats); if (keys.length > 3000) keys.slice(0, keys.length - 3000).forEach((k) => delete stats[k]);
   // Build Queue 852: the skill's own estimate, and where to go next
   const k = updateSkill(skillOf(s, item.topic), item, correct, s.answered + 1);
@@ -233,7 +304,10 @@ export function answerAdaptive(s: AdaptState, item: PlacementItem, correct: bool
   let back = s.back && s.back.topic === item.topic ? { ...s.back, left: s.back.left - 1 } : s.back;
   if (back && back.left <= 0) back = undefined;
   const before = info(item.topic)?.before;
-  if (!correct && k.miss >= 2 && before && !(back && back.topic === before)) back = { topic: before, left: BACK_FOR };
+  // Build Queue 882 (her words: "if they answered a fraction question wrong within the concept of fractions, they should
+  // be given an easier question the next time"): one miss steps back to the skill before it in that strand for the next
+  // question; two misses in a row stay there for a few
+  if (!correct && before && !(back && back.topic === before)) back = { topic: before, left: k.miss >= 2 ? BACK_FOR : 1 };
   const wasReview = !!s.skills?.[item.topic]?.m;
   const focus = wasReview || back?.topic === item.topic ? s.focus : (k.m ? undefined : item.topic);
   return {
@@ -244,11 +318,14 @@ export function answerAdaptive(s: AdaptState, item: PlacementItem, correct: bool
     topics: { ...s.topics, [item.topic]: correct ? [tr + 1, tw] : [tr, tw + 1] },
     answered: s.answered + 1, right: s.right + (correct ? 1 : 0),
     since: item.isWord ? 0 : s.since + 1, at: new Date().toISOString(),
+    lastMiss: !correct ? { topic: item.topic, diff: item.diff } : s.lastMiss?.topic === item.topic ? undefined : s.lastMiss,
+    log: extra ? [...(s.log ?? []), { id: item.id, correct, at: new Date().toISOString(), level: Math.round(s.theta * 100) / 100, ...extra }].slice(-600) : s.log,
   };
 }
 
 // ---------- the game side: hand out questions, hear the answers ----------
 const issued = new Map<string, PlacementItem>(); // question key -> item, for the answers that come back
+const issuedAt = new Map<string, number>(); // question key -> when it was handed out (883: time on each question)
 const keyOf = (prompt: string) => `p:${prompt.trim().toLowerCase()}`;
 
 /** A game question from the adaptive engine, or null when it is not ready (no student, or the bank still loading). */
@@ -260,20 +337,34 @@ export function drawAdaptiveQuestion(avoidId?: string): MCQuestion | null {
   let it = nextAdaptiveItem(s);
   if (it && `adapt:${it.id}` === avoidId) it = nextAdaptiveItem({ ...s, recent: [...s.recent, it.id] });
   if (!it || !it.choices?.length) return null;
-  issued.set(keyOf(it.prompt), it);
+  issued.set(keyOf(it.prompt), it); issuedAt.set(keyOf(it.prompt), Date.now());
   if (issued.size > 200) issued.delete(issued.keys().next().value as string);
   return { id: `adapt:${it.id}`, kind: 'mc', prompt: it.prompt, choices: [...it.choices], correctIndex: Math.max(0, it.choices.indexOf(it.answer)), ...(it.image ? { imageUrl: it.image, imageAlt: it.imageAlt ?? '' } : {}) };
 }
 
 /** Called with every first answer a student gives in a game (questionMastery.recordAnswer). */
-export function hearAdaptiveAnswer(key: string, correct: boolean) {
+export function hearAdaptiveAnswer(key: string, correct: boolean, given?: string) {
   const it = issued.get(key); if (!it) return;
-  issued.delete(key);
+  const ms = Date.now() - (issuedAt.get(key) ?? Date.now());
+  issued.delete(key); issuedAt.delete(key);
   const st = useStore.getState(); const id = st.currentStudentId;
   if (!id || st.role !== 'student') return;
-  st.mergeStyleRow(adaptOwner(id), { ...answerAdaptive(stateFor(id), it, correct) });
+  st.mergeStyleRow(adaptOwner(id), { ...answerAdaptive(stateFor(id), it, correct, { given, ms: Math.min(ms, 30 * 60000), where: 'game' }) });
 }
 export { keyOf as adaptiveKeyOf };
+
+/** Build Queue 883 (her words: "settings like setting skills, skipping skills, and selecting starting level ... same
+ *  settings as the assessments"): the teacher's controls for one student's everyday adaptive practice. Set skills keeps
+ *  practice inside them; skipped skills never come; a new start setting moves the student's level now. */
+export function setAdaptControls(studentId: string, ctrl: AdaptControls, applyStart = false) {
+  const st = useStore.getState(); const s = stateFor(studentId);
+  const clean: AdaptControls = { focus: ctrl.focus?.length ? ctrl.focus : undefined, skip: ctrl.skip?.length ? ctrl.skip : undefined, start: ctrl.start };
+  const next: AdaptState = { ...s, ctrl: clean };
+  if (applyStart && ctrl.start) { next.theta = levelFromSetting(studentId, ctrl.start); next.step = 0.4; next.lastDir = 0; next.run = 0; next.back = undefined; }
+  if (next.focus && clean.skip?.includes(next.focus)) next.focus = undefined;
+  st.mergeStyleRow(adaptOwner(studentId), { ...next });
+}
+export const MASTERY_RULE = `A skill is mastered at ${MASTER_RIGHT} of its last ${MASTER_N} right on ${MASTER_DAYS} or more different days. A question answered right 2 times in a row is set aside and only comes back as review.`;
 
 /** Build Queue 852: the teacher moves a skill by hand (Math > Assessments skill grid). */
 export function setSkillByHand(studentId: string, topic: string, to: 'mastered' | 'learning' | 'new') {
@@ -300,12 +391,12 @@ export interface AdaptiveRun {
   startedAt: string;
   answered: number; right: number;
   current?: string;                         // the question on screen (an item id), so a closed iPad gets it back
-  log: { id: string; topic: string; diff: number; correct: boolean; at: string }[];
+  log: { id: string; topic: string; diff: number; correct: boolean; at: string; given?: string; ms?: number }[];
   finishedAt?: string;
   title?: string; count?: number;            // the assignment's name and question count, for the teacher's table
 }
 export const adaptiveRunOwner = (studentId: string, taskId: string) => `adaptrun:${studentId}:${taskId}`;
-export const itemById = (id: string) => bank?.items.find((i) => i.id === id) ?? null;
+export const itemById = (id: string) => bank?.items.find((i) => i.id === id) ?? assessOnly.find((i) => i.id === id) ?? null;
 
 /** Where an assignment starts this student: their latest assessment level, or the everyday engine's level now. */
 export function assignmentStartLevel(studentId: string, from: 'assessment' | 'current' = 'assessment'): { level: number; source: 'assessment' | 'practice' | 'none' } {
@@ -318,14 +409,33 @@ export function assignmentStartLevel(studentId: string, from: 'assessment' | 'cu
   return { level: startLevel(studentId), source: has ? 'assessment' : 'none' };
 }
 
-export function newAdaptiveRun(studentId: string, from: 'assessment' | 'current' = 'assessment'): AdaptiveRun {
+/** Build Queue 880: a combined level from the latest assessment and the everyday adaptive practice since. With 20 or more
+ *  practice answers it is halfway between the two; with fewer, the assessment level; with no assessment, the practice level. */
+export function combinedLevel(studentId: string, assessmentLevel: number | undefined): number | undefined {
+  const row = useStore.getState().styleLooks.find((r) => r.ownerId === adaptOwner(studentId))?.look as Partial<AdaptState> | undefined;
+  const p = row && typeof row.theta === 'number' && (row.answered ?? 0) >= 20 ? row.theta : undefined;
+  if (assessmentLevel === undefined) return p;
+  return p === undefined ? assessmentLevel : (assessmentLevel + p) / 2;
+}
+
+/** Build Queue 880 and 883: where to start from a start setting. */
+export function levelFromSetting(studentId: string, st: StartSetting | undefined): number {
+  const a = assignmentStartLevel(studentId, 'assessment');
+  const aLevel = a.source === 'assessment' ? a.level : undefined;
+  if (st?.mode === 'set' && typeof st.level === 'number') return Math.min(MAX, Math.max(MIN, st.level));
+  if (st?.mode === 'assessment') return aLevel ?? 4.5;
+  return combinedLevel(studentId, aLevel) ?? 4.5;
+}
+
+export function newAdaptiveRun(studentId: string, from: 'assessment' | 'current' = 'assessment', start?: StartSetting): AdaptiveRun {
   const everyday = stateFor(studentId);
-  const { level } = assignmentStartLevel(studentId, from);
+  // Build Queue 883: an assignment can use the same three start choices as the assessments
+  const level = start && from !== 'current' ? levelFromSetting(studentId, start) : assignmentStartLevel(studentId, from).level;
   const s: AdaptState = from === 'current'
     ? { ...everyday }
     // from the assessment: the level and the skill estimates the assessments give, with the everyday question history
     // so recently seen questions are not repeated
-    : { theta: level, step: 0.4, lastDir: 0, run: 0, recent: everyday.recent, stats: everyday.stats, answered: 0, right: 0, topics: {}, since: 0, seeds: everyday.seeds };
+    : { theta: level, step: 0.4, lastDir: 0, run: 0, recent: everyday.recent, stats: everyday.stats, answered: 0, right: 0, topics: {}, since: 0, seeds: everyday.seeds, ctrl: everyday.ctrl };
   return { s, startLevel: level, startedAt: new Date().toISOString(), answered: 0, right: 0, log: [] };
 }
 
@@ -337,11 +447,11 @@ export function nextRunItem(run: AdaptiveRun, topics?: string[]): PlacementItem 
 }
 
 /** One first answer in an assignment run; the student's everyday engine hears it too. */
-export function answerRun(studentId: string, run: AdaptiveRun, item: PlacementItem, correct: boolean): AdaptiveRun {
+export function answerRun(studentId: string, run: AdaptiveRun, item: PlacementItem, correct: boolean, extra?: { given?: string; ms?: number }): AdaptiveRun {
   const st = useStore.getState();
-  st.mergeStyleRow(adaptOwner(studentId), { ...answerAdaptive(stateFor(studentId), item, correct) });
+  st.mergeStyleRow(adaptOwner(studentId), { ...answerAdaptive(stateFor(studentId), item, correct, { ...extra, where: 'assignment' }) });
   return {
     ...run, s: answerAdaptive(run.s, item, correct), answered: run.answered + 1, right: run.right + (correct ? 1 : 0), current: undefined,
-    log: [...run.log, { id: item.id, topic: item.topic, diff: item.diff, correct, at: new Date().toISOString() }],
+    log: [...run.log, { id: item.id, topic: item.topic, diff: item.diff, correct, at: new Date().toISOString(), given: extra?.given, ms: extra?.ms }],
   };
 }

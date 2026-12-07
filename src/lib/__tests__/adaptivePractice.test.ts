@@ -28,14 +28,15 @@ describe('adaptive practice', () => {
 import { adaptiveItems, updateSkill, skills as skillList } from '../adaptivePractice';
 describe('adaptive practice skills', () => {
   const item = (topic: string, diff: number) => ({ id: `${topic}-x`, topic, std: '', diff, prompt: '', kind: 'mc' as const, answer: '', source: { c: 'B' as const, label: '', file: '', page: 0 } });
-  test('mastery needs 9 of the last 10 on 2 days, and 2 review misses take it back', () => {
+  test('mastery needs 19 of the last 20 on 3 days, and 2 review misses take it back', () => {
     let k = { r: 4, n: 0, h: [] as [0 | 1, string][], miss: 0, seen: 0 } as Parameters<typeof updateSkill>[0];
     for (let i = 0; i < 10; i++) k = updateSkill(k, item('t', 4), true, i, '2026-12-01');
-    expect(k.m).toBeUndefined(); // one day only
-    k = updateSkill(k, item('t', 4), true, 11, '2026-12-02');
-    expect(k.m).toBe('2026-12-02');
-    k = updateSkill(k, item('t', 4), false, 12, '2026-12-03');
-    k = updateSkill(k, item('t', 4), false, 13, '2026-12-03');
+    for (let i = 0; i < 10; i++) k = updateSkill(k, item('t', 4), true, 10 + i, '2026-12-02');
+    expect(k.m).toBeUndefined(); // two days only
+    k = updateSkill(k, item('t', 4), true, 21, '2026-12-03');
+    expect(k.m).toBe('2026-12-03');
+    k = updateSkill(k, item('t', 4), false, 22, '2026-12-04');
+    k = updateSkill(k, item('t', 4), false, 23, '2026-12-04');
     expect(k.m).toBeUndefined();
     expect(k.nr).toBe(true);
   });
