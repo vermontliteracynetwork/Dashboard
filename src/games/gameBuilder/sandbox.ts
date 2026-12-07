@@ -1,6 +1,6 @@
 import { makeArtist } from './art';
 import { Rules, loop, pathAt, tone, type RunHandle, type RunHooks, type Ctx } from './runtime';
-import { settingsOf, type GameProject, type PowerEffect, type PowerUp, type SceneThing, type Surface } from '../../lib/gameBuilder/model';
+import { THING_SETTINGS, settingsOf, type GameProject, type PowerEffect, type PowerUp, type SceneThing, type Surface } from '../../lib/gameBuilder/model';
 
 // ---------- Sandbox (Build Queue 842: a blank game, nothing from the example games) ----------
 // Build Queue 867 (her words: "actually apply the logic of the settings ... they can be specific to just one or a few
@@ -21,6 +21,7 @@ interface Body {
   r: number; br: number; w: number; h: number; surf: Surface;
   ground: Body | null; jumps: number; tcool: number; bcool: number; ph: number; gone?: boolean;
   hits: number; dropAt: number; fallV: number; backAt: number; hurtUntil: number; pw?: PowerUp; synthetic?: boolean;
+  t0: SceneThing; // the thing as the student set it; t can change during play (the set block) and goes back on a restart
 }
 
 export function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks): RunHandle {
@@ -44,7 +45,7 @@ export function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks):
     const h = surf === 'floor' ? Math.max(tile, H - (y - tile / 2)) : isSurf && surf === 'ladder' ? tile * Math.max(1, Math.min(20, t.blocks ?? 3)) : isSurf ? tile : tile * 0.9;
     const cx = surf === 'floor' ? WW / 2 : x, cy = surf === 'floor' ? y - tile / 2 + h / 2 : surf === 'ladder' ? y : y;
     const b: Body = {
-      t, x: cx, y: cy, hx: cx, hy: cy, r: tile / 2, br: tile / 2, w: surf === 'ladder' ? tile : w, h, surf, ground: null, jumps: 0, tcool: 0, bcool: 0, ph: Math.random() * 6,
+      t, t0: t, x: cx, y: cy, hx: cx, hy: cy, r: tile / 2, br: tile / 2, w: surf === 'ladder' ? tile : w, h, surf, ground: null, jumps: 0, tcool: 0, bcool: 0, ph: Math.random() * 6,
       hits: 0, dropAt: 0, fallV: 0, backAt: 0, hurtUntil: 0, synthetic,
       vx: surf === 'moving' ? sp * 0.6 : t.move === 'leftright' ? sp : t.move === 'wander' ? Math.cos(a) * sp : 0,
       vy: t.falls ? 0 : t.move === 'updown' ? sp : t.move === 'fall' ? sp : t.move === 'wander' ? Math.sin(a) * sp : 0,
@@ -98,7 +99,7 @@ export function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks):
   const toCheckpoint = () => { for (const o of players()) moveTo(o, cp ?? startOf(o)); };
   const resetLevel = () => {
     for (let i = objs.length - 1; i >= 0; i--) if (objs[i].synthetic) objs.splice(i, 1);
-    for (const o of objs) { o.gone = false; o.x = o.hx; o.y = o.hy; o.hits = 0; o.dropAt = 0; o.fallV = 0; o.vy = o.t.falls ? 0 : o.vy; o.ground = null; }
+    for (const o of objs) { if (o.t !== o.t0) { o.t = o.t0; o.r = o.br = sizePx(o.t) / 2; } o.gone = false; o.x = o.hx; o.y = o.hy; o.hits = 0; o.dropAt = 0; o.fallV = 0; o.vy = o.t.falls ? 0 : o.vy; o.ground = null; }
     R.score = 0; R.keys = 0; cp = null; active.clear(); R.powers.clear();
   };
   R.lifeHook = (out) => {
@@ -118,7 +119,19 @@ export function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks):
     for (let i = 0; i < n; i++) add(tt, cam + 30 + Math.random() * (W - 60), tt.move === 'fall' ? -20 : 60 + Math.random() * (H - 100), true);
     had.add(id); allFired.delete(id);
   };
-  const ctxFor = (o?: Body): Ctx => ({ remove: o ? () => { o.gone = true; } : undefined, spawn, restart, checkpoint: () => { const pl = players()[0]; if (pl) cp = [pl.x, pl.y]; }, toCheckpoint, jumpUp, bounce: jumpUp });
+  // Build Queue 867: "set [thing]'s own [setting] to n" changes only that thing, only for this play
+  const setThingSetting = (id: string, key: string, n: number) => {
+    const spec = THING_SETTINGS.find(([k]) => k === key); if (!spec) return;
+    const v = Math.max(spec[2], Math.min(spec[3], n));
+    for (const o of objs) {
+      if (o.t.id !== id) continue;
+      const old = o.t.speed || 4;
+      o.t = { ...o.t, [key]: v };
+      if (key === 'scale' && o.surf === 'none') { o.br = sizePx(o.t) / 2; o.r = o.br; }
+      if (key === 'speed') { const k = (30 + Math.max(1, Math.min(10, v)) * 22) / (30 + Math.max(1, Math.min(10, old)) * 22); o.vx *= k; o.vy *= k; }
+    }
+  };
+  const ctxFor = (o?: Body): Ctx => ({ setThing: setThingSetting, remove: o ? () => { o.gone = true; } : undefined, spawn, restart, checkpoint: () => { const pl = players()[0]; if (pl) cp = [pl.x, pl.y]; }, toCheckpoint, jumpUp, bounce: jumpUp });
 
   // ---------- breaking (867: "walk into or jump on and it cracks and breaks") ----------
   const hit = (s: Body) => {
@@ -162,6 +175,7 @@ export function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks):
     return landed;
   };
 
+  R.base = ctxFor();
   if (!hooks.edit) R.start();
   const stop = loop((now, dt) => {
     now0 = now;

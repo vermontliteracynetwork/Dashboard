@@ -1,5 +1,5 @@
 import * as SB from 'scratch-blocks';
-import { ACTIONS, KEYS, POWERS, SETTING_INFO, SOUNDS, THINGS, TRIGGERS, newId, type Action, type GameKind, type Rule, type Settings } from '../../lib/gameBuilder/model';
+import { ACTIONS, KEYS, POWERS, SETTING_INFO, SOUNDS, THINGS, THING_SETTINGS, TRIGGERS, newId, type Action, type GameKind, type Rule, type Settings } from '../../lib/gameBuilder/model';
 
 // Scratch Blocks for Game Builder (Build Queue 658; her link: github.com/scratchfoundation/scratch-blocks). The
 // real Scratch block library and look, with the game's own blocks: yellow "when ..." hat blocks and the action
@@ -16,7 +16,7 @@ const ACTION_COLOUR: Record<string, string> = {
   addScore: 'data', setScore: 'data', perTap: 'data', perSecond: 'data', cost: 'data',
   remove: 'motion', spawn: 'motion', restart: 'motion', bounce: 'motion',
   loseLife: 'control', addLife: 'control', addTime: 'control', win: 'control', lose: 'control',
-  set: 'sensing', power: 'looks', say: 'looks', sound: 'sounds',
+  set: 'sensing', setThing: 'sensing', power: 'looks', say: 'looks', sound: 'sounds',
 };
 const opts = (list: [string, string][]) => () => (list.length ? list.map(([v, l]) => [l, v]) : [['(none)', '']]) as [string, string][];
 const settingOpts = () => (Object.keys(SETTING_INFO) as (keyof Settings)[]).filter((k) => SETTING_INFO[k].kinds.includes(kind)).map((k) => [SETTING_INFO[k].label, k]) as [string, string][];
@@ -42,12 +42,13 @@ function define() {
         let msg = a.label;
         if (a.arg === 'thing') { msg += ' %1'; args.push({ type: 'field_dropdown', name: 'ARG', options: opts(THINGS[kind]) }); }
         if (a.arg === 'setting') { msg += ' %1'; args.push({ type: 'field_dropdown', name: 'ARG', options: settingOpts }); }
+        if (a.arg === 'thingSetting') { msg += ' %1 own %2'; args.push({ type: 'field_dropdown', name: 'ARG', options: opts(THINGS[kind]) }, { type: 'field_dropdown', name: 'KEY', options: () => THING_SETTINGS.map(([k, l]) => [l, k]) as [string, string][] }); }
         if (a.arg === 'power') { msg += ' %1'; args.push({ type: 'field_dropdown', name: 'ARG', options: opts(POWERS) }); }
         if (a.arg === 'sound') { msg += ' %1'; args.push({ type: 'field_dropdown', name: 'ARG', options: () => [...opts(SOUNDS)(), ...extraSounds.map(([l, v]) => [l, v] as [string, string])] }); }
         if (a.arg === 'text') { msg += ' %1'; args.push({ type: 'input_value', name: 'TEXT' }); }
         if (a.num) {
           const n = args.length + 1;
-          msg += a.id === 'power' ? ` for %${n} seconds` : a.id === 'set' ? ` to %${n}` : ` %${n}`;
+          msg += a.id === 'power' ? ` for %${n} seconds` : a.id === 'set' || a.id === 'setThing' ? ` to %${n}` : ` %${n}`;
           args.push({ type: 'input_value', name: 'NUM' });
         }
         this.jsonInit({ message0: msg, args0: args, extensions: [`colours_${ACTION_COLOUR[a.id] ?? 'more'}`, a.id === 'win' || a.id === 'lose' ? 'shape_end' : 'shape_statement'] });
@@ -63,7 +64,8 @@ function actionState(a: Action, next?: object): object {
   const d = ACTIONS.find((x) => x.id === a.do);
   const st: Record<string, unknown> = { type: `gb_do_${a.do}` };
   const fields: Record<string, unknown> = {}; const inputs: Record<string, unknown> = {};
-  if (d?.arg && d.arg !== 'text') fields.ARG = a.arg;
+  if (d?.arg === 'thingSetting') { const [id, key] = a.arg.split('|'); fields.ARG = id; fields.KEY = key || 'gravity'; }
+  else if (d?.arg && d.arg !== 'text') fields.ARG = a.arg;
   if (d?.arg === 'text') inputs.TEXT = txt(a.arg);
   if (d?.num) inputs.NUM = num(a.num);
   if (Object.keys(fields).length) st.fields = fields;
@@ -103,7 +105,7 @@ export function toolbox(k: GameKind, full = true) {
       cat('Score', '#FF8C1A', '#DB6E00', ['addScore', 'setScore', 'perTap', 'perSecond', 'cost']),
       cat('Moving', '#4C97FF', '#3373CC', ['remove', 'spawn', 'restart', 'bounce']),
       cat('Game', '#FFAB19', '#CF8B17', ['loseLife', 'addLife', 'addTime', 'win', 'lose']),
-      cat('Settings', '#5CB1D6', '#2E8EB8', ['set']),
+      cat('Settings', '#5CB1D6', '#2E8EB8', ['set', 'setThing']),
       cat('Looks', '#9966FF', '#774DCB', ['power', 'say']),
       cat('Sound', '#CF63CF', '#BD42BD', ['sound']),
     ].filter((c) => (c as { contents: unknown[] }).contents.length),
@@ -173,7 +175,7 @@ export function readRules(ws: SB.WorkspaceSvg): { rules: Rule[]; loose: number }
     for (let b = top.getNextBlock(); b; b = b.getNextBlock()) {
       if (!b.type.startsWith('gb_do_')) continue;
       const id = b.type.slice('gb_do_'.length); const d = ACTIONS.find((x) => x.id === id);
-      actions.push({ do: id, arg: d?.arg === 'text' ? txtIn(b, 'TEXT') : d?.arg ? String(b.getFieldValue('ARG') ?? '') : '', num: d?.num ? numIn(b, 'NUM') : 0 });
+      actions.push({ do: id, arg: d?.arg === 'text' ? txtIn(b, 'TEXT') : d?.arg === 'thingSetting' ? `${b.getFieldValue('ARG') ?? ''}|${b.getFieldValue('KEY') ?? 'gravity'}` : d?.arg ? String(b.getFieldValue('ARG') ?? '') : '', num: d?.num ? numIn(b, 'NUM') : 0 });
     }
     rules.push({ id: top.id || newId(), when, whenArg: t?.arg ? String(top.getFieldValue('ARG') ?? '') : '', whenNum: t?.num ? numIn(top, 'NUM') : 0, actions });
   }

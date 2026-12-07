@@ -37,7 +37,7 @@ export function tone(kind: string) {
 }
 
 // ---------- the rules engine ----------
-export interface Ctx { remove?: () => void; spawn?: (thing: string, n: number) => void; bounce?: () => void; restart?: () => void; num?: number; checkpoint?: () => void; toCheckpoint?: () => void; jumpUp?: () => void }
+export interface Ctx { remove?: () => void; spawn?: (thing: string, n: number) => void; bounce?: () => void; restart?: () => void; num?: number; checkpoint?: () => void; toCheckpoint?: () => void; jumpUp?: () => void; setThing?: (id: string, key: string, n: number) => void }
 
 export class Rules {
   score = 0; lives = 3; time = 0; perTap = 1; perSecond = 0; over: EndResult | null = null;
@@ -57,8 +57,11 @@ export class Rules {
   }
   has(power: string) { return (this.powers.get(power) ?? 0) > this.now; }
   rulesFor(when: string, arg = '') { return this.p.rules.filter((r) => r.when === when && (!arg || r.whenArg === arg || r.whenArg === 'any' || !r.whenArg)); }
+  /** What a rule fired by the game itself (start, every, score, time up) can reach, set by the game (867). */
+  base: Ctx = {};
   fire(when: string, arg = '', ctx: Ctx = {}): boolean {
     if (this.over) return false;
+    ctx = { ...this.base, ...ctx };
     const rules = this.rulesFor(when, arg);
     rules.forEach((r) => this.run(r, ctx));
     return rules.length > 0;
@@ -86,6 +89,7 @@ export class Rules {
       case 'checkpoint': ctx.checkpoint?.(); break;
       case 'toCheckpoint': ctx.toCheckpoint?.(); break;
       case 'jumpUp': ctx.jumpUp?.(); break;
+      case 'setThing': { const [id, key] = a.arg.split('|'); if (id && key) ctx.setThing?.(id, key, a.num); break; }
       case 'win': this.end('win'); break;
       case 'lose': this.end('lose'); break;
     }

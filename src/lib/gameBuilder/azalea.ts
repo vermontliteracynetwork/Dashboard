@@ -1,6 +1,6 @@
 import {
   ACTIONS, ANIMS, HERO_LOOKS, KEYS, KIND_INFO, POWERS, SETTING_INFO, SOUNDS, STEPS, THEMES, THINGS, TRIGGERS,
-  MOVES, POWER_EFFECTS, newPower, type PowerEffect, type PowerUp, gameCheck, newId, ruleText, settingsOf, type BuildStep, type GameProject, type Rule, type SceneThing, type Settings, type ThingMove,
+  MOVES, THING_SETTINGS, POWER_EFFECTS, newPower, type PowerEffect, type PowerUp, gameCheck, newId, ruleText, settingsOf, type BuildStep, type GameProject, type Rule, type SceneThing, type Settings, type ThingMove,
 } from './model';
 import type { Specificity } from './store';
 import { PRESET_TUNES } from '../../games/gameBuilder/music';
@@ -132,6 +132,7 @@ export function catalogText(p: GameProject): string {
     k === 'clicker' ? 'Clicker notes: tap on up1/up2/up3 is an upgrade button; its "cost" action is the price, the other actions are what it gives. Tap on big is the main button.' : '',
     `Looks (the "look" field): style classic, pixel or lowpoly; colors as #rrggbb or a color word for heroColor, sky, ground, accent; moves for anims: ${ANIMS.filter(([id]) => id).map(([id]) => id).join(', ')}; "who" is hero or a thing id (${whoIds(p).join(', ')}); pictures: a few plain words to search the gallery (for example "dragon", "donut", "shark"); background: words for a background picture (for example "space", "castle", "forest"); music: ${PRESET_TUNES.map((t) => t.id).join(', ')} or "none".`,
     k === 'custom' ? 'Custom: no rules or blocks; write the whole game in "code".' : '',
+    k === 'sandbox' ? `Action setThing changes one thing's own setting during play only (the game starts again with what the student set): arg is "thingId|key" with key one of ${THING_SETTINGS.map(([key, l, lo, hi]) => `${key} (${l}, ${lo}-${hi})`).join(', ')}; num is the new value.` : '',
     k === 'sandbox' ? `Sandbox: a blank game with no built in logic. Its things are in design.scene (id, name, emoji, x and y as parts of the screen from 0 to 1, move, speed 1-10, count 1-12, size 1-3). Moves: ${MOVES.map(([m, l]) => `${m} (${l})`).join(', ')}. Change things with "scene" (id "" to add a new one; x or y -1 to leave them). The player controls every thing set to "player" with arrows or by tapping where to go. Rules: "touch" means the player touched that thing; "tap" means the player tapped that thing; "allgone" when every copy is gone; "remove" takes away the thing that was touched or tapped; "spawn" adds copies of a thing.` : '',
   ].filter(Boolean).join('\n');
 }
