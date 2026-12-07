@@ -436,9 +436,11 @@ export default function NewDailyPlanBuilder({
                     }}>
                       
                     </button>
-                    <button className="btn btn-sm" onClick={() => setEditingTaskId(editingTaskId === t.id ? null : t.id)}>
-                      {editingTaskId === t.id ? '✕' : 'Edit'}
-                    </button>
+                    {!t.adaptive && (
+                      <button className="btn btn-sm" onClick={() => setEditingTaskId(editingTaskId === t.id ? null : t.id)}>
+                        {editingTaskId === t.id ? '✕' : 'Edit'}
+                      </button>
+                    )}
                     <button className="btn btn-sm btn-danger" onClick={() => setTasks(tasks.filter((x) => x.id !== t.id))}>
                       
                     </button>
@@ -455,6 +457,21 @@ export default function NewDailyPlanBuilder({
                       }}
                       onCancel={() => setEditingTaskId(null)}
                     />
+                  </div>
+                )}
+                {t.adaptive && (
+                  // Build Queue 871: an adaptive Math Curriculum assignment
+                  <div className="row" style={{ padding: '0 12px 12px', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: '0.85rem' }}>
+                    <span title="The adaptive engine picks each question: easier after a miss, harder after a right answer.">Adaptive Math Curriculum ⓘ</span>
+                    <label className="row" style={{ gap: 6, alignItems: 'center' }}>Questions
+                      <input type="number" min={1} max={100} style={{ width: 64 }} value={t.adaptive.count}
+                        onChange={(e) => { const count = Math.max(1, Math.min(100, Number(e.target.value) || 1)); setTasks(tasks.map((x) => (x.id === t.id && x.adaptive ? { ...x, adaptive: { ...x.adaptive, count } } : x))); }} />
+                    </label>
+                    <select value={t.adaptive.from} onChange={(e) => { const from = e.target.value as 'assessment' | 'current'; setTasks(tasks.map((x) => (x.id === t.id && x.adaptive ? { ...x, adaptive: { ...x.adaptive, from } } : x))); }}>
+                      <option value="assessment">Start at the latest assessment level</option>
+                      <option value="current">Start where everyday practice has them</option>
+                    </select>
+                    {t.adaptive.topics?.length ? <span style={{ opacity: 0.7 }}>{t.adaptive.topics.length} topics</span> : <span style={{ opacity: 0.7 }}>Whole curriculum</span>}
                   </div>
                 )}
                 {(t.type === 'quiz' || t.type === 'platformer') && gameplayQuestionPool(t).length > 0 && (

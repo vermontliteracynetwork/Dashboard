@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-07-adaptive-math",
+    date: "2026-12-07",
+    icon: "🧮",
+    title: "Math practice that fits you",
+    body: "Your teacher can give you Math practice. Each question is picked just for you: a little easier after a miss and a little harder after a right answer. The top of the screen shows which question you are on.",
+  },
+  {
     id: "2026-12-07-gb-thing-settings",
     date: "2026-12-07",
     icon: "🎮",

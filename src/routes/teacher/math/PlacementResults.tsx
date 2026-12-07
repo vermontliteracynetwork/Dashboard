@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { useStore } from '../../../store/store';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
-import { CONCEPT_CALL_LABEL, SUPPORT_LABELS, conceptNeeds, minutesText, placementOwner, sessionTiming, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
+import { CONCEPT_CALL_LABEL, SUPPORT_LABELS, conceptNeeds, minutesText, levelLabel, placementOwner, sessionTiming, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
-import { loadAdaptiveBank, setSkillByHand, skillStatus, type AdaptState, type SkillStatus } from '../../../lib/adaptivePractice';
+import { loadAdaptiveBank, setSkillByHand, skillStatus, type AdaptState, type AdaptiveRun, type SkillStatus } from '../../../lib/adaptivePractice';
 import { driveUrl } from './mathCurriculumTypes';
 import AssessmentLauncher from './AssessmentLauncher';
 import ReportsShelf from './AssessmentReports';
@@ -80,6 +80,34 @@ function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; stu
 }
 
 // Build Queue 860: what all the assessments together say about each concept, clearest needs first.
+// Build Queue 871: the adaptive Math Curriculum assignments this student has done, with where each started and ended.
+function AdaptiveRuns({ studentId, name }: { studentId: string; name: string }) {
+  const looks = useStore((s) => s.styleLooks);
+  const runs = looks.filter((r) => r.ownerId.startsWith(`adaptrun:${studentId}:`)).map((r) => r.look as unknown as AdaptiveRun)
+    .filter((r) => r && r.log).sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
+  if (!runs.length) return null;
+  return (
+    <div className="mp-over-time">
+      <h3 title="Assignments made with Adaptive Math Curriculum in Assignments. Each one starts at the level shown and moves with every first answer.">Adaptive assignments for {name}</h3>
+      <table className="mp-table">
+        <thead><tr><th>Date</th><th>Assignment</th><th>Started at</th><th>Ended at</th><th>Questions</th><th>Right first try</th></tr></thead>
+        <tbody>
+          {runs.map((r) => (
+            <tr key={r.startedAt}>
+              <td>{fmtDate(r.startedAt)}{r.finishedAt ? '' : ' (in progress)'}</td>
+              <td>{r.title ?? 'Adaptive math'}</td>
+              <td>{r.startLevel.toFixed(1)}, {levelLabel(r.startLevel)}</td>
+              <td>{r.answered ? `${r.s.theta.toFixed(1)}, ${levelLabel(r.s.theta)}` : ''}</td>
+              <td>{r.answered}{r.count ? ` of ${r.count}` : ''}</td>
+              <td>{r.answered ? `${r.right} (${Math.round((r.right / r.answered) * 100)}%)` : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function ConceptNeedsPanel({ bank, sessions, name }: { bank: PlacementBank; sessions: PlacementSession[]; name: string }) {
   const [showAll, setShowAll] = useState(false);
   const withAnswers = sessions.filter((x) => x.answers.length > 0);
@@ -325,6 +353,7 @@ export default function PlacementResults({ data }: { data: McData }) {
           </div>
           <ConceptNeedsPanel bank={bank} sessions={sessions} name={st.name} />
           <PracticeSkillGrid bank={bank} studentId={st.id} name={st.name} />
+          <AdaptiveRuns studentId={st.id} name={st.name} />
           <ReportsShelf bank={bank} data={data} sessions={sessions} shown={shown} name={st.name} studentId={st.id} />
           <SessionDetail data={data} bank={bank} s={shown} name={st.name} all={sessions} />
           {saved?.current && (

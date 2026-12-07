@@ -610,6 +610,8 @@ interface AppState {
   // whether this call just crossed that line, so a caller (a native game
   // screen) can show its own "assignment done!" moment.
   submitGameplayAnswer: (studentId: string, subject: Subject, task: Task, questionId: string, correct: boolean) => boolean;
+  /** Build Queue 871: an adaptive Math Curriculum assignment reached its number of questions: score it (the student checks it off, like a quiz). */
+  finishAdaptiveTask: (studentId: string, subject: Subject, task: Task, right: number, total: number, startedAt: string) => void;
 
   // help
   pingHelp: (studentId: string) => void;
@@ -2665,6 +2667,16 @@ export const useStore = create<AppState>()(
           set((s) => ({ quizAttempts: [record, ...s.quizAttempts] }));
           pushQuizAttempt(record);
         }
+      },
+
+      finishAdaptiveTask: (studentId, subject, task, right, total, startedAt) => {
+        const completedAt = new Date().toISOString();
+        const record: QuizAttemptRecord = {
+          id: makeId(), studentId, subject, taskId: task.id, taskTitle: task.title, startedAt, completedAt,
+          durationMs: Math.max(0, new Date(completedAt).getTime() - new Date(startedAt).getTime()), correctCount: right, totalCount: total,
+        };
+        set((s) => ({ quizAttempts: [record, ...s.quizAttempts] }));
+        pushQuizAttempt(record);
       },
 
       submitGameplayAnswer: (studentId, subject, task, questionId, correct) => {

@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import { StartRitual, SubjectCompleteScreen } from './Rituals';
 import QuizTask from './QuizTask';
+import AdaptiveTask from './AdaptiveTask';
 import PlatformerTask from './PlatformerTask';
 import LinkTask from './LinkTask';
 import OffscreenTask from './OffscreenTask';
@@ -166,6 +167,8 @@ export default function SubjectDashboard() {
   const renderTask = (task: Task) => {
     switch (task.type) {
       case 'quiz': {
+        // Build Queue 871: a Math Curriculum assignment run by the adaptive engine
+        if (task.adaptive) return <AdaptiveTask student={student} subject={subj} task={task} onDone={handleDone} onExit={() => setSelectedTaskId(null)} />;
         // A question set assigned to be answered inside games (teacher
         // direction 2026-10-04): the student first sees the Game Dashboard,
         // picks the game they want, and answers the set there. "Any game"

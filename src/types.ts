@@ -687,6 +687,10 @@ export interface Task {
   gameQuestionsPerRound?: number;
   // Shape Dash: seconds of running between question breaks (teacher master setting, 2026-10-09).
   gameQuestionEverySeconds?: number;
+  // Build Queue 871: a Math Curriculum assignment run by the adaptive engine (a 'quiz' task with no fixed questions).
+  // count: how many questions; from: start at the latest assessment level or where everyday practice has them now;
+  // topics: keep to these Math Curriculum topics (empty = the whole curriculum).
+  adaptive?: { count: number; from: 'assessment' | 'current'; topics?: string[] };
 }
 
 // Literacy Workspace — open-exploration sandbox (direct teacher

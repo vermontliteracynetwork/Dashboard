@@ -122,7 +122,7 @@ function skillOrder(s: AdaptState): string[] {
   return ids;
 }
 
-function startLevel(studentId: string): number {
+export function startLevel(studentId: string): number {
   const look = useStore.getState().styleLooks.find((r) => r.ownerId === `mp:${studentId}`)?.look as { sessions?: PlacementSession[] } | undefined;
   const last = [...(look?.sessions ?? [])].reverse().find((s) => s.finishedAt && s.answers.length);
   if (!last) return 4.5;
@@ -141,15 +141,17 @@ export function stateFor(studentId: string): AdaptState {
 }
 
 /** The next question for this student: review, a step back, or the skill they are on, at about 80% right. */
-export function nextAdaptiveItem(s: AdaptState, rand: () => number = Math.random): PlacementItem | null {
+export function nextAdaptiveItem(s: AdaptState, rand: () => number = Math.random, only?: Set<string>): PlacementItem | null {
   if (!bank) return null;
+  // Build Queue 871: an assignment can keep the engine inside the concepts the teacher picked
+  const inScope = (topic: string) => !only || !only.size || only.has(topic);
   const recent = new Set(s.recent.slice(-25));
   const wordOk = s.since >= 8;
   const pickIn = (topic: string): PlacementItem | null => {
     const target = skillOf(s, topic).r - AIM;
     let best: PlacementItem | null = null, bestScore = Infinity;
     for (const it of bank!.items) {
-      if (it.topic !== topic || recent.has(it.id) || (it.isWord && !wordOk)) continue;
+      if (it.topic !== topic || !inScope(topic) || recent.has(it.id) || (it.isWord && !wordOk)) continue;
       const [r] = s.stats[it.id] ?? [0, 0];
       const score = Math.abs(it.diff - target) + (r >= 2 ? 0.6 : 0) + rand() * 0.15;
       if (score < bestScore) { bestScore = score; best = it; }
@@ -169,7 +171,7 @@ export function nextAdaptiveItem(s: AdaptState, rand: () => number = Math.random
   const lastTopics = s.recent.slice(-2).map((id) => bank!.items.find((i) => i.id === id)?.topic);
   let best: PlacementItem | null = null, bestScore = Infinity;
   for (const it of bank.items) {
-    if (recent.has(it.id)) continue;
+    if (recent.has(it.id) || !inScope(it.topic)) continue;
     if (it.isWord && !wordOk) continue;
     const [r] = s.stats[it.id] ?? [0, 0];
     const score = Math.abs(it.diff - s.theta) + (lastTopics.includes(it.topic) ? 0.35 : 0) + (r >= 2 ? 0.6 : 0) + rand() * 0.25;
@@ -256,4 +258,65 @@ export function setSkillByHand(studentId: string, topic: string, to: 'mastered' 
   else if (to === 'mastered') skillsNext[topic] = { ...k, m: today(), by: 'teacher', miss: 0, r: Math.max(k.r, (info(topic)?.diff ?? k.r) + AIM), nr: undefined };
   else skillsNext[topic] = { ...k, m: undefined, nr: undefined, by: 'teacher', h: [], miss: 0, r: Math.min(k.r, (info(topic)?.diff ?? k.r)) };
   st.mergeStyleRow(adaptOwner(studentId), { ...s, skills: skillsNext, focus: to === 'learning' ? topic : s.focus === topic ? undefined : s.focus, back: undefined });
+}
+
+// ---------- Build Queue 871: adaptive Math Curriculum assignments ----------
+// Her words: "i can have the math curriculum be as assignments and it should be the adaptive enging of the math
+// curriulum we are using, start at the base point/score/standing/grade equivelnce where there assessments scorese
+// where. i want to be able to do things like set an assignment for 20 questions on the adaptive engine starting point".
+// An assignment runs its own copy of the engine: it starts at the student's latest assessment level (or, if the
+// teacher picks it, where everyday practice has them now), moves with every first answer like everyday practice,
+// can stay inside concepts the teacher picked, and ends after the number of questions she set. Every answer also
+// reaches the student's everyday engine, so practice in games carries on from it.
+
+export interface AdaptiveRun {
+  s: AdaptState;
+  startLevel: number;
+  startedAt: string;
+  answered: number; right: number;
+  current?: string;                         // the question on screen (an item id), so a closed iPad gets it back
+  log: { id: string; topic: string; diff: number; correct: boolean; at: string }[];
+  finishedAt?: string;
+  title?: string; count?: number;            // the assignment's name and question count, for the teacher's table
+}
+export const adaptiveRunOwner = (studentId: string, taskId: string) => `adaptrun:${studentId}:${taskId}`;
+export const itemById = (id: string) => bank?.items.find((i) => i.id === id) ?? null;
+
+/** Where an assignment starts this student: their latest assessment level, or the everyday engine's level now. */
+export function assignmentStartLevel(studentId: string, from: 'assessment' | 'current' = 'assessment'): { level: number; source: 'assessment' | 'practice' | 'none' } {
+  if (from === 'current') {
+    const row = useStore.getState().styleLooks.find((r) => r.ownerId === adaptOwner(studentId))?.look as Partial<AdaptState> | undefined;
+    if (row && typeof row.theta === 'number') return { level: row.theta, source: 'practice' };
+  }
+  const look = useStore.getState().styleLooks.find((r) => r.ownerId === `mp:${studentId}`)?.look as { sessions?: PlacementSession[] } | undefined;
+  const has = (look?.sessions ?? []).some((x) => x.finishedAt && x.answers.length);
+  return { level: startLevel(studentId), source: has ? 'assessment' : 'none' };
+}
+
+export function newAdaptiveRun(studentId: string, from: 'assessment' | 'current' = 'assessment'): AdaptiveRun {
+  const everyday = stateFor(studentId);
+  const { level } = assignmentStartLevel(studentId, from);
+  const s: AdaptState = from === 'current'
+    ? { ...everyday }
+    // from the assessment: the level and the skill estimates the assessments give, with the everyday question history
+    // so recently seen questions are not repeated
+    : { theta: level, step: 0.4, lastDir: 0, run: 0, recent: everyday.recent, stats: everyday.stats, answered: 0, right: 0, topics: {}, since: 0, seeds: everyday.seeds };
+  return { s, startLevel: level, startedAt: new Date().toISOString(), answered: 0, right: 0, log: [] };
+}
+
+/** The next question for an assignment run, inside its concepts when it has some. */
+export function nextRunItem(run: AdaptiveRun, topics?: string[]): PlacementItem | null {
+  const only = topics?.length ? new Set(topics) : undefined;
+  // a small concept can run out of questions not seen lately: then questions come round again
+  return nextAdaptiveItem(run.s, Math.random, only) ?? nextAdaptiveItem({ ...run.s, recent: run.s.recent.slice(-1), since: 99 }, Math.random, only);
+}
+
+/** One first answer in an assignment run; the student's everyday engine hears it too. */
+export function answerRun(studentId: string, run: AdaptiveRun, item: PlacementItem, correct: boolean): AdaptiveRun {
+  const st = useStore.getState();
+  st.mergeStyleRow(adaptOwner(studentId), { ...answerAdaptive(stateFor(studentId), item, correct) });
+  return {
+    ...run, s: answerAdaptive(run.s, item, correct), answered: run.answered + 1, right: run.right + (correct ? 1 : 0), current: undefined,
+    log: [...run.log, { id: item.id, topic: item.topic, diff: item.diff, correct, at: new Date().toISOString() }],
+  };
 }
