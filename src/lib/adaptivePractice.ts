@@ -26,7 +26,7 @@ import { conceptBefore, conceptEvidence, withReserve, type PlacementBank, type P
 export interface AdaptState {
   theta: number; step: number; lastDir: 0 | 1 | -1; run: number;
   recent: string[];                          // item ids, newest last (last 25)
-  stats: Record<string, [number, number]>;   // item id -> [right, wrong]
+  stats: Record<string, [number, number] | [number, number, 0 | 1]>;   // item id -> [right, wrong, last answer wrong (872)]
   answered: number; right: number;
   topics: Record<string, [number, number]>;  // topic -> [right, wrong]
   since: number;                             // others since the last word problem
@@ -147,13 +147,14 @@ export function nextAdaptiveItem(s: AdaptState, rand: () => number = Math.random
   const inScope = (topic: string) => !only || !only.size || only.has(topic);
   const recent = new Set(s.recent.slice(-25));
   const wordOk = s.since >= 8;
-  const pickIn = (topic: string): PlacementItem | null => {
+  const pickIn = (topic: string, allowRetired = false): PlacementItem | null => {
     const target = skillOf(s, topic).r - AIM;
     let best: PlacementItem | null = null, bestScore = Infinity;
     for (const it of bank!.items) {
       if (it.topic !== topic || !inScope(topic) || recent.has(it.id) || (it.isWord && !wordOk)) continue;
-      const [r] = s.stats[it.id] ?? [0, 0];
-      const score = Math.abs(it.diff - target) + (r >= 2 ? 0.6 : 0) + rand() * 0.15;
+      // Build Queue 872: a question they keep getting right is set aside; missed and new ones come first
+      if (!allowRetired && isRetired(s.stats[it.id])) continue;
+      const score = Math.abs(it.diff - target) + freshness(s.stats[it.id]) + rand() * 0.15;
       if (score < bestScore) { bestScore = score; best = it; }
     }
     return best;
@@ -162,22 +163,44 @@ export function nextAdaptiveItem(s: AdaptState, rand: () => number = Math.random
     // 1 in 5: a mastered skill, the one practiced longest ago
     if (s.answered % REVIEW_EVERY === REVIEW_EVERY - 1) {
       const done = Object.entries(s.skills ?? {}).filter(([, k]) => k.m).sort((a, b) => a[1].seen - b[1].seen);
-      for (const [t] of done) { const it = pickIn(t); if (it) return it; }
+      for (const [t] of done) { const it = pickIn(t) ?? pickIn(t, true); if (it) return it; }
     }
     if (s.back && s.back.left > 0) { const it = pickIn(s.back.topic); if (it) return it; }
     for (const t of skillOrder(s)) { const it = pickIn(t); if (it) return it; }
   }
-  // Nothing fits (the map is still loading, or every skill's questions were just seen): the nearest question overall.
+  // Nothing fits (the map is still loading, or every skill's questions were just seen): the nearest question overall,
+  // still skipping the ones they keep getting right; only when every question is set aside do those come back.
   const lastTopics = s.recent.slice(-2).map((id) => bank!.items.find((i) => i.id === id)?.topic);
-  let best: PlacementItem | null = null, bestScore = Infinity;
-  for (const it of bank.items) {
-    if (recent.has(it.id) || !inScope(it.topic)) continue;
-    if (it.isWord && !wordOk) continue;
-    const [r] = s.stats[it.id] ?? [0, 0];
-    const score = Math.abs(it.diff - s.theta) + (lastTopics.includes(it.topic) ? 0.35 : 0) + (r >= 2 ? 0.6 : 0) + rand() * 0.25;
-    if (score < bestScore) { bestScore = score; best = it; }
+  for (const allowRetired of [false, true]) {
+    let best: PlacementItem | null = null, bestScore = Infinity;
+    for (const it of bank.items) {
+      if (recent.has(it.id) || !inScope(it.topic)) continue;
+      if (it.isWord && !wordOk) continue;
+      if (!allowRetired && isRetired(s.stats[it.id])) continue;
+      const score = Math.abs(it.diff - s.theta) + (lastTopics.includes(it.topic) ? 0.35 : 0) + freshness(s.stats[it.id]) + rand() * 0.25;
+      if (score < bestScore) { bestScore = score; best = it; }
+    }
+    if (best) return best;
   }
-  return best;
+  return null;
+}
+
+// ---------- Build Queue 872 (her words: "frequently correct questions stop presenting to students. if they are completing
+// them correctly over and over, that could instead be an opportunity for them to try questions theyve gotten wrong in the
+// past or questions they have yet to see") ----------
+/** Set aside: right twice and never missed, or right 3 more times than missed, with the last answer right. */
+export function isRetired(st: [number, number] | [number, number, 0 | 1] | undefined): boolean {
+  if (!st) return false;
+  const [r, w, lastWrong] = st;
+  if (lastWrong) return false;
+  return w === 0 ? r >= 2 : r >= w + 3;
+}
+/** Lower is picked sooner: a question missed before (and not yet made up) first, then one never seen, then the rest. */
+export function freshness(st: [number, number] | [number, number, 0 | 1] | undefined): number {
+  if (!st) return -0.25;
+  const [r, w, lastWrong] = st;
+  if (lastWrong || w > r) return -0.45;
+  return r > 0 ? 0.3 : 0;
 }
 
 /** Build Queue 852: one answer's effect on its skill (Elo update, the last 10, mastery and review). */
@@ -200,8 +223,10 @@ export function answerAdaptive(s: AdaptState, item: PlacementItem, correct: bool
   else if (run >= 3) step = Math.min(MAX_STEP, step * 1.3);
   const [r, w] = s.stats[item.id] ?? [0, 0];
   const [tr, tw] = s.topics[item.topic] ?? [0, 0];
-  const stats = { ...s.stats, [item.id]: (correct ? [r + 1, w] : [r, w + 1]) as [number, number] };
-  const keys = Object.keys(stats); if (keys.length > 600) keys.slice(0, keys.length - 600).forEach((k) => delete stats[k]);
+  const stats = { ...s.stats };
+  delete stats[item.id]; // newest last, so the oldest are the ones dropped when the list is full
+  stats[item.id] = correct ? [r + 1, w, 0] : [r, w + 1, 1];
+  const keys = Object.keys(stats); if (keys.length > 3000) keys.slice(0, keys.length - 3000).forEach((k) => delete stats[k]);
   // Build Queue 852: the skill's own estimate, and where to go next
   const k = updateSkill(skillOf(s, item.topic), item, correct, s.answered + 1);
   const skillsNext = { ...(s.skills ?? {}), [item.topic]: k };
