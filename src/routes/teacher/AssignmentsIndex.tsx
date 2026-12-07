@@ -699,6 +699,13 @@ export default function AssignmentsIndex() {
               />
             </div>
             <div className="assignments-split-side stack">
+              {subject === 'math' && (
+                <CollapsibleZone title="Adaptive Math Curriculum" defaultOpen>
+                  <Suspense fallback={<p style={{ opacity: 0.7 }}>Loading...</p>}>
+                    <AdaptiveAssignmentAdder onAdd={(task) => setPlanTasks((prev) => [...prev, task])} />
+                  </Suspense>
+                </CollapsibleZone>
+              )}
               <CollapsibleZone title="Activity Library" count={activityLibrary.filter((a) => a.subject === subject).length} defaultOpen={false}>
                 <ActivityLibraryBrowse
                   subject={subject}
@@ -715,13 +722,6 @@ export default function AssignmentsIndex() {
               <CollapsibleZone title="External link" defaultOpen={false}>
                 <LinkAdder onAdd={(task) => setPlanTasks((prev) => [...prev, task])} />
               </CollapsibleZone>
-              {subject === 'math' && (
-                <CollapsibleZone title="Adaptive Math Curriculum" defaultOpen={false}>
-                  <Suspense fallback={<p style={{ opacity: 0.7 }}>Loading...</p>}>
-                    <AdaptiveAssignmentAdder onAdd={(task) => setPlanTasks((prev) => [...prev, task])} />
-                  </Suspense>
-                </CollapsibleZone>
-              )}
               {subject === 'math' && (
                 <CollapsibleZone title="From Math Curriculum concepts" defaultOpen={false}>
                   <Suspense fallback={<p style={{ opacity: 0.7 }}>Loading...</p>}>

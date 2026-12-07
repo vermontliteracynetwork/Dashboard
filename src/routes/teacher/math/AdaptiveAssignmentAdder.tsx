@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../../store/store';
-import { makeId } from '../../../lib/id';
-import { DEFAULT_TASK_REWARD_CENTS } from '../../../lib/money';
-import { TASK_TYPE_ICONS, type Task } from '../../../types';
+import type { Task } from '../../../types';
+import { makeAdaptiveTask } from '../../../lib/adaptiveAssignment';
 import { adaptiveItems, assignmentStartLevel, loadAdaptiveBank } from '../../../lib/adaptivePractice';
 import { levelLabel } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
@@ -41,11 +40,8 @@ export default function AdaptiveAssignmentAdder({ onAdd }: { onAdd: (task: Task)
   const canAdd = !limit || picked.size > 0;
   const add = () => {
     const topics = limit ? [...picked] : [];
-    const title = name.trim() || `Adaptive math: ${n} questions${topics.length ? ` (${titles.slice(0, 2).join(', ')}${titles.length > 2 ? ` and ${titles.length - 2} more` : ''})` : ''}`;
-    onAdd({
-      id: makeId(), title, studentTitle: 'Math practice', studentDescription: `${n} math questions, just right for you.`,
-      icon: TASK_TYPE_ICONS.quiz, type: 'quiz', adaptive: { count: n, from, ...(topics.length ? { topics } : {}) }, rewardCents: DEFAULT_TASK_REWARD_CENTS,
-    });
+    const task = makeAdaptiveTask(n, from, topics, titles, name); const title = task.title;
+    onAdd(task);
     setDone(`Added "${title}".`); setName('');
   };
   const fmt = (lv: number) => `${lv.toFixed(1)} (${levelLabel(lv)})`;
