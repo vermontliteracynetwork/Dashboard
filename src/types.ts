@@ -690,7 +690,7 @@ export interface Task {
   // Build Queue 871: a Math Curriculum assignment run by the adaptive engine (a 'quiz' task with no fixed questions).
   // count: how many questions; from: start at the latest assessment level or where everyday practice has them now;
   // topics: keep to these Math Curriculum topics (empty = the whole curriculum).
-  adaptive?: { count: number; from: 'assessment' | 'current'; topics?: string[] };
+  adaptive?: { count: number; from: 'assessment' | 'current'; topics?: string[]; start?: { mode: 'combined' | 'assessment' | 'set'; level?: number } };
 }
 
 // Literacy Workspace — open-exploration sandbox (direct teacher

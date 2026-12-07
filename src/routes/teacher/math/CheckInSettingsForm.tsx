@@ -1,4 +1,4 @@
-import { DEFAULT_CHECKIN_SETTINGS, MAX_THETA, MIN_THETA, SUPPORT_LABELS, levelLabel, type CheckInSettings } from '../../../lib/mathPlacement';
+import { DEFAULT_CHECKIN_SETTINGS, LEVEL_HELP, MAX_THETA, MIN_THETA, SUPPORT_LABELS, levelLabel, type CheckInSettings } from '../../../lib/mathPlacement';
 
 export const STORE = 'mp-checkin-settings-v2'; // Build Queue 805: new defaults (no answer lock), so the old saved copy is not used
 
@@ -8,7 +8,7 @@ export function fullSettings(v?: Partial<CheckInSettings> | null): CheckInSettin
 
 export function rememberSettings(n: CheckInSettings) {
   // the start level is picked fresh for each launch (Build Queue 828), so it is not remembered
-  try { localStorage.setItem(STORE, JSON.stringify({ ...n, startAt: null })); } catch { /* private mode */ }
+  try { localStorage.setItem(STORE, JSON.stringify({ ...n, startAt: null, startFrom: n.startFrom === 'set' ? undefined : n.startFrom })); } catch { /* private mode */ }
 }
 
 /** Every test setting. Used before the test (launch) and during it (the live view, Build Queue 804). */
@@ -18,13 +18,25 @@ export function CheckInSettingsForm({ settings, onChange, answered = 0, beforeSt
     <>
       <div className="pl-settings-grid">
         {beforeStart && (
-          // Build Queue 828: start at a grade equivalent she picks, or where the last one ended
-          <label title="The grade equivalent the first question is pitched at. The assessment still adapts from there after every answer.">
+          // Build Queue 880 (her words: "Setting 1 would be like set at their current level based on prior assessments and
+          // adaptive question sets ... 2, set just based on prior assessment to start. And 3, set at like a current level"):
+          // where the first question is pitched. The assessment still adapts from there after every answer.
+          <label title={`Combined: halfway between the latest assessment and where the adaptive practice has them now (with 20 or more practice answers; otherwise the latest assessment). Latest assessment: where the last one ended. A level you pick: any grade equivalent. ${LEVEL_HELP}`}>
             Start at
-            <select value={settings.startAt ?? ''} onChange={(e) => set({ startAt: e.target.value === '' ? null : Number(e.target.value) })}>
-              <option value="">Where the last one ended (5.0 the first time)</option>
+            <select value={settings.startFrom === 'set' || (settings.startFrom === undefined && settings.startAt != null) ? 'set' : settings.startFrom ?? 'combined'}
+              onChange={(e) => { const v = e.target.value as 'combined' | 'assessment' | 'set'; set({ startFrom: v, startAt: v === 'set' ? (settings.startAt ?? 3) : null }); }}>
+              <option value="combined">Their current level: assessments and adaptive practice combined</option>
+              <option value="assessment">Their latest assessment only</option>
+              <option value="set">A level I pick</option>
+            </select>
+          </label>
+        )}
+        {beforeStart && (settings.startFrom === 'set' || (settings.startFrom === undefined && settings.startAt != null)) && (
+          <label title={LEVEL_HELP}>
+            Level
+            <select value={settings.startAt ?? 3} onChange={(e) => set({ startFrom: 'set', startAt: Number(e.target.value) })}>
               {Array.from({ length: Math.floor((MAX_THETA - MIN_THETA) / 0.1 + 1e-9) + 1 }, (_, i) => Math.round((MIN_THETA + i * 0.1) * 10) / 10).map((g) => (
-                <option key={g} value={g}>{g.toFixed(1)}, {levelLabel(g)}</option>
+                <option key={g} value={g}>{g.toFixed(1)}, {g % 1 === 0 ? `start of ${levelLabel(g).replace('early ', '')}` : levelLabel(g)}</option>
               ))}
             </select>
           </label>

@@ -13008,5 +13008,9 @@ body.calm-games .me-burst { display: none; }
 .sk-cell.sk-mastered, .sk-key.sk-mastered { background: #dcfce7; border-color: #16a34a; }
 .sk-cell.sk-review, .sk-key.sk-review { background: #fee2e2; border-color: #dc2626; }
 .sk-cell.sk-now { outline: 2px solid #6d5bd0; outline-offset: 1px; }
+.sk-cell.sk-set { box-shadow: inset 0 -3px 0 #1f7a4d; font-weight: 700; }
+.sk-cell.sk-skip { opacity: 0.45; text-decoration: line-through; }
+.sk-key.sk-set { box-shadow: inset 0 -3px 0 #1f7a4d; }
+.sk-key.sk-skip { opacity: 0.45; }
 .sk-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #cbd5e1; background: #f8fafc; vertical-align: middle; margin: 0 4px 0 10px; }
 .sk-menu { position: absolute; z-index: 5; top: 100%; left: 0; margin-top: 4px; display: flex; gap: 4px; padding: 6px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; }

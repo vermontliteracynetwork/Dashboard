@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../../store/store';
 import type { Task } from '../../../types';
 import { makeAdaptiveTask } from '../../../lib/adaptiveAssignment';
-import { adaptiveItems, assignmentStartLevel, loadAdaptiveBank } from '../../../lib/adaptivePractice';
-import { levelLabel } from '../../../lib/mathPlacement';
+import { adaptiveItems, assignmentStartLevel, levelFromSetting, loadAdaptiveBank } from '../../../lib/adaptivePractice';
+import { LEVEL_HELP, MAX_THETA, MIN_THETA, levelLabel } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
 
 // Build Queue 871 (her words: "i can have the math curriculum be as assignments and it should be the adaptive enging
@@ -18,7 +18,9 @@ export default function AdaptiveAssignmentAdder({ onAdd }: { onAdd: (task: Task)
   const [ready, setReady] = useState(false);
   const [data, setData] = useState<McData | null>(null);
   const [count, setCount] = useState(20);
-  const [from, setFrom] = useState<'assessment' | 'current'>('assessment');
+  // Build Queue 883: the same start choices as the assessments, plus where everyday practice has them now
+  const [from, setFrom] = useState<'combined' | 'assessment' | 'current' | 'set'>('combined');
+  const [setLv, setSetLv] = useState(3);
   const [limit, setLimit] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [name, setName] = useState('');
@@ -40,7 +42,9 @@ export default function AdaptiveAssignmentAdder({ onAdd }: { onAdd: (task: Task)
   const canAdd = !limit || picked.size > 0;
   const add = () => {
     const topics = limit ? [...picked] : [];
-    const task = makeAdaptiveTask(n, from, topics, titles, name); const title = task.title;
+    const task = from === 'current' ? makeAdaptiveTask(n, 'current', topics, titles, name)
+      : makeAdaptiveTask(n, 'assessment', topics, titles, name, from === 'set' ? { mode: 'set', level: setLv } : { mode: from });
+    const title = task.title;
     onAdd(task);
     setDone(`Added "${title}".`); setName('');
   };
@@ -54,15 +58,27 @@ export default function AdaptiveAssignmentAdder({ onAdd }: { onAdd: (task: Task)
       <label className="row" style={{ gap: 8, alignItems: 'center' }}>
         Questions <input type="number" min={1} max={100} value={count} onChange={(e) => setCount(Number(e.target.value))} style={{ width: 72 }} />
       </label>
-      <div className="stack" style={{ gap: 2 }}>
-        <label className="row" style={{ gap: 6 }}><input type="radio" checked={from === 'assessment'} onChange={() => setFrom('assessment')} /> Start at their latest assessment level</label>
-        <label className="row" style={{ gap: 6 }}><input type="radio" checked={from === 'current'} onChange={() => setFrom('current')} /> Start where everyday practice has them now</label>
+      <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <label title={`Combined: halfway between the latest assessment and the adaptive practice (with 20 or more practice answers). ${LEVEL_HELP}`}>Start at{' '}
+          <select value={from} onChange={(e) => setFrom(e.target.value as typeof from)}>
+            <option value="combined">Their current level: assessments and practice combined</option>
+            <option value="assessment">Their latest assessment only</option>
+            <option value="current">Where everyday practice has them now</option>
+            <option value="set">A level I pick</option>
+          </select>
+        </label>
+        {from === 'set' && (
+          <select aria-label="Level" value={setLv} onChange={(e) => setSetLv(Number(e.target.value))}>
+            {Array.from({ length: Math.floor((MAX_THETA - MIN_THETA) / 0.1 + 1e-9) + 1 }, (_, i) => Math.round((MIN_THETA + i * 0.1) * 10) / 10).map((g) => <option key={g} value={g}>{g.toFixed(1)}, {levelLabel(g)}</option>)}
+          </select>
+        )}
       </div>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
-        <thead><tr><th style={{ textAlign: 'left' }}>Student</th><th style={{ textAlign: 'left' }}>Starts at (grade)</th></tr></thead>
+        <thead><tr><th style={{ textAlign: 'left' }}>Student</th><th style={{ textAlign: 'left' }} title={LEVEL_HELP}>Starts at (grade) ⓘ</th></tr></thead>
         <tbody>
           {students.map((s) => {
-            const st = assignmentStartLevel(s.id, from);
+            const st = from === 'current' ? assignmentStartLevel(s.id, 'current')
+              : { level: levelFromSetting(s.id, from === 'set' ? { mode: 'set', level: setLv } : { mode: from }), source: from === 'set' ? 'assessment' : assignmentStartLevel(s.id, 'assessment').source };
             return (
               <tr key={s.id}>
                 <td>{s.name}</td>

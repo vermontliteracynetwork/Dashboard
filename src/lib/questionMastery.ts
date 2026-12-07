@@ -28,8 +28,8 @@ function myStats(): Record<string, Stat> {
   return (st.styleLooks.find((r) => r.ownerId === owner(id))?.look as Row | undefined)?.s ?? {};
 }
 
-export function recordAnswer(key: string, correct: boolean) {
-  hearAdaptiveAnswer(key, correct); // Build Queue 846: the adaptive engine moves the level
+export function recordAnswer(key: string, correct: boolean, given?: string) {
+  hearAdaptiveAnswer(key, correct, given); // Build Queue 846: the adaptive engine moves the level
   const st = useStore.getState();
   const id = st.currentStudentId;
   if (!id || st.role !== 'student' || !key) return;

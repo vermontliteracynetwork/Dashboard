@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { useStore } from '../../../store/store';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
-import { CONCEPT_CALL_LABEL, SUPPORT_LABELS, conceptNeeds, minutesText, levelLabel, placementOwner, sessionTiming, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
+import { LEVEL_HELP, MAX_THETA, MIN_THETA, CONCEPT_CALL_LABEL, SUPPORT_LABELS, conceptNeeds, minutesText, levelLabel, placementOwner, sessionTiming, result, startLevelFor, type PlacementBank, type PlacementSession, type TopicStatus } from '../../../lib/mathPlacement';
 import type { McData } from './mathCurriculumTypes';
-import { loadAdaptiveBank, setSkillByHand, skillStatus, type AdaptState, type AdaptiveRun, type SkillStatus } from '../../../lib/adaptivePractice';
+import { EXTRA_TOPICS } from '../../../lib/mathGenerated';
+import { MASTERY_RULE, itemById, levelFromSetting, loadAdaptiveBank, setAdaptControls, setSkillByHand, skillStatus, type AdaptControls, type AdaptLogEntry, type AdaptState, type AdaptiveRun, type SkillStatus, type StartSetting } from '../../../lib/adaptivePractice';
 import { driveUrl } from './mathCurriculumTypes';
 import AssessmentLauncher from './AssessmentLauncher';
 import ReportsShelf from './AssessmentReports';
@@ -32,19 +33,21 @@ function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; stu
   useEffect(() => { void loadAdaptiveBank(); }, []);
   const groups = useMemo(() => {
     const g = new Map<string, PlacementBank['topics']>();
-    for (const t of [...bank.topics].sort((a, b) => a.diff - b.diff)) g.set(t.header, [...(g.get(t.header) ?? []), t]);
+    // Build Queue 875: the 2nd and 6th grade skills the practice reaches too
+    for (const t of [...bank.topics, ...EXTRA_TOPICS].sort((a, b) => a.diff - b.diff)) g.set(t.header, [...(g.get(t.header) ?? []), t]);
     return [...g.entries()];
   }, [bank]);
   const counts = { new: 0, learning: 0, mastered: 0, review: 0 } as Record<SkillStatus, number>;
-  for (const t of bank.topics) counts[skillStatus(look?.skills?.[t.id])] += 1;
+  for (const t of [...bank.topics, ...EXTRA_TOPICS]) counts[skillStatus(look?.skills?.[t.id])] += 1;
   const focus = look?.back?.topic ?? look?.focus;
   return (
     <div className="mp-over-time">
-      <h3 title="From the questions in the games while no question set is starred. Each skill has its own level. A skill is mastered at 9 of its last 10 right on 2 or more days, and a mastered skill comes back for review about 1 question in 5.">Practice skills in the games</h3>
+      <h3 title={`From the questions in the games while no question set is starred, and from adaptive assignments. Each skill has its own level. ${MASTERY_RULE} A mastered skill comes back for review about 1 question in 5.`}>Practice skills in the games</h3>
+      <PracticeControls studentId={studentId} ctrl={look?.ctrl} />
       <p className="mc-meta">
         {look?.answered ? `${look.answered} answered, overall about ${Number(look.theta).toFixed(1)}. ` : `${name} has not practiced in the games yet. `}
         {counts.mastered} mastered, {counts.learning} learning, {counts.review} need review, {counts.new} not started.
-        {focus ? ` Working on now: ${bank.topics.find((t) => t.id === focus)?.title ?? focus}.` : ''} Click a skill to move it by hand.
+        {focus ? ` Working on now: ${[...bank.topics, ...EXTRA_TOPICS].find((t) => t.id === focus)?.title ?? focus}.` : ''} Click a skill to move it by hand, set it or skip it.
       </p>
       <div className="sk-grid">
         {groups.map(([header, ts]) => (
@@ -54,10 +57,13 @@ function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; stu
               {ts.map((t) => {
                 const k = look?.skills?.[t.id], st = skillStatus(k);
                 const right = k?.h.reduce((a, [x]) => a + x, 0) ?? 0;
+                const ctrl = look?.ctrl ?? {}; const isSet = !!ctrl.focus?.includes(t.id), isSkip = !!ctrl.skip?.includes(t.id);
+                const flip = (key: 'focus' | 'skip') => { const other = key === 'focus' ? 'skip' : 'focus'; const has = !!ctrl[key]?.includes(t.id);
+                  setAdaptControls(studentId, { ...ctrl, [key]: has ? ctrl[key]!.filter((x) => x !== t.id) : [...(ctrl[key] ?? []), t.id], [other]: (ctrl[other] ?? []).filter((x) => x !== t.id) }); setOpen(null); };
                 return (
                   <span key={t.id} className="sk-wrap">
-                    <button type="button" className={`sk-cell sk-${st}${focus === t.id ? ' sk-now' : ''}`} onClick={() => setOpen(open === t.id ? null : t.id)}
-                      title={`${t.title}: ${SKILL_LABEL[st]}${k?.n ? `, ${right} of the last ${k.h.length} right, level ${k.r.toFixed(1)}` : ''}${k?.by ? ' (set by hand)' : ''}`}>
+                    <button type="button" className={`sk-cell sk-${st}${focus === t.id ? ' sk-now' : ''}${isSet ? ' sk-set' : ''}${isSkip ? ' sk-skip' : ''}`} onClick={() => setOpen(open === t.id ? null : t.id)}
+                      title={`${t.title}: ${SKILL_LABEL[st]}${k?.n ? `, ${right} of the last ${k.h.length} right, level ${k.r.toFixed(1)}` : ''}${k?.by ? ' (set by hand)' : ''}${isSet ? '. Set skill: practice stays in the set skills.' : ''}${isSkip ? '. Skipped: it does not come in practice.' : ''}`}>
                       {t.title}
                     </button>
                     {open === t.id && (
@@ -65,6 +71,8 @@ function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; stu
                         <button type="button" className="btn btn-sm" onClick={() => { setSkillByHand(studentId, t.id, 'mastered'); setOpen(null); }}>Mark mastered</button>
                         <button type="button" className="btn btn-sm" onClick={() => { setSkillByHand(studentId, t.id, 'learning'); setOpen(null); }}>Practice this next</button>
                         <button type="button" className="btn btn-sm" onClick={() => { setSkillByHand(studentId, t.id, 'new'); setOpen(null); }}>Clear</button>
+                        <button type="button" className="btn btn-sm" onClick={() => flip('focus')}>{isSet ? 'Remove from set skills' : 'Add to set skills'}</button>
+                        <button type="button" className="btn btn-sm" onClick={() => flip('skip')}>{isSkip ? 'Stop skipping' : 'Skip this skill'}</button>
                       </span>
                     )}
                   </span>
@@ -74,7 +82,100 @@ function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; stu
           </div>
         ))}
       </div>
-      <p className="mc-meta"><span className="sk-key sk-new" /> Not started <span className="sk-key sk-learning" /> Learning <span className="sk-key sk-mastered" /> Mastered <span className="sk-key sk-review" /> Needs review</p>
+      <p className="mc-meta"><span className="sk-key sk-new" /> Not started <span className="sk-key sk-learning" /> Learning <span className="sk-key sk-mastered" /> Mastered <span className="sk-key sk-review" /> Needs review <span className="sk-key sk-set" /> Set skill <span className="sk-key sk-skip" /> Skipped</p>
+      <PracticeReport bank={bank} look={look} name={name} />
+    </div>
+  );
+}
+
+// Build Queue 883: where this student's everyday practice starts, with the same three choices as the assessments.
+function PracticeControls({ studentId, ctrl }: { studentId: string; ctrl?: AdaptControls }) {
+  const [mode, setMode] = useState<StartSetting['mode']>(ctrl?.start?.mode ?? 'combined');
+  const [level, setLevel] = useState(ctrl?.start?.level ?? 3);
+  const [said, setSaid] = useState('');
+  const start: StartSetting = mode === 'set' ? { mode, level } : { mode };
+  const preview = levelFromSetting(studentId, start);
+  const levels = Array.from({ length: Math.floor((MAX_THETA - MIN_THETA) / 0.1 + 1e-9) + 1 }, (_, i) => Math.round((MIN_THETA + i * 0.1) * 10) / 10);
+  const sets = ctrl?.focus?.length ?? 0, skips = ctrl?.skip?.length ?? 0;
+  return (
+    <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: '0.85rem', margin: '4px 0 8px' }}>
+      <label title={`Combined: halfway between the latest assessment and the adaptive practice (with 20 or more practice answers). Latest assessment: where the last one ended. A level you pick: any grade equivalent. ${LEVEL_HELP}`}>
+        Practice starts at{' '}
+        <select value={mode} onChange={(e) => setMode(e.target.value as StartSetting['mode'])}>
+          <option value="combined">Their current level: assessments and practice combined</option>
+          <option value="assessment">Their latest assessment only</option>
+          <option value="set">A level I pick</option>
+        </select>
+      </label>
+      {mode === 'set' && (
+        <select aria-label="Level" value={level} onChange={(e) => setLevel(Number(e.target.value))}>
+          {levels.map((g) => <option key={g} value={g}>{g.toFixed(1)}, {levelLabel(g)}</option>)}
+        </select>
+      )}
+      <button type="button" className="btn btn-sm" title="Moves the everyday practice level to this now. It keeps adapting after every answer."
+        onClick={() => { setAdaptControls(studentId, { ...ctrl, start }, true); setSaid(`Practice now starts at ${preview.toFixed(1)}, ${levelLabel(preview)}.`); }}>
+        Start practice at {preview.toFixed(1)}
+      </button>
+      <span className="mc-meta">{sets ? `${sets} set skill${sets === 1 ? '' : 's'} (practice stays inside them). ` : ''}{skips ? `${skips} skipped. ` : ''}{said}</span>
+      {(sets > 0 || skips > 0) && <button type="button" className="btn btn-sm" onClick={() => setAdaptControls(studentId, { start: ctrl?.start })}>Clear set and skipped skills</button>}
+    </div>
+  );
+}
+
+// Build Queue 883 (her words: "a report that is generated about the skills that are being given, what their current grade
+// equivalents are, and a report on all questions given and how they were answered and time taken").
+function PracticeReport({ bank, look, name }: { bank: PlacementBank; look?: AdaptState; name: string }) {
+  const [open, setOpen] = useState(false);
+  const log: AdaptLogEntry[] = look?.log ?? [];
+  const title = (id: string) => [...bank.topics, ...EXTRA_TOPICS].find((t) => t.id === id)?.title ?? id;
+  const secs = (ms?: number) => (ms == null ? '' : ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`);
+  const bySkill = useMemo(() => {
+    const m = new Map<string, { n: number; right: number; ms: number; timed: number }>();
+    for (const e of log) {
+      const t = itemById(e.id)?.topic ?? 'other'; const v = m.get(t) ?? { n: 0, right: 0, ms: 0, timed: 0 };
+      v.n += 1; v.right += e.correct ? 1 : 0; if (e.ms != null) { v.ms += e.ms; v.timed += 1; } m.set(t, v);
+    }
+    return [...m.entries()].sort((a, b) => b[1].n - a[1].n);
+  }, [log]);
+  if (!log.length) return null;
+  const totalMs = log.reduce((a, e) => a + (e.ms ?? 0), 0);
+  return (
+    <div style={{ marginTop: 8 }}>
+      <button type="button" className="btn btn-sm" onClick={() => setOpen((v) => !v)}>{open ? 'Hide the practice report' : `Practice report: ${log.length} questions`}</button>
+      {open && (
+        <div className="stack" style={{ gap: 8, marginTop: 8 }}>
+          <p className="mc-meta">
+            {name} is at about {Number(look?.theta ?? 0).toFixed(1)} ({levelLabel(Number(look?.theta ?? 0))}) overall. {log.filter((e) => e.correct).length} of {log.length} right on the first try, {secs(totalMs)} in all.
+            {look?.ctrl?.start ? ` Start setting: ${look.ctrl.start.mode === 'set' ? `a level picked, ${look.ctrl.start.level?.toFixed(1)}` : look.ctrl.start.mode === 'assessment' ? 'latest assessment' : 'assessments and practice combined'}.` : ''}
+          </p>
+          <table className="mp-table">
+            <thead><tr><th>Skill given</th><th title={LEVEL_HELP}>Grade equivalent now</th><th>Status</th><th>Questions</th><th>Right first try</th><th>Average time</th></tr></thead>
+            <tbody>
+              {bySkill.map(([t, v]) => { const k = look?.skills?.[t]; return (
+                <tr key={t}><td>{title(t)}</td><td>{k ? `${k.r.toFixed(1)}, ${levelLabel(k.r)}` : ''}</td><td>{SKILL_LABEL[skillStatus(k)]}</td><td>{v.n}</td><td>{v.right} ({Math.round((v.right / v.n) * 100)}%)</td><td>{v.timed ? secs(v.ms / v.timed) : ''}</td></tr>
+              ); })}
+            </tbody>
+          </table>
+          <table className="mp-table">
+            <thead><tr><th>When</th><th>Where</th><th>Skill</th><th>Question</th><th>Their answer</th><th>Right answer</th><th>Result</th><th>Time</th><th title={LEVEL_HELP}>Level then</th></tr></thead>
+            <tbody>
+              {[...log].reverse().map((e, i) => { const it = itemById(e.id); return (
+                <tr key={`${e.at}-${i}`}>
+                  <td>{new Date(e.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</td>
+                  <td>{e.where === 'assignment' ? 'Assignment' : 'Game'}</td>
+                  <td>{it ? title(it.topic) : ''}</td>
+                  <td>{it?.prompt ?? e.id}</td>
+                  <td>{e.given ?? ''}</td>
+                  <td>{it?.answer ?? ''}</td>
+                  <td><strong>{e.correct ? 'Right' : 'Missed'}</strong></td>
+                  <td>{secs(e.ms)}</td>
+                  <td>{e.level.toFixed(1)}</td>
+                </tr>
+              ); })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
@@ -282,7 +383,7 @@ export default function PlacementResults({ data }: { data: McData }) {
     <section className="mc-card">
       <div className="mc-card-head mp-head">
         <div>
-          <h2>Assessments</h2>
+          <h2>Assessments <span title={LEVEL_HELP} style={{ cursor: 'help', fontSize: '0.8em' }}>ⓘ</span></h2>
           <p className="mc-sub">
             {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each assessment is about 30 questions, and none is one the student was asked in an earlier assessment. The first one starts near the beginning of grade 5; every later one starts at the level the last one ended on,
             easier after a miss and harder after a right answer. Give it here with a join code (students open Assessments on their Computer), or assign the "Math assessment" activity.
