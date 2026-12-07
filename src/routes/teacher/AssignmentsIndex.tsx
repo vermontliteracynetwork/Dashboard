@@ -6,6 +6,7 @@ import QuestionSetsManager from './QuestionSetsManager';
 import { useSearchParams } from 'react-router-dom';
 
 const ConceptAssignmentPicker = lazy(() => import('./math/ConceptAssignmentPicker'));
+const AdaptiveAssignmentAdder = lazy(() => import('./math/AdaptiveAssignmentAdder'));
 import NewDailyPlanBuilder from './NewDailyPlanBuilder';
 import { StudentPlanTabs } from './LessonPlanBuilder';
 import { StylePortrait } from '../../style/StylePortrait';
@@ -714,6 +715,13 @@ export default function AssignmentsIndex() {
               <CollapsibleZone title="External link" defaultOpen={false}>
                 <LinkAdder onAdd={(task) => setPlanTasks((prev) => [...prev, task])} />
               </CollapsibleZone>
+              {subject === 'math' && (
+                <CollapsibleZone title="Adaptive Math Curriculum" defaultOpen={false}>
+                  <Suspense fallback={<p style={{ opacity: 0.7 }}>Loading...</p>}>
+                    <AdaptiveAssignmentAdder onAdd={(task) => setPlanTasks((prev) => [...prev, task])} />
+                  </Suspense>
+                </CollapsibleZone>
+              )}
               {subject === 'math' && (
                 <CollapsibleZone title="From Math Curriculum concepts" defaultOpen={false}>
                   <Suspense fallback={<p style={{ opacity: 0.7 }}>Loading...</p>}>
