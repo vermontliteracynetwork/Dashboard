@@ -5,6 +5,7 @@ import { todayISO, formatDateLong } from '../../lib/dates';
 import { enforceFinalCheckLast } from '../../lib/taskOrder';
 import { gameplayQuestionPool } from '../../lib/gameplayAssignment';
 import { DEFAULT_TASK_REWARD_CENTS } from '../../lib/money';
+import { makeAdaptiveTask } from '../../lib/adaptiveAssignment';
 import { StylePortrait } from '../../style/StylePortrait';
 import type { Assignment, CompletionMode, NativeGameId, Subject, Task, TaskRewardType } from '../../types';
 import { NATIVE_GAME_LABELS } from '../../types';
@@ -244,6 +245,7 @@ export default function NewDailyPlanBuilder({
   onSaved,
 }: Props) {
   const students = useStore((s) => s.students);
+  const [adaptiveN, setAdaptiveN] = useState(20);
   const activityLibrary = useStore((s) => s.activityLibrary);
   const addTemplate = useStore((s) => s.addTemplate);
   const updateTemplate = useStore((s) => s.updateTemplate);
@@ -374,6 +376,23 @@ export default function NewDailyPlanBuilder({
             </div>
           )}
         </div>
+
+        {subject === 'math' && (
+          // Build Queue 874 (her words: "update the create an assignment so its eaasy for me to add the adaptive engine
+          // assignment component"): one click adds an adaptive Math Curriculum card, starting at each student's latest
+          // assessment level. The Adaptive Math Curriculum box on the right has the rest (concepts, start).
+          <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '8px 0', padding: '8px 10px', border: '1px solid var(--content-border)', borderRadius: 10 }}>
+            <strong style={{ fontSize: '0.85rem' }}>Adaptive math</strong>
+            <label className="row" style={{ gap: 6, alignItems: 'center', fontSize: '0.85rem' }}>
+              <input type="number" min={1} max={100} value={adaptiveN} onChange={(e) => setAdaptiveN(Number(e.target.value))} style={{ width: 64 }} aria-label="Number of questions" /> questions
+            </label>
+            <button type="button" className="btn btn-sm btn-success" onClick={() => setTasks([...tasks, makeAdaptiveTask(adaptiveN)])}
+              title="Bridges and IM questions picked one at a time by the adaptive engine, starting at each student's latest assessment level. Change the start or keep to some concepts in the Adaptive Math Curriculum box on the right.">
+              Add adaptive math
+            </button>
+            <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>Starts at each student's latest assessment level</span>
+          </div>
+        )}
 
         <div
           className={`plan-list ${dragOver ? 'plan-list-drag-active' : ''}`}
