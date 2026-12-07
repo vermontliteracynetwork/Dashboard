@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-07-gb-thing-settings",
+    date: "2026-12-07",
+    icon: "🎮",
+    title: "Game Builder: change one thing while you play",
+    body: "In My own game there is a new Settings block: set a thing's own gravity, bounciness, speed, jump height, weight or size while the game runs. Only that thing changes, and it goes back when the game starts again. Tap a thing and use Same settings for other things to give a few things the same settings at once.",
+  },
+  {
     id: "2026-12-03-desk-winter",
     date: "2026-12-03",
     icon: "❄️",

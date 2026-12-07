@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { NumberControl, ToggleControl, SelectControl, InfoTip } from './GameBuilderSettings';
 import SettingsControls from './GameBuilderSettings';
 import {
@@ -76,8 +77,37 @@ export function ThingSettings({ p, t, update, place }: { p: GameProject; t: Scen
           {player && <OwnNumber label="jump height" own={t.jumpHeight} game={st.jumpHeight} min={1} max={10} onChange={(v) => set({ jumpHeight: v })} hint="How high this player jumps." />}
         </section>
       )}
+      {!player && others.some((x) => x.move !== 'player') && <CopyTo p={p} t={t} update={update} />}
       <button type="button" className="gbx-btn" onClick={() => update((q) => ({ ...q, design: { ...q.design, scene: (q.design.scene ?? []).filter((x) => x.id !== t.id) }, rules: q.rules.filter((r) => r.whenArg !== t.id) }))}>Take it out of the game</button>
     </>
+  );
+}
+
+// Build Queue 867 (her words: settings "can be specific to just one or a few things"): give this thing's settings to
+// a few other things at once. The player and the things not picked keep their own.
+const COPY_KEYS: (keyof SceneThing)[] = ['surface', 'blocks', 'job', 'jobNum', 'move', 'speed', 'scale', 'falls', 'gravity', 'weight', 'bounce', 'slippery'];
+function CopyTo({ p, t, update }: { p: GameProject; t: SceneThing; update: Up }) {
+  const [pick, setPick] = useState<string[]>([]);
+  const [done, setDone] = useState('');
+  const list = (p.design.scene ?? []).filter((x) => x.id !== t.id && x.move !== 'player');
+  const copy = () => {
+    const patch: Partial<SceneThing> = {};
+    for (const k of COPY_KEYS) (patch as Record<string, unknown>)[k] = t[k];
+    update((q) => ({ ...q, design: { ...q.design, scene: (q.design.scene ?? []).map((x) => (pick.includes(x.id) ? { ...x, ...patch } : x)) } }));
+    setDone(`Done: ${pick.length} ${pick.length === 1 ? 'thing has' : 'things have'} the same settings.`); setPick([]);
+  };
+  return (
+    <section className="gbt-sec">
+      <h4>Same settings for other things <InfoTip label="Same settings" text="Pick other things, then tap Give them these settings. They get what this thing is, its job, how it moves, its size and its own physics. Their name and look stay the same." /></h4>
+      <div className="gbt-looks">
+        {list.map((x) => (
+          <button key={x.id} type="button" className={pick.includes(x.id) ? 'on' : ''} aria-pressed={pick.includes(x.id)} style={{ width: 'auto', padding: '0 10px', fontSize: '1rem' }}
+            onClick={() => { setDone(''); setPick((v) => (v.includes(x.id) ? v.filter((i) => i !== x.id) : [...v, x.id])); }}>{x.emoji} {x.name}</button>
+        ))}
+      </div>
+      <button type="button" className="gbx-btn" disabled={!pick.length} onClick={copy}>{pick.length ? `Give ${pick.length === 1 ? 'it' : `these ${pick.length}`} these settings` : 'Pick things first'}</button>
+      {done && <p className="gbx-small gbx-muted" role="status" style={{ margin: 0 }}>{done}</p>}
+    </section>
   );
 }
 

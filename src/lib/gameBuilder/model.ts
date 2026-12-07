@@ -259,7 +259,14 @@ export const TRIGGERS: { id: string; label: string; arg?: 'thing' | 'key'; num?:
 export const KEYS: [string, string][] = [['jump', 'jump'], ['left', 'left'], ['right', 'right'], ['up', 'up'], ['down', 'down']];
 
 // Action blocks (stack under a hat).
-export const ACTIONS: { id: string; label: string; arg?: 'thing' | 'setting' | 'power' | 'sound' | 'text'; num?: string; kinds: GameKind[] }[] = [
+// Build Queue 867 (her words: settings "arent always perminate ... they can be specific to just one or a few things"):
+// what the "set a thing's setting" block can change during play. Only that thing changes, and only until the game
+// starts again; the thing's own card keeps what the student set.
+export const THING_SETTINGS: [string, string, number, number][] = [
+  ['gravity', 'gravity', 0, 10], ['bounce', 'bounciness', 0, 10], ['slippery', 'slippery', 0, 10], ['jumpHeight', 'jump height', 1, 10],
+  ['speed', 'speed', 1, 10], ['weight', 'weight', 1, 10], ['scale', 'size %', 25, 300],
+];
+export const ACTIONS: { id: string; label: string; arg?: 'thing' | 'setting' | 'thingSetting' | 'power' | 'sound' | 'text'; num?: string; kinds: GameKind[] }[] = [
   { id: 'addScore', label: 'change score by', num: 'points', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'setScore', label: 'set score to', num: 'points', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'perTap', label: 'change points per tap by', num: 'points', kinds: ['clicker'] },
@@ -270,6 +277,7 @@ export const ACTIONS: { id: string; label: string; arg?: 'thing' | 'setting' | '
   { id: 'loseLife', label: 'lose a life', kinds: ['platformer', 'maze', 'sandbox'] },
   { id: 'addLife', label: 'change lives by', num: 'lives', kinds: ['platformer', 'maze', 'sandbox'] },
   { id: 'set', label: 'set', arg: 'setting', num: 'to', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
+  { id: 'setThing', label: 'set', arg: 'thingSetting', num: 'to', kinds: ['sandbox'] },
   { id: 'power', label: 'give power up', arg: 'power', num: 'seconds', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'sound', label: 'play sound', arg: 'sound', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'say', label: 'show message', arg: 'text', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
@@ -354,10 +362,11 @@ export function actionText(kind: GameKind, a: Action): string {
   let s = d.label;
   if (d.arg === 'thing') s += ` ${lbl(THINGS[kind], a.arg)}`;
   if (d.arg === 'setting') s += ` ${SETTING_INFO[a.arg as keyof Settings]?.label ?? a.arg}`;
+  if (d.arg === 'thingSetting') { const [id, key] = a.arg.split('|'); s += ` the ${lbl(THINGS[kind], id)}'s own ${THING_SETTINGS.find(([k]) => k === key)?.[1] ?? key}`; }
   if (d.arg === 'power') s += ` ${lbl(POWERS, a.arg)}`;
   if (d.arg === 'sound') s += a.arg.startsWith('lib:') ? ` ${decodeURIComponent(a.arg.split('/').pop() ?? '').replace(/\.\w+$/, '').replace(/[-_]+/g, ' ')}` : ` ${lbl(SOUNDS, a.arg)}`;
   if (d.arg === 'text') s += ` "${a.arg}"`;
-  if (d.num) s += d.id === 'power' ? ` for ${a.num} seconds` : d.id === 'spawn' ? ` (${a.num})` : ` ${a.num}`;
+  if (d.num) s += d.id === 'power' ? ` for ${a.num} seconds` : d.id === 'spawn' ? ` (${a.num})` : d.id === 'setThing' ? ` to ${a.num}` : ` ${a.num}`;
   return s;
 }
 
