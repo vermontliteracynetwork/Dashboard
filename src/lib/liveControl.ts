@@ -12,6 +12,10 @@ import type { CheckInSettings } from './mathPlacement';
 export interface Stroke { c: string; w: number; p: number[] }
 export interface LiveControl {
   frozen: boolean;
+  /** Build Queue 892 (her words: "add so when i freeze, i can add a custom note"): shown on their frozen screen */
+  note?: string;
+  /** Build Queue 893: she lets the student leave the assessment before it is finished */
+  allowLeave?: boolean;
   strokes: Stroke[];
   settings?: CheckInSettings;
   /** a tap the teacher made on the picture of the screen, played back on the device */

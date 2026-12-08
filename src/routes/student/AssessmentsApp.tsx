@@ -195,6 +195,7 @@ export default function AssessmentsApp() {
         saved={saved}
         autoStart
         code={joined.current?.code}
+        allowLeave={!!ctl?.allowLeave}
         closeBoardSignal={closeBoard}
         onBreakChoice={(o, minutes) => setPending(o ? { option: o, at: Date.now(), minutes } : null)}
         settings={{ ...DEFAULT_CHECKIN_SETTINGS, ...base, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...base?.supports }, breakChoices: { ...DEFAULT_CHECKIN_SETTINGS.breakChoices, ...base?.breakChoices } }}

@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-08-assessment-finish",
+    date: "2026-12-08",
+    icon: "🧮",
+    title: "Math assessments: finish every question",
+    body: "In a Math assessment you stay until you answer every question, and then you can go. Breaks still come when it is break time. Sometimes the answers start as empty A, B, C, D boxes. Listen to the question, and the answers open when it is done. If your teacher pauses your screen, they may leave you a note. Tap 🔊 to hear it.",
+  },
+  {
     id: "2026-12-08-assessment-name",
     date: "2026-12-08",
     icon: "🔑",
