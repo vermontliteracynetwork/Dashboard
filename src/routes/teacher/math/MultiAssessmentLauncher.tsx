@@ -173,7 +173,7 @@ export default function MultiAssessmentLauncher({ bank, onClose }: { bank: Place
 
   const stateOf = (s: Seat) => s.live ? <button type="button" className="btn btn-sm btn-primary" onClick={(e) => { e.preventDefault(); setTab(s.key); }}>Open live view</button>
     : !s.code ? <span className="mc-meta">Not on the code yet</span>
-    : s.code.joined ? <><span className="mal-ready">Joined</span> <button type="button" className="btn btn-sm btn-primary" onClick={(e) => { e.preventDefault(); start(s); }}>Start test</button></>
+    : s.code.joined ? <><span className="mal-ready">Joined</span> <button type="button" className="btn btn-primary mal-start" onClick={(e) => { e.preventDefault(); start(s); }} title="Start just this student; the others keep waiting">Start {nameOf(s.studentId) ?? 'test'}</button></>
     : <span className="mc-meta">Waiting for them to tap their name</span>;
 
   return (
@@ -233,10 +233,22 @@ export default function MultiAssessmentLauncher({ bank, onClose }: { bank: Place
                 </button>
               )}
               <button type="button" className="btn btn-primary" onClick={startAllJoined} disabled={!joinedWaiting} title={joinedWaiting ? '' : 'A student has to tap their name first'}>
-                Start every student who joined{joinedWaiting ? ` (${joinedWaiting})` : ''}
+                Start everyone who joined{joinedWaiting ? ` (${joinedWaiting})` : ''}
               </button>
             </div>
           </div>
+
+          {/* Build Queue 890 (her words: "allow me to push start for students individually if some log in quicker"): everyone
+              who has joined, each with their own Start, so a quick student starts while the others are still typing */}
+          {joinedWaiting > 0 && (
+            <div className="mal-ready-bar" role="status">
+              <strong>Ready to start:</strong>
+              {seats.filter((s) => s.code?.status === 'open' && s.code.joined && !s.live).map((s) => (
+                <button key={s.key} type="button" className="btn btn-primary mal-start" onClick={() => start(s)} title="Start just this student; the others keep waiting">Start {nameOf(s.studentId) ?? s.code?.joined?.name}</button>
+              ))}
+              <span className="mc-meta">Each one starts on their own. The others keep waiting until you start them.</span>
+            </div>
+          )}
 
           <div className="mal-list-tools">
             <button type="button" className="btn btn-sm" onClick={() => setAllOpen(true)}>Open all settings</button>
@@ -245,7 +257,7 @@ export default function MultiAssessmentLauncher({ bank, onClose }: { bank: Place
 
           <div className="mal-seats">
             {seats.map((s, i) => (
-              <details key={s.key} className={`mal-seat ${s.live ? 'is-live' : ''}`} open={s.open} onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; if (o !== s.open) patch(s.key, { open: o }); }}>
+              <details key={s.key} className={`mal-seat ${s.live ? 'is-live' : s.code?.joined ? 'is-ready' : ''}`} open={s.open} onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; if (o !== s.open) patch(s.key, { open: o }); }}>
                 <summary className="mal-seat-head">
                   <span className="mal-caret" aria-hidden>▸</span>
                   <span className="mal-seat-n">{i + 1}</span>
