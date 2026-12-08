@@ -5,6 +5,7 @@ import type { Curriculum, McData, McGrade, McLesson, McLink } from './mathCurric
 import { driveUrl, fileLabel, pagesLabel } from './mathCurriculumTypes';
 import './mathCurriculum.css';
 import PlacementResults from './PlacementResults';
+import AdaptiveScores from './AdaptiveScores';
 
 // Academics > Math Curriculum (Build Queue 778/779, teacher only).
 // Home: her Math At A Glance as a progression bar (each month opens its
@@ -13,7 +14,7 @@ import PlacementResults from './PlacementResults';
 // order. Every link opens the full Drive file at the pages shown; nothing is
 // cut yet (her rule, 2026-12-01).
 
-type Tab = 'home' | 'B' | 'IM' | 'placement';
+type Tab = 'home' | 'B' | 'IM' | 'placement' | 'scores';
 
 const MONTH_COLORS: Record<string, string> = {
   September: '#f5c518',
@@ -348,7 +349,7 @@ export default function MathCurriculum() {
   return (
     <div className="mc-root">
       <div className="lp-tabs mc-tabs" role="tablist">
-        {([['home', 'Home'], ['B', 'Bridges'], ['IM', 'Illustrative'], ['placement', 'Assessments']] as [Tab, string][]).map(([t, label]) => (
+        {([['home', 'Home'], ['B', 'Bridges'], ['IM', 'Illustrative'], ['placement', 'Assessments'], ['scores', 'Adaptive scores']] as [Tab, string][]).map(([t, label]) => (
           <button key={t} role="tab" aria-selected={tab === t} className={`lp-tab-btn ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
             {(t === 'B' || t === 'IM') && <Badge c={t} />} {label}
           </button>
@@ -369,6 +370,8 @@ export default function MathCurriculum() {
       )}
       {data && (tab === 'B' || tab === 'IM') && <PublisherView key={tab} data={data} cur={tab} />}
       {data && tab === 'placement' && <PlacementResults data={data} />}
+      {/* Build Queue 884: each student's adaptive scores, pathway and what to practice */}
+      {data && tab === 'scores' && <AdaptiveScores data={data} />}
     </div>
   );
 }
