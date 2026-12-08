@@ -20,6 +20,8 @@ export interface AssessmentCode {
   settings?: CheckInSettings;
   /** Build Queue 789: the teacher's answer to a break request (0 minutes means no break now) */
   break?: { title: string; minutes: number; setAt: string };
+  /** Build Queue 884: the code is kept for this one student (several students can be tested at once, each with their own code) */
+  forStudentId?: string;
 }
 
 export const codeOwner = (code: string) => `mpcode:${code}`;
@@ -35,12 +37,12 @@ export function writeCode(c: AssessmentCode) {
 }
 
 /** A new 4 digit code that is not already open. */
-export async function newCode(settings?: CheckInSettings): Promise<AssessmentCode> {
+export async function newCode(settings?: CheckInSettings, forStudentId?: string): Promise<AssessmentCode> {
   for (let i = 0; i < 8; i++) {
     const code = String(1000 + Math.floor(Math.random() * 9000));
     const old = await readCode(code);
     if (!old || old.status === 'closed' || !isFresh(old)) {
-      const c: AssessmentCode = { code, status: 'open', createdAt: new Date().toISOString(), settings };
+      const c: AssessmentCode = { code, status: 'open', createdAt: new Date().toISOString(), settings, ...(forStudentId ? { forStudentId } : {}) };
       writeCode(c);
       return c;
     }
