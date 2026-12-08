@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-08-assessment-breaks",
+    date: "2026-12-08",
+    icon: "⏱️",
+    title: "Assessment breaks start right away",
+    body: "When you pick a break in a Math assessment, it starts right away. Breaks are 3 minutes unless your teacher picks a different time. When the timer rings, you go back to the next question.",
+  },
+  {
     id: "2026-12-07-more-math",
     date: "2026-12-07",
     icon: "🧮",

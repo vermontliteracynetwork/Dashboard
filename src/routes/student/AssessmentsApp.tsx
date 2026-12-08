@@ -138,6 +138,7 @@ export default function AssessmentsApp() {
     const c = await readCode(code);
     setBusy(false);
     if (!c || c.status === 'closed' || !isFresh(c)) { setErr('That code did not work. Check the code with your teacher.'); return; }
+    if (c.forStudentId && c.forStudentId !== student.id) { setErr('That code is for someone else. Ask your teacher for your own code.'); return; }
     if (c.joined && c.joined.studentId !== student.id) { setErr('Someone else already joined with that code. Ask your teacher for your own code.'); return; }
     const next = { ...c, joined: { studentId: student.id, name: student.name, at: new Date().toISOString() } };
     writeCode(next);

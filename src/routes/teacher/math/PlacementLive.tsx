@@ -8,7 +8,7 @@ import { CheckInSettingsForm, fullSettings } from './CheckInSettingsForm';
 import './mathCurriculum.css';
 import { useStore } from '../../../store/store';
 import type { SavedPlacement } from '../../student/PlacementTask';
-import { MAX_ITEMS, MAX_THETA, MIN_THETA, SUPPORT_LABELS, levelLabel, placementOwner, result, topicAt, type CheckInSettings, type LiveScreen, type PlacementBank, type PlacementItem, type PlacementSession } from '../../../lib/mathPlacement';
+import { breakLengths, MAX_ITEMS, MAX_THETA, MIN_THETA, SUPPORT_LABELS, levelLabel, placementOwner, result, topicAt, type CheckInSettings, type LiveScreen, type PlacementBank, type PlacementItem, type PlacementSession } from '../../../lib/mathPlacement';
 
 // Build Queue 784: the teacher's live view while one student takes the Math
 // assessment. Top: a bar with the student's name, questions answered, accuracy
@@ -160,7 +160,10 @@ export function ScreenControl({ frame, frozen, setFrozen, strokes, setStrokes, s
   );
 }
 
-export default function PlacementLive({ bank, studentId, code, onClose, startSettings, onSettings }: { bank: PlacementBank; studentId: string; code?: string; onClose: () => void; startSettings?: CheckInSettings; onSettings?: (s: CheckInSettings) => void }) {
+/** Build Queue 884: what a tab in the several-students launcher shows for this student */
+export interface LiveStatus { answered: number; max: number; right: number; state: 'waiting' | 'live' | 'finished'; away: boolean; onBreak: boolean }
+
+export default function PlacementLive({ bank, studentId, code, onClose, startSettings, onSettings, onStatus, closeLabel = 'Close live view' }: { bank: PlacementBank; studentId: string; code?: string; onClose: () => void; startSettings?: CheckInSettings; onSettings?: (s: CheckInSettings) => void; onStatus?: (s: LiveStatus) => void; closeLabel?: string }) {
   const student = useStore((s) => s.students.find((x) => x.id === studentId));
   const owner = placementOwner(studentId);
   const storeLook = useStore((s) => s.styleLooks.find((r) => r.ownerId === owner)?.look) as SavedPlacement | undefined;
@@ -237,6 +240,14 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
   const at = r ? topicAt(bank, r.level) : null;
   const current = session?.currentId ? byId.get(session.currentId) : null;
 
+  const liveState: LiveStatus['state'] = session?.finishedAt ? 'finished' : session ? 'live' : 'waiting';
+  const maxItems = session?.maxItems ?? MAX_ITEMS;
+  const onBreak = !!look.live?.onBreak || !!look.live?.breakChoice;
+  useEffect(() => {
+    onStatus?.({ answered: n, max: maxItems, right, state: liveState, away: !!away, onBreak });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n, maxItems, right, liveState, !!away, onBreak]);
+
   // what the assessment did after each answer
   const nextNote = (i: number): string => {
     const a = answers[i];
@@ -276,7 +287,7 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
           {/* Build Queue 829: the break countdown, beside Live */}
           {breakLeft !== null && <span className="pl-break-clock" aria-live="off" title="Break time left">Break {Math.floor(breakLeft / 60)}:{String(breakLeft % 60).padStart(2, '0')}</span>}
           {lastSeen && <span className="pl-sub">Updated {clock(lastSeen.toISOString())}</span>}
-          <button type="button" className="btn btn-sm" onClick={onClose}>Close live view</button>
+          <button type="button" className="btn btn-sm" onClick={onClose}>{closeLabel}</button>
         </div>
       </div>
 
@@ -291,21 +302,12 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
           return <p className="pl-break on">On a break: <strong>{live.onBreak.choice}</strong>, {Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, '0')} left. The test picks up at the next question when the timer rings.</p>;
         }
         if (!live?.breakChoice) return null;
-        if (live.breakChoice === 'choosing') return <p className="pl-break">Break time: {student?.name ?? 'The student'} is choosing a break...</p>;
-        const setTimer = async (minutes: number) => {
-          if (!code) return;
-          const latest = await readCode(code);
-          if (latest) writeCode({ ...latest, break: { title: live.breakChoice!, minutes, setAt: new Date().toISOString() } });
-        };
-        return (
-          <div className="pl-break ask">
-            <span><strong>{student?.name ?? 'The student'}</strong> picked <strong>{live.breakChoice}</strong> for a break. How long?</span>
-            <div className="pl-break-btns">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((m) => <button key={m} type="button" className="btn btn-sm" onClick={() => setTimer(m)}>{m} min</button>)}
-              <button type="button" className="btn btn-sm" onClick={() => setTimer(0)} title="Close the break board and keep going">0 min (no break)</button>
-            </div>
-          </div>
-        );
+        // Build Queue 885 (her words: "breaks are default 3 mins and start on launch without me clicking"): the break
+        // length is set before the test, so the break starts by itself; nothing for her to approve here
+        const lens = breakLengths(settings);
+        const howLong = lens.length > 1 ? `they pick ${lens.slice(0, -1).join(', ')} or ${lens[lens.length - 1]} minutes` : `${lens[0]} ${lens[0] === 1 ? 'minute' : 'minutes'}`;
+        if (live.breakChoice === 'choosing') return <p className="pl-break">Break time: {student?.name ?? 'The student'} is choosing a break ({howLong}, it starts by itself)...</p>;
+        return <p className="pl-break">{student?.name ?? 'The student'} picked <strong>{live.breakChoice}</strong> for a break ({howLong}). It starts by itself.</p>;
       })()}
       {current && !session?.finishedAt && (
         <p className="pl-now"><strong>On screen now:</strong> {current.prompt} <span className="mc-meta">({topicById.get(current.topic)?.title}, {current.std})</span></p>
