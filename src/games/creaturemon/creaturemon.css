@@ -661,3 +661,42 @@ body.calm-games .cmb-side .cmb-stand { animation-duration: 1s; }
 .lo-pw-btn.on { border-color: #ffd23f; background: #3a3170; box-shadow: 0 0 0 2px #ffd23f; }
 @media (max-width: 1100px) { .fb-mid { bottom: 130px; } }
 @media (prefers-reduced-motion: reduce) { .cmb-orb { animation: none; } .cmb-side { transition: none; } }
+/* Build Queue 884: full control: dash, stance, pause with the battle rules, combos and a screen shake on big hits */
+.fb-btn.dash { width: 80px; height: 80px; background: radial-gradient(circle at 35% 30%, #fff6, #12b886 55%, #0a3a2a); user-select: none; -webkit-user-select: none; }
+.fb-stack { display: flex; flex-direction: column; gap: 8px; }
+.fb-btn.sm { width: 64px; height: 64px; font-size: 0.66rem; }
+.fb-btn.sm img { width: 24px; height: 24px; }
+.fb-btn.sm .fb-arrow { font-size: 1.3rem; font-weight: 900; }
+.fb-btn.pause { background: radial-gradient(circle at 35% 30%, #fff6, #5c677d 55%, #1d2238); }
+.fb-btn.stance.st-attack { background: radial-gradient(circle at 35% 30%, #fff6, #e0482a 55%, #5a1408); }
+.fb-btn.stance.st-defend { background: radial-gradient(circle at 35% 30%, #fff6, #2f8fe0 55%, #10305a); }
+.cmb-side.dashing { transition: left 0.2s ease-out; }
+.cmb-side.dashing .cmb-stand { filter: drop-shadow(-22px 0 0 rgba(255,255,255,0.35)) drop-shadow(-44px 0 0 rgba(255,255,255,0.15)); }
+.cmb-side.side-me.st-attack .cmb-stand { filter: drop-shadow(0 0 10px #ff5a3c); }
+.cmb-side.side-me.st-defend .cmb-stand { filter: drop-shadow(0 0 10px #4dabf7); }
+.cmb-combo { position: absolute; left: 50%; top: 22%; translate: -50% 0; z-index: 7; pointer-events: none; font: 900 2.4rem/1 'Pixel Lorebook', system-ui, sans-serif; color: #ffd23f; text-shadow: 0 3px 0 #5a1408, 0 0 18px #ff9f1c; animation: cmbCombo 0.45s ease-out both; }
+@keyframes cmbCombo { 0% { scale: 1.8; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+.cmb-stance { position: absolute; left: 50%; top: 14%; translate: -50% 0; z-index: 6; pointer-events: none; padding: 4px 12px; border-radius: 999px; font: 900 0.85rem/1.2 system-ui, sans-serif; color: #fff; background: #1d2238cc; border: 2px solid #fff; }
+.cmb-stance.st-attack { border-color: #ff5a3c; } .cmb-stance.st-defend { border-color: #4dabf7; }
+.cmb-arena.shake { animation: cmbScreen 0.35s linear; }
+@keyframes cmbScreen { 20% { translate: -6px 3px; } 40% { translate: 5px -3px; } 60% { translate: -4px 2px; } 80% { translate: 3px -1px; } }
+.cmb-pause { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(10,14,30,0.72); padding: 16px; }
+.cmb-pause-card { width: min(640px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 18px; background: #1d2238; border: 4px solid #ffd23f; color: #fff; }
+.cmb-pause-top { display: flex; align-items: center; justify-content: space-between; }
+.cmb-pause-top h2 { margin: 0; font-family: 'Pixel Lorebook', system-ui, sans-serif; }
+.cmr { display: flex; flex-direction: column; gap: 8px; }
+.cmr-row { display: flex; flex-direction: column; gap: 4px; }
+.cmr-row small, .cmr-h { font-weight: 900; color: #ffd23f; }
+.cmr-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.cmr-seg button { min-height: 48px; border-radius: 12px; border: 3px solid #4a5490; background: #262c4a; color: #fff; font: 800 0.9rem/1.15 system-ui, sans-serif; cursor: pointer; touch-action: manipulation; padding: 4px 6px; }
+.cmr-seg button.on { border-color: #ffd23f; background: #3a3170; box-shadow: 0 0 0 2px #ffd23f; }
+.cmr-seg button:disabled { opacity: 0.45; cursor: default; }
+.cmr-seg.big button { min-height: 76px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cmr-seg.big img { width: 26px; height: 26px; image-rendering: pixelated; }
+.cmr-seg.big em { font-style: normal; font-size: 0.72rem; color: #c9c3e8; }
+.cmr-keys { margin: 0; font-size: 0.75rem; color: #c9c3e8; }
+.lo-rules { border-radius: 12px; border: 3px solid #4a5490; background: #1d2238; padding: 6px 10px; }
+.lo-rules summary { min-height: 40px; display: flex; align-items: center; font-weight: 900; font-size: 0.85rem; color: #ffd23f; cursor: pointer; }
+.lo-rules .cmr { padding: 6px 0 4px; }
+.cmb-pause .cm-row { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .cmb-arena.shake, .cmb-combo { animation: none; } .cmb-side.dashing { transition: none; } }
