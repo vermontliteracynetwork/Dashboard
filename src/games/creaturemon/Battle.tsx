@@ -13,7 +13,7 @@ import { Fx, XpBar, uiSound, type CmApi } from './shared';
 import { FightHud, IslandStage } from './Island';
 import { IMG, abName, abv, LINES, STRONG, TYPE_COLOR, battleXp, displayName, form, line, rollAbility, statsAt, typeMult, type AbilityId, type CType, type Mon } from './data';
 
-type MoveId = 'tackle' | 'special' | 'guard' | 'berry' | 'dodge';
+type MoveId = 'tackle' | 'special' | 'guard' | 'berry' | 'dodge' | 'dash';
 interface F { name: string; formId: string; level: number; type: CType; hp: number; max: number; atk: number; def: number; spd: number; guard: boolean; berry: boolean; abs: AbilityId[] }
 const UI = `${IMG}ui/`;
 // Build Queue 865 (her words: "creaturemon battles add move buttons, students want more action, physical movements, need
@@ -31,6 +31,50 @@ const POWER_UPS: { id: PowerId; name: string; icon: string; how: string }[] = [
   { id: 'berry', name: 'Extra berry', icon: 'meat', how: 'One more Berry snack, right away.' },
 ];
 const PW_SECS = 8000;
+// Build Queue 884 (her words: "improve Controls for creaturemon -- students want full movement, control, and ability to
+// change everything about the battle and what their character is doing so they can be fully in control-- high intesnity
+// battle"): the student sets the battle rules (speed, how smart the other creature is, how long the battle is, how many
+// power up orbs drop), picks a stance for their creature (Attack, Balanced, Defend) any time, Dashes in or out, chains
+// hits into combos, and can Pause to change any of it mid battle. Keyboard keys for every move too.
+type Pace = 'chill' | 'normal' | 'turbo'; type Smarts = 'easy' | 'normal' | 'hard'; type Len = 'short' | 'normal' | 'long'; type Drops = 'off' | 'normal' | 'lots';
+type Stance = 'attack' | 'balanced' | 'defend';
+interface Rules { pace: Pace; smarts: Smarts; length: Len; drops: Drops }
+const RULES0: Rules = { pace: 'normal', smarts: 'normal', length: 'normal', drops: 'normal' };
+const PACE: Record<Pace, number> = { chill: 1.35, normal: 1, turbo: 0.65 };
+const WALK_PACE: Record<Pace, number> = { chill: 0.85, normal: 1, turbo: 1.25 };
+const SMART: Record<Smarts, { hit: number; gap: number; dodge: number }> = { easy: { hit: 0.75, gap: 1.25, dodge: 0.5 }, normal: { hit: 1, gap: 1, dodge: 1 }, hard: { hit: 1.2, gap: 0.85, dodge: 1.6 } };
+const LEN: Record<Len, number> = { short: 0.7, normal: 1, long: 1.5 };
+const DROP_GAP: Record<Drops, number> = { off: 0, normal: 15000, lots: 7000 };
+const STANCE: Record<Stance, { give: number; take: number; walk: number; label: string; how: string; icon: string }> = {
+  attack: { give: 1.3, take: 1.3, walk: 1.1, label: 'Attack', how: 'hit harder, but get hit harder', icon: 'sword' },
+  balanced: { give: 1, take: 1, walk: 1, label: 'Balanced', how: 'normal hits both ways', icon: 'star' },
+  defend: { give: 0.75, take: 0.65, walk: 0.85, label: 'Defend', how: 'hit softer, but take much less', icon: 'shield' },
+};
+const STANCES: Stance[] = ['balanced', 'attack', 'defend'];
+const RULE_ROWS: { key: keyof Rules; label: string; opts: [string, string][] }[] = [
+  { key: 'pace', label: 'Battle speed', opts: [['chill', 'Chill'], ['normal', 'Normal'], ['turbo', 'Turbo']] },
+  { key: 'smarts', label: 'Other creature', opts: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']] },
+  { key: 'length', label: 'Health', opts: [['short', 'Short battle'], ['normal', 'Normal'], ['long', 'Long battle']] },
+  { key: 'drops', label: 'Power up orbs', opts: [['off', 'Off'], ['normal', 'Some'], ['lots', 'Lots']] },
+];
+const DASH_DIST = 18; const COMBO_GAP = 2500;
+const KEYS = 'Keys: A and D or the arrows walk, W or space jumps, S or Shift dashes, J tackles, K special move, L guard, B berry, 1 2 3 power ups, Q stance, P pause.';
+function RulesPanel({ rules, set, lockLength }: { rules: Rules; set: (r: Rules) => void; lockLength?: boolean }) {
+  return (
+    <div className="cmr" role="group" aria-label="Battle rules">
+      {RULE_ROWS.map((r) => (
+        <div key={r.key} className="cmr-row"><small>{r.label}{lockLength && r.key === 'length' ? ' (set before the battle)' : ''}</small>
+          <div className="cmr-seg" role="radiogroup" aria-label={r.label}>
+            {r.opts.map(([v, t]) => (
+              <button key={v} type="button" role="radio" aria-checked={rules[r.key] === v} className={rules[r.key] === v ? 'on' : ''} disabled={lockLength && r.key === 'length' && rules[r.key] !== v}
+                onClick={() => { uiSound('cursor-1'); set({ ...rules, [r.key]: v } as Rules); }}>{t}</button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 const TACKLE_REACH = 34; // how close (in parts of the island, out of 100) a Tackle reaches
 const START = { me: 30, foe: 70 };
 const fighter = (formId: string, level: number, name: string, abs: AbilityId[] = []): F => {
@@ -87,6 +131,18 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const [pwOn, setPwOn] = useState<Partial<Record<PowerId, number>>>({}); const pwOnR = useRef(pwOn); pwOnR.current = pwOn;
   const pwActive = (id: PowerId) => (pwOnR.current[id] ?? 0) > Date.now();
   const [orb, setOrb] = useState<{ x: number; kind: PowerId } | null>(null); const orbR = useRef(orb); orbR.current = orb;
+  // 884: rules, stance, pause, dash and combos
+  const [rules, setRulesS] = useState<Rules>(() => { try { return { ...RULES0, ...(JSON.parse(localStorage.getItem('cm-rules') || '{}') as Partial<Rules>) }; } catch { return RULES0; } });
+  const rulesR = useRef(rules); rulesR.current = rules;
+  const setRules = (r: Rules) => { setRulesS(r); rulesR.current = r; try { localStorage.setItem('cm-rules', JSON.stringify(r)); } catch { /* fine */ } };
+  const pace = () => PACE[rulesR.current.pace];
+  const [stance, setStanceS] = useState<Stance>('balanced'); const stanceR = useRef(stance); stanceR.current = stance;
+  const [paused, setPaused] = useState(false); const pausedR = useRef(false); const pauseAt = useRef(0);
+  const [combo, setCombo] = useState(0); const comboR = useRef({ n: 0, at: 0 });
+  const [shake, setShake] = useState(false);
+  const [dashing, setDashing] = useState(false);
+  const keysR = useRef<{ act: (m: MoveId) => void; power: (i: number) => void; pause: () => void; stance: () => void } | null>(null);
+  const sized = (f: F): F => { const max = Math.max(1, Math.round(f.max * LEN[rulesR.current.length])); return { ...f, max, hp: max }; };
   const hop = (s: 'me' | 'foe', ms = 650) => { setDodging((d) => ({ ...d, [s]: true })); window.setTimeout(() => setDodging((d) => ({ ...d, [s]: false })), ms); };
   const dealt = useRef(0); const taken = useRef(0);
   const arenaRef = useRef<HTMLDivElement>(null); const meRef = useRef<HTMLDivElement>(null); const foeRef = useRef<HTMLDivElement>(null);
@@ -138,8 +194,8 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const [picks, setPicks] = useState<Mon[]>([]);
   const myQ = useRef<Mon[]>([]); const foeQ = useRef<{ formId: string; level: number }[]>([]); const used = useRef<Mon[]>([]);
   const foeAbs = () => (Math.random() < 0.35 ? [rollAbility({})!].filter(Boolean) : []);
-  const mkMe = (m: Mon) => { const fresh = cm.sRef.current.mons.find((x) => x.uid === m.uid) ?? m; used.current.push(fresh); setMine(fresh); return fighter(fresh.formId, fresh.level, displayName(fresh), fresh.abilities ?? []); };
-  const mkFoe = (f: { formId: string; level: number }) => fighter(f.formId, f.level, `${wildFoe ? 'Wild ' : ''}${form(f.formId).name}`, foeAbs());
+  const mkMe = (m: Mon) => { const fresh = cm.sRef.current.mons.find((x) => x.uid === m.uid) ?? m; used.current.push(fresh); setMine(fresh); return sized(fighter(fresh.formId, fresh.level, displayName(fresh), fresh.abilities ?? [])); };
+  const mkFoe = (f: { formId: string; level: number }) => sized(fighter(f.formId, f.level, `${wildFoe ? 'Wild ' : ''}${form(f.formId).name}`, foeAbs()));
   // Someone tapped out: the next creature on that side comes in, or the battle is over.
   const tapOut = (iLost: boolean, a: F, b: F): boolean => {
     if (iLost && myQ.current.length) { const n = mkMe(myQ.current.shift()!); setMe(n); meR.current = n; add(`${a.name} taps out. High five! Go, ${n.name}!`); wait(1500, () => next(n)); return true; }
@@ -158,7 +214,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     used.current = []; myQ.current = []; foeQ.current = []; startPowers();
     const fresh = cm.sRef.current.mons.find((x) => x.uid === m.uid) ?? m; used.current.push(fresh);
     const foeAb = Math.random() < 0.35 ? [rollAbility({})!].filter(Boolean) : [];
-    const a = fighter(fresh.formId, fresh.level, displayName(fresh), fresh.abilities ?? []), b = fighter(f.formId, f.level, `${wildFoe ? 'Wild ' : ''}${form(f.formId).name}`, foeAb);
+    const a = sized(fighter(fresh.formId, fresh.level, displayName(fresh), fresh.abilities ?? [])), b = sized(fighter(f.formId, f.level, `${wildFoe ? 'Wild ' : ''}${form(f.formId).name}`, foeAb));
     setMe(a); setFoe(b); setPhase('fight'); setStage('choose'); setRound(0); focusRef.current = 0.6; sfx.chime(); dealt.current = 0; taken.current = 0;
     const abWords = a.abs.length ? ` ${a.name} is ${a.abs.map((x) => abName(x, stg(a))).join(' and ')}.` : '';
     meR.current = a; foeR.current = b;
@@ -229,8 +285,8 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const meR = useRef<F | null>(null); const foeR = useRef<F | null>(null);
   meR.current = me; foeR.current = foe;
   const live = useRef(false); const hold = useRef(false);
-  const CD: Record<MoveId, number> = { tackle: 900, special: learn ? 1800 : 3200, guard: 3500, berry: 0, dodge: 1500 };
-  const [ready, setReady] = useState<Record<MoveId, number>>({ tackle: 0, special: 0, guard: 0, berry: 0, dodge: 0 });
+  const CD: Record<MoveId, number> = { tackle: 900, special: learn ? 1800 : 3200, guard: 3500, berry: 0, dodge: 1500, dash: 1200 };
+  const [ready, setReady] = useState<Record<MoveId, number>>({ tackle: 0, special: 0, guard: 0, berry: 0, dodge: 0, dash: 0 }); const readyR = useRef(ready); readyR.current = ready;
   const [charges, setCharges] = useState(0); const chargesRef = useRef(0); chargesRef.current = charges;
   const [, setTick] = useState(0);
   useEffect(() => { if (phase !== 'fight') return; const t = window.setInterval(() => setTick((x) => x + 1), 120); return () => window.clearInterval(t); }, [phase]);
@@ -260,6 +316,13 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
       if (lost > 0) {
         // power ups: the gem hits harder, the shell takes half
         let k = 1; if (side === 'me' && pwActive('gem')) k *= 1.5; if (side === 'foe' && pwActive('shell')) k *= 0.5;
+        // 884: stance, how smart the other creature is, and combos (hits landed less than 2.5 seconds apart, up to +50%)
+        if (side === 'me') {
+          k *= STANCE[stanceR.current].give; const c = comboR.current; c.n = Date.now() - c.at < COMBO_GAP ? c.n + 1 : 1; c.at = Date.now();
+          if (c.n > 1) k *= 1 + Math.min(0.5, (c.n - 1) * 0.1); setCombo(c.n);
+          if (c.n >= 3) sfx.chime();
+        } else { k *= STANCE[stanceR.current].take * SMART[rulesR.current.smarts].hit; comboR.current = { n: 0, at: 0 }; setCombo(0); }
+        if (!cm.calm && (m === 'special' || (side === 'me' && comboR.current.n >= 3))) { setShake(true); window.setTimeout(() => setShake(false), 350); }
         if (k !== 1) { const n = Math.max(1, Math.round(lost * k)); r.d = { ...r.d, hp: Math.max(0, d2.hp - n) }; if (side === 'me') dealt.current += n - lost; else taken.current += n - lost; }
         // a hit pushes the other creature back
         const push = m === 'special' ? 7 : 11;
@@ -280,17 +343,24 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     wait(1300, () => { if (!tapOut(iLost, a, b)) finish(!iLost, a, b); });
   };
   const act = (m: MoveId) => {
+    if (m === 'dash') {
+      if (!meR.current || !live.current || hold.current || Date.now() < readyR.current.dash) return;
+      const dir = held.current.left && !held.current.right ? -1 : 1;
+      uiSound('select-1'); sfx.pop(); dodgeUntil.current.me = Date.now() + 300; setDashing(true); window.setTimeout(() => setDashing(false), 260);
+      setPos((p) => { const q = { ...p, me: Math.max(8, Math.min(p.foe - 12, p.me + dir * DASH_DIST)) }; posR.current = q; return q; });
+      setReady((r) => ({ ...r, dash: Date.now() + CD.dash * (pwActive('boots') ? 0.6 : 1) * pace() })); return;
+    }
     if (m === 'dodge') {
-      if (!meR.current || !live.current || hold.current || Date.now() < ready.dodge) return;
+      if (!meR.current || !live.current || hold.current || Date.now() < readyR.current.dodge) return;
       const air = (cm.calm ? 900 : 700) * (pwActive('spring') ? 1.6 : 1);
       uiSound('select-1'); sfx.pop(); dodgeUntil.current.me = Date.now() + air; hop('me', air);
-      setReady((r) => ({ ...r, dodge: Date.now() + CD.dodge * (pwActive('boots') ? 0.6 : 1) })); return;
+      setReady((r) => ({ ...r, dodge: Date.now() + CD.dodge * (pwActive('boots') ? 0.6 : 1) * pace() })); return;
     }
-    const a = meR.current; if (!a || !live.current || hold.current || busy.current.me || (m === 'berry' && !a.berry) || Date.now() < ready[m]) return;
+    const a = meR.current; if (!a || !live.current || hold.current || busy.current.me || (m === 'berry' && !a.berry) || Date.now() < readyR.current[m]) return;
     uiSound('select-1');
     const go = (foc: number) => {
-      if ((m === 'tackle' || m === 'special') && foeR.current && Math.random() < Math.min(0.22, 0.06 + foeR.current.spd * 0.004)) window.setTimeout(() => { dodgeUntil.current.foe = Date.now() + 500; hop('foe', 600); }, 120);
-      const cdk = (pwActive('boots') ? 0.6 : 1) * (m === 'special' && pwActive('focus') ? 0.33 : 1);
+      if ((m === 'tackle' || m === 'special') && foeR.current && Math.random() < Math.min(0.22, 0.06 + foeR.current.spd * 0.004) * SMART[rulesR.current.smarts].dodge) window.setTimeout(() => { dodgeUntil.current.foe = Date.now() + 500; hop('foe', 600); }, 120);
+      const cdk = (pwActive('boots') ? 0.6 : 1) * (m === 'special' && pwActive('focus') ? 0.33 : 1) * pace();
       busy.current.me = true; setReady((r) => ({ ...r, [m]: Date.now() + CD[m] * cdk })); if (foc >= 1 && m !== 'guard' && m !== 'berry') showGlow('me', 'power'); applyHit('me', m, foc); };
     if (m === 'special' && learn) {
       if (chargesRef.current > 0) { setCharges((c) => c - 1); go(1); return; }
@@ -307,14 +377,14 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const foeThink = () => {
     window.clearTimeout(foeLoop.current);
     const a = meR.current, b = foeR.current; if (!a || !b) return;
-    const gap = Math.max(900, 2300 - b.spd * 18) * (cm.calm ? 1.3 : 1) * (0.8 + Math.random() * 0.4);
+    const gap = Math.max(900, 2300 - b.spd * 18) * (cm.calm ? 1.3 : 1) * (0.8 + Math.random() * 0.4) * pace() * SMART[rulesR.current.smarts].gap;
     foeLoop.current = window.setTimeout(() => {
       if (live.current && !hold.current && !busy.current.foe) {
         const me2 = meR.current!, f2 = foeR.current!;
         const tm = typeMult(f2.type, me2.type);
         const myHit = me2.atk * 1.45 * typeMult(me2.type, f2.type) * (9 / (f2.def + 9)) * 1.3;
         const m: MoveId = f2.hp < f2.max * 0.4 && f2.berry ? 'berry'
-          : f2.hp <= myHit && !f2.guard && Math.random() < 0.3 ? 'guard'
+          : f2.hp <= myHit && !f2.guard && rulesR.current.smarts !== 'easy' && Math.random() < (rulesR.current.smarts === 'hard' ? 0.5 : 0.3) ? 'guard'
           : tm >= 1 && Math.random() < 0.45 ? 'special' : 'tackle';
         // 865: the other creature walks in to tackle, and backs off after
         const far = Math.abs(posR.current.foe - posR.current.me) > TACKLE_REACH - 4;
@@ -324,7 +394,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
         if (m === 'tackle' || m === 'special') {
           // the wind up: a clear warning before every attack, longer in calm mode
           setWindup('foe'); sfx.tick();
-          window.setTimeout(() => { setWindup(null); if (live.current && !hold.current) applyHit('foe', m, 0.75); else busy.current.foe = false; }, cm.calm ? 1100 : 800);
+          window.setTimeout(() => { setWindup(null); if (live.current && !hold.current) applyHit('foe', m, 0.75); else busy.current.foe = false; }, (cm.calm ? 1100 : 800) * Math.max(0.75, pace()));
         } else applyHit('foe', m, 0.75);
       }
       if (phaseRef.current === 'fight') foeThink();
@@ -335,31 +405,40 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   // 865: walking. Held arrow buttons (or the arrow keys) move the student's creature; the other creature walks to its goal.
   useEffect(() => {
     if (phase !== 'fight') return;
-    let raf = 0, last = performance.now(), nextOrb = performance.now() + 12000;
+    let raf = 0, last = performance.now(), nextOrb = performance.now() + (DROP_GAP[rulesR.current.drops] || 12000) * 0.8;
     const step = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (live.current && !hold.current) {
         const p = posR.current; let { me: mx, foe: fx2 } = p;
-        const mySpd = (14 + (meR.current?.spd ?? 30) * 0.12) * (pwActive('boots') ? 2 : 1) * (cm.calm ? 0.8 : 1);
+        const mySpd = (14 + (meR.current?.spd ?? 30) * 0.12) * (pwActive('boots') ? 2 : 1) * (cm.calm ? 0.8 : 1) * STANCE[stanceR.current].walk * WALK_PACE[rulesR.current.pace];
         const dir = (held.current.right ? 1 : 0) - (held.current.left ? 1 : 0);
         if (dir) mx = Math.max(8, Math.min(fx2 - 12, mx + dir * mySpd * dt));
         const g = foeGoal.current;
         if (g !== null) {
-          const fs = (12 + (foeR.current?.spd ?? 30) * 0.1) * (cm.calm ? 0.7 : 1);
+          const fs = (12 + (foeR.current?.spd ?? 30) * 0.1) * (cm.calm ? 0.7 : 1) * WALK_PACE[rulesR.current.pace];
           const d = g - fx2; if (Math.abs(d) < 1) foeGoal.current = null; else fx2 = Math.max(mx + 12, Math.min(92, fx2 + Math.sign(d) * Math.min(Math.abs(d), fs * dt)));
         }
         if (mx !== p.me || fx2 !== p.foe) { const q = { me: mx, foe: fx2 }; posR.current = q; setPos(q); }
         // a power up orb drops on the island now and then; walk over it to get one more use
-        if (now > nextOrb && !orbR.current) { nextOrb = now + 15000 + Math.random() * 8000; const kinds = pwPick.length ? pwPick : POWER_UPS.map((x) => x.id); const o = { x: 12 + Math.random() * 40, kind: kinds[Math.floor(Math.random() * kinds.length)] }; orbR.current = o; setOrb(o); sfx.pop(); }
+        const dg = DROP_GAP[rulesR.current.drops];
+        if (dg && now > nextOrb && !orbR.current) { nextOrb = now + dg + Math.random() * dg * 0.5; const kinds = pwPick.length ? pwPick : POWER_UPS.map((x) => x.id); const o = { x: 12 + Math.random() * 40, kind: kinds[Math.floor(Math.random() * kinds.length)] }; orbR.current = o; setOrb(o); sfx.pop(); }
         const o = orbR.current;
         if (o && Math.abs(o.x - mx) < 6) { orbR.current = null; setOrb(null); sfx.coin(); setPwUses((u) => ({ ...u, [o.kind]: (u[o.kind] ?? 0) + 1 })); add(`You got a ${POWER_UPS.find((x) => x.id === o.kind)?.name}! Tap it when you want it.`, false); }
       }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
+    // 884: a key for every move (iPads use the buttons; this is for a keyboard case or a laptop)
     const key = (e: KeyboardEvent, down: boolean) => {
-      if (e.key === 'ArrowLeft') held.current.left = down; else if (e.key === 'ArrowRight') held.current.right = down;
-      else if (down && (e.key === 'ArrowUp' || e.key === ' ')) act('dodge'); else return;
+      const t = e.target as HTMLElement | null; if (t?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; const K = keysR.current;
+      if (!down) { if (k === 'ArrowLeft' || k === 'a') held.current.left = false; else if (k === 'ArrowRight' || k === 'd') held.current.right = false; return; }
+      if (hold.current) { if (pausedR.current && (k === 'p' || k === 'Escape')) { K?.pause(); e.preventDefault(); } return; }
+      if (k === 'ArrowLeft' || k === 'a') held.current.left = true; else if (k === 'ArrowRight' || k === 'd') held.current.right = true;
+      else if (k === 'ArrowUp' || k === 'w' || k === ' ') K?.act('dodge'); else if (k === 'ArrowDown' || k === 's' || k === 'Shift') K?.act('dash');
+      else if (k === 'j') K?.act('tackle'); else if (k === 'k') K?.act('special'); else if (k === 'l') K?.act('guard'); else if (k === 'b') K?.act('berry');
+      else if (k === '1' || k === '2' || k === '3') K?.power(Number(k) - 1); else if (k === 'q') K?.stance(); else if (k === 'p' || k === 'Escape') K?.pause();
+      else return;
       e.preventDefault();
     };
     const kd = (e: KeyboardEvent) => key(e, true), ku = (e: KeyboardEvent) => key(e, false);
@@ -379,15 +458,33 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     setStage('choose'); setRound((x) => x + 1); busy.current = { me: false, foe: false };
     live.current = true; add(`Go, ${a.name}! Tap your moves.`); foeThink();
   };
-  const again = () => { live.current = false; window.clearTimeout(foeLoop.current); setCharges(0); setReady({ tackle: 0, special: 0, guard: 0, berry: 0, dodge: 0 }); setWindup(null); setDodging({}); setPhase('pick'); setMe(null); setFoe(null); setWon(null); setLines([]); setMine(null); setPicks([]); if (!wildFoe) setFoePick(null); };
+  // 884: pause (the battle and power up timers stop; change your stance or the rules, or leave), stance, keys
+  const togglePause = () => {
+    if (phaseRef.current !== 'fight') return;
+    if (pausedR.current) {
+      const dt = Date.now() - pauseAt.current; pausedR.current = false; setPaused(false); hold.current = false; sfx.pop();
+      setPwOn((o) => { const n = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v ?? 0) > pauseAt.current ? (v ?? 0) + dt : v])) as Partial<Record<PowerId, number>>; pwOnR.current = n; return n; });
+      add('Keep battling!', false); return;
+    }
+    if (hold.current || !live.current) return;
+    pausedR.current = true; pauseAt.current = Date.now(); setPaused(true); hold.current = true; held.current = { left: false, right: false }; sfx.pop();
+    say('Paused. Change your stance or the battle rules, then tap Keep battling.');
+  };
+  const pickStance = (s: Stance) => { setStanceS(s); stanceR.current = s; uiSound('cursor-1'); add(`${STANCE[s].label} stance: ${STANCE[s].how}.`, false); };
+  const cycleStance = () => pickStance(STANCES[(STANCES.indexOf(stanceR.current) + 1) % STANCES.length]);
+  const leaveFight = () => { live.current = false; window.clearTimeout(foeLoop.current); hold.current = false; pausedR.current = false; setPaused(false); song.current?.pause(); onClose(null); };
+  const shownPowers = POWER_UPS.filter((pw) => pwPick.includes(pw.id) || (pwUses[pw.id] ?? 0) > 0);
+  keysR.current = { act, power: (i) => { const p = shownPowers[i]; if (p) firePower(p.id); }, pause: togglePause, stance: cycleStance };
+  const again = () => { live.current = false; window.clearTimeout(foeLoop.current); setCharges(0); setReady({ tackle: 0, special: 0, guard: 0, berry: 0, dodge: 0, dash: 0 }); setCombo(0); comboR.current = { n: 0, at: 0 }; pausedR.current = false; setPaused(false); hold.current = false; setWindup(null); setDodging({}); setPhase('pick'); setMe(null); setFoe(null); setWon(null); setLines([]); setMine(null); setPicks([]); if (!wildFoe) setFoePick(null); };
 
   const step = phase === 'pick' ? 1 : phase === 'foe' ? 2 : 3;
   const doNow = phase === 'pick' ? (teamMode ? 'Tap up to 3 creatures for your team, then tap Start team battle.' : 'Tap the creature you want to battle with.')
     : phase === 'foe' ? 'Tap Battle under the creature you want to battle. Or tap New opponents.'
     : phase === 'done' ? (won ? (wildFoe ? 'You won! Tap Throw orb to catch it.' : 'You won! Tap Battle again or Done.') : 'Good try! Tap Battle again or Done.')
     : stage === 'power' ? 'Answer the question to charge your special move. The battle waits for you.'
-    : learn ? `Walk with the arrows, get close to Tackle, and Jump when the other creature flashes !. Your special move needs a charge${charges ? ` (${charges} left)` : ': tap it to answer a question'}.`
-    : 'Walk with the arrows, get close to Tackle, and Jump when the other creature flashes !. Guard blocks for 2 seconds.';
+    : paused ? 'Paused. Change your stance or the battle rules, then tap Keep battling.'
+    : learn ? `Walk or Dash, get close to Tackle, and Jump when the other creature flashes !. Your special move needs a charge${charges ? ` (${charges} left)` : ': tap it to answer a question'}.`
+    : 'Walk or Dash, get close to Tackle, and Jump when the other creature flashes !. Land hits fast for a combo.';
   useEffect(() => { if (phase === 'pick' || phase === 'foe') say(doNow); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [phase]);
 
   // Build Queue 729 (her words: "battles should be heart related and xp bar. show health meters on left and right sides.
@@ -396,7 +493,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   const side = (f: F, s: 'me' | 'foe') => {
     const ff = form(f.formId); const back = s === 'me' && !!ff.sprite.back;
     return (
-      <div className={`cmb-side side-${s}${fx?.side === s ? (fx.hit ? ' hit' : ' miss') : ''}${lunge === s ? ' lunge' : ''}${falling[s] ? ' falling' : ''}${windup === s ? ' windup' : ''}${dodging[s] ? ' dodging' : ''}${s === 'me' && (pwActive('boots') || pwActive('gem') || pwActive('shell')) ? ' powered' : ''}`}
+      <div className={`cmb-side side-${s}${fx?.side === s ? (fx.hit ? ' hit' : ' miss') : ''}${lunge === s ? ' lunge' : ''}${falling[s] ? ' falling' : ''}${windup === s ? ' windup' : ''}${dodging[s] ? ' dodging' : ''}${s === 'me' && (pwActive('boots') || pwActive('gem') || pwActive('shell')) ? ' powered' : ''}${s === 'me' && dashing ? ' dashing' : ''}${s === 'me' ? ` st-${stance}` : ''}`}
         style={{ left: `calc(${pos[s]}% - 110px)`, right: 'auto' }}>
         <div className="cmb-stand" ref={s === 'me' ? meRef : foeRef}>
           {back ? <img className="cmb-back" src={`${IMG}forms/${ff.id}_back.png`} alt="" style={{ height: Math.min(170, ff.sprite.fh * Math.max(1, Math.floor(150 / ff.sprite.fh))) }} />
@@ -490,6 +587,10 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
                       })}
                     </div>
                   </div>
+                  <details className="lo-rules">
+                    <summary>Battle rules: {RULE_ROWS.map((r) => r.opts.find(([v]) => v === rules[r.key])?.[1]).join(', ')}</summary>
+                    <RulesPanel rules={rules} set={setRules} />
+                  </details>
                   <button type="button" className="lo-go" disabled={teamMode ? !picks.length : false} onClick={confirm}>{teamMode ? `Confirm team (${picks.length})` : 'Confirm'}</button>
                 </>
               )}
@@ -510,12 +611,14 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
         </div>
       )}
       {(phase === 'fight' || phase === 'done') && me && foe && (
-        <div className="cmb-arena" ref={arenaRef}>
+        <div className={`cmb-arena${shake ? ' shake' : ''}`} ref={arenaRef}>
           <IslandStage calm={cm.calm} falling={falling}>{side(foe, 'foe')}{side(me, 'me')}{orb && phase === 'fight' && <span className="cmb-orb" style={{ left: `${orb.x}%` }} aria-label={`${POWER_UPS.find((x) => x.id === orb.kind)?.name} power up orb. Walk over it.`}><img src={`${UI}i_${POWER_UPS.find((x) => x.id === orb.kind)?.icon}.png`} alt="" /></span>}</IslandStage>
           <FightHud round={round} left={{ name: me.name, level: me.level, type: me.type, hp: me.hp, max: me.max, guard: me.guard, abs: me.abs, stage: stg(me), formId: me.formId, sub: myQ.current.length ? `${myQ.current.length} more` : undefined }}
             right={{ name: foe.name, level: foe.level, type: foe.type, hp: foe.hp, max: foe.max, guard: foe.guard, abs: foe.abs, stage: stg(foe), formId: foe.formId, sub: foeQ.current.length ? `${foeQ.current.length} more` : undefined }} />
           {mine && <span className="fh-xp"><img src={`${UI}i_star.png`} alt="" /><small>XP</small><XpBar m={cm.sRef.current.mons.find((m) => m.uid === mine.uid) ?? mine} /></span>}
           {shot && <span className="cmb-shot" style={{ left: shot.x - 23, top: shot.y - 23, background: TYPE_COLOR[shot.type], boxShadow: `0 0 24px ${TYPE_COLOR[shot.type]}`, ['--dx' as string]: `${shot.dx}px`, ['--dy' as string]: `${shot.dy}px` } as React.CSSProperties} />}
+          {phase === 'fight' && combo > 1 && Date.now() - comboR.current.at < COMBO_GAP && <span className="cmb-combo" key={combo} aria-live="polite">Combo x{combo}!</span>}
+          {phase === 'fight' && stance !== 'balanced' && <span className={`cmb-stance st-${stance}`}>{STANCE[stance].label} stance</span>}
           <div className="cmb-log" aria-live="polite">{lines.map((l, i) => <p key={i}>{l}</p>)}</div>
           {phase === 'fight' && (
             <>
@@ -536,10 +639,19 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
                     <img src={`${UI}i_${mv.icon}.png`} alt="" /><small>{mv.name(me)}</small>
                   </button>
                 ))}
+                <button type="button" className="fb-btn dash" disabled={stage !== 'choose'} onClick={() => act('dash')} aria-label="Dash: zoom forward, or back while holding Left. You cannot be hit while dashing." title="Zoom forward, or back while holding Left"
+                  style={{ ['--cd' as string]: `${cdPct('dash')}%`, order: 4 } as React.CSSProperties} data-cooling={cdPct('dash') > 0 || undefined}>
+                  <span className="fb-arrow" aria-hidden>»</span><small>Dash</small>
+                </button>
               </div>
-              {pwPick.length + Object.keys(pwUses).length > 0 && (
-                <div className="fb fb-mid">
-                  {POWER_UPS.filter((pw) => pwPick.includes(pw.id) || (pwUses[pw.id] ?? 0) > 0).map((pw) => {
+              <div className="fb fb-mid">
+                <div className="fb-stack">
+                  <button type="button" className="fb-btn sm pause" disabled={stage !== 'choose'} onClick={togglePause} aria-label="Pause the battle"><span className="fb-arrow" aria-hidden>II</span><small>Pause</small></button>
+                  <button type="button" className={`fb-btn sm stance st-${stance}`} disabled={stage !== 'choose'} onClick={cycleStance} aria-label={`Stance: ${STANCE[stance].label}, ${STANCE[stance].how}. Tap to change.`} title={STANCE[stance].how}>
+                    <img src={`${UI}i_${STANCE[stance].icon}.png`} alt="" /><small>{STANCE[stance].label}</small>
+                  </button>
+                </div>
+                  {shownPowers.map((pw) => {
                     const left = pwUses[pw.id] ?? 0, on = pwActive(pw.id);
                     return (
                       <button key={pw.id} type="button" className={`fb-btn pw${on ? ' on' : ''}`} disabled={stage !== 'choose' || !left || on} onClick={() => firePower(pw.id)} aria-label={`${pw.name}: ${pw.how} ${left} left`} title={pw.how}>
@@ -548,8 +660,7 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
                       </button>
                     );
                   })}
-                </div>
-              )}
+              </div>
               <div className="fb fb-right">
                 {MOVES.filter((mv) => mv.id === 'guard' || mv.id === 'berry' || mv.id === 'special' || mv.id === 'tackle').map((mv) => (
                   <button key={mv.id} type="button" className={`fb-btn ${mv.id}`} disabled={stage !== 'choose' || (mv.id === 'berry' && !me.berry)} onClick={() => act(mv.id)} title={mv.how(me)} aria-label={`${mv.name(me)}: ${mv.how(me)}`}
@@ -561,6 +672,28 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
                 ))}
               </div>
             </>
+          )}
+          {phase === 'fight' && paused && (
+            <div className="cmb-pause" role="dialog" aria-label="Battle paused">
+              <div className="cmb-pause-card">
+                <div className="cmb-pause-top"><h2>Paused</h2><button type="button" className="btn" onClick={() => speak(`Paused. Your stance is ${STANCE[stance].label}: ${STANCE[stance].how}. ${KEYS}`, tts)} aria-label="Listen">🔊</button></div>
+                <small className="cmr-h">What {me.name} is doing</small>
+                <div className="cmr-seg big" role="radiogroup" aria-label="Stance">
+                  {STANCES.map((s) => (
+                    <button key={s} type="button" role="radio" aria-checked={stance === s} className={stance === s ? 'on' : ''} onClick={() => pickStance(s)}>
+                      <img src={`${UI}i_${STANCE[s].icon}.png`} alt="" /><b>{STANCE[s].label}</b><em>{STANCE[s].how}</em>
+                    </button>
+                  ))}
+                </div>
+                <small className="cmr-h">Battle rules</small>
+                <RulesPanel rules={rules} set={setRules} lockLength />
+                <p className="cmr-keys">{KEYS}</p>
+                <div className="cm-row">
+                  <button type="button" className="cm-big fight" onClick={togglePause}>Keep battling</button>
+                  <button type="button" className="btn btn-lg" onClick={leaveFight}>Leave battle</button>
+                </div>
+              </div>
+            </div>
           )}
           {phase === 'done' && (
             <div className="cmb-done">
