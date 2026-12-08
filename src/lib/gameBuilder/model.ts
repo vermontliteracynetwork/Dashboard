@@ -44,7 +44,7 @@ export interface SceneThing {
   jobArg?: string;    // a power up, a message, or the thing a teleport sends you to
 }
 // Build Queue 867: what a thing is to stand on (her answers 3 and 4: a choice on each thing, all kinds, plus breakable).
-export type Surface = 'none' | 'solid' | 'floor' | 'oneway' | 'moving' | 'falling' | 'bouncy' | 'ice' | 'ladder' | 'breakable';
+export type Surface = 'none' | 'solid' | 'floor' | 'oneway' | 'moving' | 'falling' | 'bouncy' | 'ice' | 'ladder' | 'breakable' | 'pushable';
 export const SURFACES: [Surface, string, string][] = [
   ['none', 'not something to stand on', 'The player goes right through it.'],
   ['solid', 'solid wall or block', 'Nothing goes through it, from any side.'],
@@ -56,6 +56,8 @@ export const SURFACES: [Surface, string, string][] = [
   ['ice', 'ice', 'Slippery: the player keeps sliding.'],
   ['ladder', 'ladder or vine (climb it)', 'Hold up or down to climb. No falling while on it.'],
   ['breakable', 'breakable block', 'Walk into it or jump on it: it cracks, then breaks.'],
+  // Build Queue 885 (her words 2026-12-08: "Add pushable block for game builder")
+  ['pushable', 'pushable block (push it)', 'Walk into it to push it. In side view it falls and lands, and you can stand on it. Heavy blocks push slowly.'],
 ];
 // Build Queue 867 (her answer 6): built-in jobs any thing can have.
 export type ThingJob = 'none' | 'collect' | 'hurt' | 'heal' | 'key' | 'door' | 'checkpoint' | 'goal' | 'power' | 'teleport' | 'talk';
@@ -249,6 +251,7 @@ export const TRIGGERS: { id: string; label: string; arg?: 'thing' | 'key'; num?:
   { id: 'key', label: 'when this button is pressed:', arg: 'key', kinds: ['platformer', 'maze', 'sandbox'] },
   { id: 'land', label: 'when the player lands on', arg: 'thing', kinds: ['sandbox'] },
   { id: 'break', label: 'when this breaks:', arg: 'thing', kinds: ['sandbox'] },
+  { id: 'push', label: 'when the player pushes', arg: 'thing', kinds: ['sandbox'] },
   { id: 'loselife', label: 'when the player loses a life', kinds: ['sandbox'] },
   { id: 'score', label: 'when the score reaches', num: 'score', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },
   { id: 'every', label: 'every', num: 'seconds', kinds: ['platformer', 'match3', 'clicker', 'maze', 'sandbox'] },

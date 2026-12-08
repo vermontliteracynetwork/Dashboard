@@ -14,7 +14,7 @@ import { THING_SETTINGS, settingsOf, type GameProject, type PowerEffect, type Po
 
 // the bottom of the screen, when the game has no floor of its own
 const BOTTOM = { surf: 'none' } as unknown as Body;
-const BLOCKING: Surface[] = ['solid', 'floor', 'moving', 'falling', 'bouncy', 'ice', 'breakable'];
+const BLOCKING: Surface[] = ['solid', 'floor', 'moving', 'falling', 'bouncy', 'ice', 'breakable', 'pushable'];
 
 interface Body {
   t: SceneThing; x: number; y: number; hx: number; hy: number; vx: number; vy: number;
@@ -41,7 +41,7 @@ export function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks):
     const surf: Surface = t.surface ?? 'none';
     const tile = sizePx(t);
     const isSurf = surf !== 'none';
-    const w = surf === 'floor' ? WW : isSurf ? tile * Math.max(1, Math.min(20, t.blocks ?? (surf === 'solid' || surf === 'breakable' ? 1 : 3))) : tile * 0.8;
+    const w = surf === 'floor' ? WW : isSurf ? tile * Math.max(1, Math.min(20, t.blocks ?? (surf === 'solid' || surf === 'breakable' || surf === 'pushable' ? 1 : 3))) : tile * 0.8;
     const h = surf === 'floor' ? Math.max(tile, H - (y - tile / 2)) : isSurf && surf === 'ladder' ? tile * Math.max(1, Math.min(20, t.blocks ?? 3)) : isSurf ? tile : tile * 0.9;
     const cx = surf === 'floor' ? WW / 2 : x, cy = surf === 'floor' ? y - tile / 2 + h / 2 : surf === 'ladder' ? y : y;
     const b: Body = {
@@ -149,13 +149,24 @@ export function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks):
   const surfaces = () => objs.filter((o) => !o.gone && (o.surf !== 'none' || o.t.job === 'door'));
 
   /** Move a body one step and stop it at walls, floors and platforms. Returns the surface it landed on. */
-  const moveBody = (b: Body, dx: number, dy: number, side: boolean, isPlayer: boolean) => {
-    const hw = b.r * 0.75, hh = b.r * 0.9;
+  // ---------- pushing (885): the player walks into a pushable block and it slides; heavy blocks slide slowly ----------
+  const push = (s: Body, dx: number, dy: number, side: boolean) => {
+    const k = Math.max(0.3, 1 - ((s.t.weight ?? 5) - 1) * 0.07);
+    const x0 = s.x, y0 = s.y;
+    moveBody(s, dx * k, side ? 0 : dy * k, side, false);
+    if (side) s.x = Math.max(s.w / 2, Math.min(WW - s.w / 2, s.x));
+    else { s.x = Math.max(s.w / 2, Math.min(WW - s.w / 2, s.x)); s.y = Math.max(40 + s.h / 2, Math.min(H - s.h / 2, s.y)); }
+    if ((s.x !== x0 || s.y !== y0) && s.bcool <= 0) { s.bcool = 0.6; if (hooks.sound) tone('swish'); R.fire('push', s.t.id, ctxFor(s)); }
+  };
+
+  const moveBody = (b: Body, dx: number, dy: number, side: boolean, isPlayer: boolean): Body | null => {
+    const hw = b.surf !== 'none' ? b.w / 2 - 0.5 : b.r * 0.75, hh = b.surf !== 'none' ? b.h / 2 - 0.5 : b.r * 0.9;
     const list = surfaces();
     b.x += dx;
     for (const s of list) {
       if (s === b || !blocks(s) || !overlap(b, hw, hh, s)) continue;
       if (side && b.y + hh <= s.y - s.h / 2 + 8) continue; // standing on its top edge
+      if (isPlayer && s.surf === 'pushable' && dx) push(s, dx, 0, side);
       b.x = dx > 0 ? s.x - s.w / 2 - hw : dx < 0 ? s.x + s.w / 2 + hw : b.x;
       if (!isPlayer) b.vx = -b.vx;
       if (isPlayer) hit(s);
@@ -169,7 +180,7 @@ export function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks):
       if (dy >= 0 && bottom0 <= top + 8 && (blocks(s) || s.surf === 'oneway')) { b.y = top - hh; landed = s; }
       else if (s.surf !== 'oneway' && blocks(s)) {
         if (dy < 0 && top0 >= under - 8) { b.y = under + hh; b.vy = 0; if (isPlayer) hit(s); }
-        else if (!side) b.y = dy > 0 ? top - hh : under + hh;
+        else if (!side) { if (isPlayer && s.surf === 'pushable' && dy) { push(s, 0, dy, false); b.y = dy > 0 ? s.y - s.h / 2 - hh : s.y + s.h / 2 + hh; } else b.y = dy > 0 ? top - hh : under + hh; }
       }
     }
     return landed;
@@ -194,6 +205,14 @@ export function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks):
           const range = 90 + (o.t.speed || 4) * 14; const step = o.vx * dt * slowK; o.x += step;
           if (o.x > o.hx + range || o.x < o.hx - range) { o.vx = -o.vx; o.x = Math.max(o.hx - range, Math.min(o.hx + range, o.x)); }
           for (const b of objs) if (b.ground === o) b.x += step;
+        }
+        // a pushable block (885) falls in side view and lands on floors, platforms and other blocks
+        if (o.surf === 'pushable' && s.sideView >= 1 && (o.t.gravity ?? s.gravity) > 0) {
+          o.fallV = Math.min(900, o.fallV + (400 + (o.t.gravity ?? s.gravity) * 140) * dt);
+          const land = moveBody(o, 0, o.fallV * dt, true, false);
+          if (land) { o.fallV = 0; o.ground = land; }
+          else { o.ground = null; if (!hasFloor && o.y > H - o.h / 2) { o.y = H - o.h / 2; o.fallV = 0; } }
+          if (o.y > H + 300) { o.x = o.hx; o.y = o.hy; o.fallV = 0; }
         }
         if (o.surf === 'falling' && o.dropAt && now > o.dropAt) {
           o.fallV += 900 * dt; o.y += o.fallV * dt;
@@ -363,6 +382,7 @@ export function sandbox(cv: HTMLCanvasElement, p: GameProject, hooks: RunHooks):
       const tile = o.h; for (let xx = 0; xx < o.w - 1; xx += tile) A.thing(g, o.t.id, emoji, x + xx + tile / 2, y + tile / 2, tile, false);
     }
     if (o.surf === 'breakable' && o.hits > 0) { g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + o.w * 0.3, y); g.lineTo(x + o.w * 0.5, y + o.h * 0.5); g.lineTo(x + o.w * 0.4, y + o.h); g.moveTo(x + o.w * 0.5, y + o.h * 0.5); g.lineTo(x + o.w * 0.8, y + o.h * 0.6); g.stroke(); }
+    if (o.surf === 'pushable' && (!emoji || emoji === '🧱')) { g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 3; g.strokeRect(x + 3, y + 3, o.w - 6, o.h - 6); g.beginPath(); g.moveTo(x + 3, y + 3); g.lineTo(x + o.w - 3, y + o.h - 3); g.moveTo(x + o.w - 3, y + 3); g.lineTo(x + 3, y + o.h - 3); g.stroke(); }
     if (o.t.job === 'door') { g.fillStyle = '#ffcc33'; g.beginPath(); g.arc(x + o.w * 0.75, y + o.h * 0.55, 5, 0, 7); g.fill(); }
   }
 

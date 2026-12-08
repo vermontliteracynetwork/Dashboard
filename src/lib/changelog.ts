@@ -23,6 +23,13 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     body: "Your creature can Dash now, and it cannot be hit while it zooms. Pick a stance: Attack hits harder, Defend takes less. Land hits fast for a combo. Tap Pause to change the battle rules: battle speed, how hard the other creature is, how long the battle is, and how many power up orbs drop.",
   },
   {
+    id: "2026-12-08-push-block",
+    date: "2026-12-08",
+    icon: "📦",
+    title: "Blocks you can push",
+    body: "In Game Builder, My own game has a pushable block. Walk into it to slide it. In side view it falls and lands, and you can jump on top of it. Make it heavy to push it slowly, and use the new block, when the player pushes, to make something happen.",
+  },
+  {
     id: "2026-12-08-assessment-breaks",
     date: "2026-12-08",
     icon: "⏱️",
