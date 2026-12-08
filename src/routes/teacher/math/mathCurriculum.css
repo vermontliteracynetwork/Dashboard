@@ -288,3 +288,30 @@
 .mp-growth-head .btn { margin-left: auto; }
 .mp-growth-chart { width: 100%; max-width: 900px; }
 .mp-growth-legend { margin-top: 4px; }
+
+/* Build Queue 884: several students at once, a tab per student */
+.mal-tabs { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.mal-tab { display: flex; align-items: center; gap: 6px; border: 1px solid #d9d4ef; background: #fff; border-radius: 10px; padding: 7px 12px; cursor: pointer; color: #2b2550; font: inherit; }
+.mal-tab.on { border-color: #6d5bd0; box-shadow: 0 0 0 2px #6d5bd0 inset; background: #f3f0ff; }
+.mal-tab-sub { font-size: 0.82rem; color: #6a6488; }
+.mal-flag { font-size: 0.72rem; font-weight: 700; background: #fde2dd; color: #a12d17; border-radius: 6px; padding: 1px 6px; }
+.mal-flag.brk { background: #e3effd; color: #1d4f9a; }
+.mal-tabs-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.mal-setup-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.mal-setup-head p { margin: 0; }
+.mal-seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
+.mal-seat { border: 1px solid #e2e0ef; border-radius: 12px; padding: 12px 14px; background: #fbfbfe; }
+.mal-seat.is-live { border-color: #9be0b4; background: #f4fcf7; }
+.mal-seat-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mal-seat-n { width: 26px; height: 26px; border-radius: 50%; background: #6d5bd0; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; }
+.mal-seat-name { font-size: 1.05rem; }
+.mal-who { display: flex; align-items: center; gap: 6px; }
+.mal-seat-state { margin-left: auto; }
+.mal-ready { color: #1f8a4c; font-weight: 700; }
+.mal-code-row { display: flex; align-items: center; gap: 14px; margin: 10px 0 4px; }
+.mal-code-row .pl-code { font-size: 2rem; }
+.mal-seat-settings { margin-top: 10px; }
+.mal-seat-settings > .btn { margin-top: 8px; }
+.mc-fullpage .pl-launch-flow .mal-seat-actions { margin-top: 10px; }
+.mal-add { border: 2px dashed #cfc9ea; border-radius: 12px; background: transparent; padding: 18px; font: inherit; font-weight: 700; color: #6d5bd0; cursor: pointer; min-height: 80px; }
+.mal-add:hover { background: #f6f3ff; }

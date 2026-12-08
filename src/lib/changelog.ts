@@ -23,6 +23,13 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     body: "In Game Builder, My own game has a pushable block. Walk into it to slide it. In side view it falls and lands, and you can jump on top of it. Make it heavy to push it slowly, and use the new block, when the player pushes, to make something happen.",
   },
   {
+    id: "2026-12-08-assessment-breaks",
+    date: "2026-12-08",
+    icon: "⏱️",
+    title: "Assessment breaks start right away",
+    body: "When you pick a break in a Math assessment, it starts right away. Breaks are 3 minutes unless your teacher picks a different time. When the timer rings, you go back to the next question.",
+  },
+  {
     id: "2026-12-07-more-math",
     date: "2026-12-07",
     icon: "🧮",
