@@ -1,6 +1,18 @@
 import { DEFAULT_CHECKIN_SETTINGS, LEVEL_HELP, MAX_THETA, MIN_THETA, SUPPORT_LABELS, levelLabel, type CheckInSettings } from '../../../lib/mathPlacement';
 
-export const STORE = 'mp-checkin-settings-v2'; // Build Queue 805: new defaults (no answer lock), so the old saved copy is not used
+export const STORE = 'mp-checkin-settings-v3'; // Build Queue 885: new break default (a fixed 3 minutes); v2 is carried over without its break length
+const OLD_STORE = 'mp-checkin-settings-v2'; // Build Queue 805: new defaults (no answer lock), so the v1 copy is not used
+
+/** The settings remembered on this computer from the last launch (the defaults the first time). */
+export function rememberedSettings(): CheckInSettings {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORE) ?? 'null');
+    if (v) return fullSettings(v);
+    const old = JSON.parse(localStorage.getItem(OLD_STORE) ?? 'null');
+    if (old) { delete old.breakMinutes; delete old.breakChoose; return fullSettings(old); }
+  } catch { /* private mode */ }
+  return DEFAULT_CHECKIN_SETTINGS;
+}
 
 export function fullSettings(v?: Partial<CheckInSettings> | null): CheckInSettings {
   return { ...DEFAULT_CHECKIN_SETTINGS, ...v, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...v?.supports }, breakChoices: { ...DEFAULT_CHECKIN_SETTINGS.breakChoices, ...v?.breakChoices } };
@@ -66,9 +78,9 @@ export function CheckInSettingsForm({ settings, onChange, answered = 0, beforeSt
           </select>
         </label>
         {settings.breakEvery > 0 && (
-          <label title="Set once here. A fixed time starts the break right away; three lengths let the student pick (for 3: 2, 3 or 4 minutes).">
+          <label title="Set once here, before the test. The break starts by itself when the student picks it; you never have to approve it. A fixed time (3 minutes unless you change it) goes straight to the break; three lengths let the student pick (for 3: 2, 3 or 4 minutes).">
             Break length
-            <select value={`${settings.breakChoose ?? true ? 'c' : 'f'}${settings.breakMinutes ?? 3}`} onChange={(e) => set({ breakChoose: e.target.value[0] === 'c', breakMinutes: Number(e.target.value.slice(1)) })}>
+            <select value={`${settings.breakChoose ?? false ? 'c' : 'f'}${settings.breakMinutes ?? 3}`} onChange={(e) => set({ breakChoose: e.target.value[0] === 'c', breakMinutes: Number(e.target.value.slice(1)) })}>
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={`f${n}`} value={`f${n}`}>{n} min</option>)}
               {Array.from({ length: 9 }, (_, i) => i + 2).map((n) => <option key={`c${n}`} value={`c${n}`}>Student picks {n - 1}, {n} or {n + 1} min</option>)}
             </select>

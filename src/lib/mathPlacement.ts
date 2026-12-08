@@ -479,14 +479,14 @@ export interface CheckInSettings {
 /** Build Queue 861: the break lengths a student is offered (one when the teacher set a fixed time). */
 export function breakLengths(s: CheckInSettings): number[] {
   const m = Math.max(1, Math.round(s.breakMinutes ?? 3));
-  return s.breakChoose ?? true ? [Math.max(1, m - 1), m, m + 1].filter((x, i, a) => a.indexOf(x) === i) : [m];
+  return s.breakChoose ?? false ? [Math.max(1, m - 1), m, m + 1].filter((x, i, a) => a.indexOf(x) === i) : [m];
 }
 
 export const DEFAULT_CHECKIN_SETTINGS: CheckInSettings = {
   maxItems: 30,
   breakEvery: 0,
   breakMinutes: 3,
-  breakChoose: true,
+  breakChoose: false, // Build Queue 885: a fixed 3 minutes by default; the break starts by itself, nobody has to approve it
   breakChoices: { cinema: true, music: true, arcade: true, gameBuilder: true }, // Build Queue 826: Game Builder too
   // Build Queue 805 (her words: "tts should be automatic but dont lock asnwers without that specific setting on"):
   // every question reads aloud by itself; answers lock only when she turns a lock on

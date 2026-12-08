@@ -1,4 +1,4 @@
-import AssessmentLauncher from './AssessmentLauncher';
+import MultiAssessmentLauncher from './MultiAssessmentLauncher';
 import { usePlacementBank } from '../../student/PlacementTask';
 import { useEffect, useMemo, useState } from 'react';
 import type { Curriculum, McData, McGrade, McLesson, McLink } from './mathCurriculumTypes';
@@ -331,7 +331,7 @@ function LaunchPage({ onClose }: { onClose: () => void }) {
         <h2>Launch assessment</h2>
         <button type="button" className="btn" onClick={onClose}>Back to Math Curriculum</button>
       </div>
-      {bank ? <AssessmentLauncher bank={bank} launch onClose={onClose} /> : <p className="mc-sub">{failed ? 'The questions did not load. Refresh the page to try again.' : 'Loading...'}</p>}
+      {bank ? <MultiAssessmentLauncher bank={bank} onClose={onClose} /> : <p className="mc-sub">{failed ? 'The questions did not load. Refresh the page to try again.' : 'Loading...'}</p>}
     </div>
   );
 }
