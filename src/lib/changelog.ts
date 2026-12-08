@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-08-assessment-name",
+    date: "2026-12-08",
+    icon: "🔑",
+    title: "Tap your name to join",
+    body: "For a Math assessment, your teacher may give the whole group one code. Type it in Assessments, then tap the button with your name. You will see your own test: how many questions and when your breaks are.",
+  },
+  {
     id: "2026-12-08-creaturemon-control",
     date: "2026-12-08",
     icon: "🐉",
