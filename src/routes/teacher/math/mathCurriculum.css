@@ -198,6 +198,9 @@
 .pl-settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 18px; margin-top: 8px; font-size: 0.9rem; }
 .pl-settings-grid label, .pl-settings-sup label { display: flex; align-items: center; gap: 6px; }
 .pl-settings-grid select { margin-left: 6px; }
+/* Build Queue 888: a long choice (Start at) wraps inside its own box instead of running over the next setting */
+.pl-settings-grid label { min-width: 0; }
+.pl-settings-grid label select { flex: 1 1 auto; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .pl-settings-sup { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 10px; font-size: 0.9rem; }
 /* 787: the student's screen, top right */
 .pl-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
@@ -299,7 +302,18 @@
 .mal-tabs-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .mal-setup-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .mal-setup-head p { margin: 0; }
-.mal-seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
+.mal-seats { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+/* Build Queue 888: a list, one row per student; the row opens to their full settings */
+.mal-seat > summary { list-style: none; cursor: pointer; }
+.mal-seat > summary::-webkit-details-marker { display: none; }
+.mal-caret { display: inline-block; transition: transform 0.15s; color: #6d5bd0; font-size: 0.9rem; }
+.mal-seat[open] .mal-caret { transform: rotate(90deg); }
+.mal-seat-sum { margin-left: 4px; }
+.mal-seat-body { margin-top: 8px; }
+.mal-list-tools { display: flex; gap: 8px; margin-top: 12px; }
+.mal-group { display: flex; flex-direction: column; gap: 4px; }
+.mal-group .pl-code-big { font-size: 3.4rem; line-height: 1; }
+.mal-seat-head select { font: inherit; padding: 4px 8px; }
 .mal-seat { border: 1px solid #e2e0ef; border-radius: 12px; padding: 12px 14px; background: #fbfbfe; }
 .mal-seat.is-live { border-color: #9be0b4; background: #f4fcf7; }
 .mal-seat-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -315,3 +329,5 @@
 .mc-fullpage .pl-launch-flow .mal-seat-actions { margin-top: 10px; }
 .mal-add { border: 2px dashed #cfc9ea; border-radius: 12px; background: transparent; padding: 18px; font: inherit; font-weight: 700; color: #6d5bd0; cursor: pointer; min-height: 80px; }
 .mal-add:hover { background: #f6f3ff; }
+.pl-settings-grid label.pl-wide { grid-column: span 2; }
+@media (max-width: 700px) { .pl-settings-grid label.pl-wide { grid-column: auto; } }

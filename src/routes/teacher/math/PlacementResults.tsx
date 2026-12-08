@@ -7,7 +7,6 @@ import type { McData } from './mathCurriculumTypes';
 import { EXTRA_TOPICS } from '../../../lib/mathGenerated';
 import { MASTERY_RULE, itemById, levelFromSetting, loadAdaptiveBank, setAdaptControls, setSkillByHand, skillStatus, type AdaptControls, type AdaptLogEntry, type AdaptState, type AdaptiveRun, type SkillStatus, type StartSetting } from '../../../lib/adaptivePractice';
 import { driveUrl } from './mathCurriculumTypes';
-import MultiAssessmentLauncher from './MultiAssessmentLauncher';
 import ReportsShelf from './AssessmentReports';
 import { GrowthChart, openLog } from './AssessmentGrowth';
 import { PersonalPlanSection, ReportCardSection, ReviewsSection, SkillsReportButton } from './PlacementReports';
@@ -356,7 +355,6 @@ export default function PlacementResults({ data }: { data: McData }) {
   const [pick, setPick] = useState<string | null>(null);
   const [sessionIdx, setSessionIdx] = useState<number | null>(null);
   const [preview, setPreview] = useState(false);
-  const [launching, setLaunching] = useState(false);
   // Build Queue 840: the student's iPad saves after every answer; read those rows straight from the class data every
   // few seconds, so a test given from Launch assessment or Start a test shows here right away
   const [fresh, setFresh] = useState<Record<string, SavedPlacement>>({});
@@ -387,29 +385,13 @@ export default function PlacementResults({ data }: { data: McData }) {
           <h2>Assessments <span title={LEVEL_HELP} style={{ cursor: 'help', fontSize: '0.8em' }}>ⓘ</span></h2>
           <p className="mc-sub">
             {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each assessment is about 30 questions, and none is one the student was asked in an earlier assessment. The first one starts near the beginning of grade 5; every later one starts at the level the last one ended on,
-            easier after a miss and harder after a right answer. Give it here with a join code (students open Assessments on their Computer), or assign the "Math assessment" activity.
+            easier after a miss and harder after a right answer. Give it with Launch assessment at the top (one code for one student or several; students open Assessments on their Computer), or assign the "Math assessment" activity.
           </p>
         </div>
         <button type="button" className="btn" onClick={() => setPreview(true)} title="Take the assessment yourself. Nothing is saved.">Try it yourself</button>
       </div>
 
-      {/* Build Queue 884: Start a test opens the same launcher as Launch assessment (840: the two are exactly the same), now for one or several students */}
-      <div className="pl-launch pl-launch-row">
-        <div>
-          <strong>Give a test</strong>
-          <div className="mc-meta">One student or several at once, each with their own code and settings. They open Assessments on their Computer and type their code.</div>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={() => setLaunching(true)}>Start a test</button>
-      </div>
-      {launching && (
-        <div className="mc-fullpage" role="dialog" aria-modal="true" aria-label="Launch assessment">
-          <div className="mc-fullpage-head">
-            <h2>Launch assessment</h2>
-            <button type="button" className="btn" onClick={() => setLaunching(false)}>Back to Assessments</button>
-          </div>
-          <MultiAssessmentLauncher bank={bank} onClose={() => setLaunching(false)} />
-        </div>
-      )}
+      {/* Build Queue 888 (her words: "remove the \"start a test\" button from math tab and just keep the launch assessment button"): tests start from Launch assessment at the top */}
 
       <div className="mc-grade-cards">
         {students.map((x) => {

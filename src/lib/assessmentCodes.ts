@@ -22,6 +22,10 @@ export interface AssessmentCode {
   break?: { title: string; minutes: number; setAt: string };
   /** Build Queue 884: the code is kept for this one student (several students can be tested at once, each with their own code) */
   forStudentId?: string;
+  /** Build Queue 888 (her words: "i want to be able to give both students one code, then they should click a buton that
+   *  has their name"): one code for several students. The student types it, taps their name, and joins their own code
+   *  (its settings are theirs). A shared code is never joined or started itself. */
+  group?: { studentId: string; name: string; code: string }[];
 }
 
 export const codeOwner = (code: string) => `mpcode:${code}`;
