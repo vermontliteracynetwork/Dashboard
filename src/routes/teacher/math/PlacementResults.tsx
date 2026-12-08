@@ -19,14 +19,14 @@ import { PersonalPlanSection, ReportCardSection, ReviewsSection, SkillsReportBut
 const STATUS_LABEL: Record<TopicStatus, string> = { mastered: 'Looks mastered', learning: 'Learn now', notYet: 'Not yet' };
 const SCHOOL_MONTHS = ['September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May', 'June'];
 
-function fmtDate(iso?: string) {
+export function fmtDate(iso?: string) {
   return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }
 
 // Build Queue 852: the games' practice, skill by skill: not started, learning, mastered, needs review. A click moves a
 // skill by hand.
 const SKILL_LABEL: Record<SkillStatus, string> = { new: 'Not started', learning: 'Learning', mastered: 'Mastered', review: 'Needs review' };
-function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; studentId: string; name: string }) {
+export function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; studentId: string; name: string }) {
   const look = useStore((s) => s.styleLooks.find((r) => r.ownerId === `adapt:${studentId}`)?.look) as AdaptState | undefined;
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => { void loadAdaptiveBank(); }, []);
@@ -88,7 +88,7 @@ function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; stu
 }
 
 // Build Queue 883: where this student's everyday practice starts, with the same three choices as the assessments.
-function PracticeControls({ studentId, ctrl }: { studentId: string; ctrl?: AdaptControls }) {
+export function PracticeControls({ studentId, ctrl }: { studentId: string; ctrl?: AdaptControls }) {
   const [mode, setMode] = useState<StartSetting['mode']>(ctrl?.start?.mode ?? 'combined');
   const [level, setLevel] = useState(ctrl?.start?.level ?? 3);
   const [said, setSaid] = useState('');
@@ -123,8 +123,8 @@ function PracticeControls({ studentId, ctrl }: { studentId: string; ctrl?: Adapt
 
 // Build Queue 883 (her words: "a report that is generated about the skills that are being given, what their current grade
 // equivalents are, and a report on all questions given and how they were answered and time taken").
-function PracticeReport({ bank, look, name }: { bank: PlacementBank; look?: AdaptState; name: string }) {
-  const [open, setOpen] = useState(false);
+export function PracticeReport({ bank, look, name, defaultOpen = false }: { bank: PlacementBank; look?: AdaptState; name: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const log: AdaptLogEntry[] = look?.log ?? [];
   const title = (id: string) => [...bank.topics, ...EXTRA_TOPICS].find((t) => t.id === id)?.title ?? id;
   const secs = (ms?: number) => (ms == null ? '' : ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`);
@@ -181,7 +181,7 @@ function PracticeReport({ bank, look, name }: { bank: PlacementBank; look?: Adap
 
 // Build Queue 860: what all the assessments together say about each concept, clearest needs first.
 // Build Queue 871: the adaptive Math Curriculum assignments this student has done, with where each started and ended.
-function AdaptiveRuns({ studentId, name }: { studentId: string; name: string }) {
+export function AdaptiveRuns({ studentId, name }: { studentId: string; name: string }) {
   const looks = useStore((s) => s.styleLooks);
   const runs = looks.filter((r) => r.ownerId.startsWith(`adaptrun:${studentId}:`)).map((r) => r.look as unknown as AdaptiveRun)
     .filter((r) => r && r.log).sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
@@ -208,7 +208,7 @@ function AdaptiveRuns({ studentId, name }: { studentId: string; name: string }) 
   );
 }
 
-function ConceptNeedsPanel({ bank, sessions, name }: { bank: PlacementBank; sessions: PlacementSession[]; name: string }) {
+export function ConceptNeedsPanel({ bank, sessions, name }: { bank: PlacementBank; sessions: PlacementSession[]; name: string }) {
   const [showAll, setShowAll] = useState(false);
   const withAnswers = sessions.filter((x) => x.answers.length > 0);
   const last = [...withAnswers].reverse()[0];
@@ -235,7 +235,7 @@ function ConceptNeedsPanel({ bank, sessions, name }: { bank: PlacementBank; sess
   );
 }
 
-function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: PlacementBank; s: PlacementSession; name: string; all: PlacementSession[] }) {
+export function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: PlacementBank; s: PlacementSession; name: string; all: PlacementSession[] }) {
   const r = useMemo(() => result(bank, s), [bank, s]);
   const byItem = useMemo(() => new Map(bank.items.map((i) => [i.id, i])), [bank]);
   const status = useMemo(() => new Map(r.topics.map((t) => [t.id, t])), [r]);
