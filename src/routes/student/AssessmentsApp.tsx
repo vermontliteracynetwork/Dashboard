@@ -78,7 +78,7 @@ export default function AssessmentsApp() {
   }, [student?.id]);
 
   useEffect(() => {
-    if (stage === 'test' && joined.current && student) setActiveTest({ code: joined.current.code, studentId: student.id });
+    if ((stage === 'test' || stage === 'resume') && joined.current && student) setActiveTest({ code: joined.current.code, studentId: student.id });
   }, [stage, student]);
 
   // Build Queue 791: the teacher sees a real picture of this screen while the test runs
@@ -211,7 +211,8 @@ export default function AssessmentsApp() {
           close();
         }}
         onExit={() => {
-          // Build Queue 827: leaving asks first; coming back needs the code again
+          // Build Queue 827: leaving asks first; coming back needs the code again. Build Queue 904: only reachable when the
+          // test is finished or the teacher pressed Let them leave
           if (!window.confirm('Leave the assessment? To come back, you will type the code again.')) return;
           setActiveTest(null);
           close();

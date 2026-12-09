@@ -75,9 +75,11 @@ export default function MultiAssessmentLauncher({ bank, onClose }: { bank: Place
     return () => window.clearInterval(t);
   }, [openCodes]);
 
-  // the shared code lists a name button for every student who has their own code and has not started
+  // the shared code lists a name button for every student on it. Build Queue 904 (her words: "if they leave the tab, they
+  // should be able to enter the same code to pick up exactly where they left off"): students who started stay on it, so
+  // the same code and their name take them back to their next question
   const writeGroup = (g: AssessmentCode, all: Seat[]) => {
-    const list = all.filter((s) => s.code && s.code.status === 'open' && !s.live).map((s, i) => ({ studentId: s.studentId, name: nameOf(s.studentId) ?? `Student ${i + 1}`, code: s.code!.code }));
+    const list = all.filter((s) => s.code && s.code.status !== 'closed').map((s, i) => ({ studentId: s.studentId, name: nameOf(s.studentId) ?? `Student ${i + 1}`, code: s.code!.code }));
     const next: AssessmentCode = { ...g, group: list };
     writeCode(next);
     setGroup(next);
@@ -122,6 +124,8 @@ export default function MultiAssessmentLauncher({ bank, onClose }: { bank: Place
     const all = seatsRef.current.map((x) => (x.key === s.key ? { ...x, code: started, live: true } : x));
     seatsRef.current = all;
     setSeats(all);
+    // Build Queue 904: once anyone is testing, the shared code lasts like a started test (30 days), so it always takes them back
+    if (groupRef.current && groupRef.current.status !== 'closed') writeGroup({ ...groupRef.current, status: 'started' }, all);
     setTab(s.key);
   };
   const startAllJoined = async () => {
@@ -140,7 +144,13 @@ export default function MultiAssessmentLauncher({ bank, onClose }: { bank: Place
   };
   const closeAll = () => {
     for (const s of seatsRef.current) if (s.code?.status === 'open') writeCode({ ...s.code, status: 'closed' });
-    if (groupRef.current) writeCode({ ...groupRef.current, status: 'closed' });
+    // Build Queue 904: a student still testing can always come back with the same code, so the shared code stays on
+    // for them (with only their names) until the end of the day
+    const testing = seatsRef.current.filter((s) => s.live && s.code?.status === 'started');
+    if (groupRef.current) {
+      if (testing.length) writeGroup(groupRef.current, testing);
+      else writeCode({ ...groupRef.current, status: 'closed' });
+    }
     try { sessionStorage.removeItem(SEATS_STORE); sessionStorage.removeItem(GROUP_STORE); } catch { /* private mode */ }
     onClose?.();
   };
