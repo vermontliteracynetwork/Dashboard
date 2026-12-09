@@ -27,7 +27,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     date: "2026-12-09",
     icon: "🎄",
     title: "The Holiday Heist",
-    body: "Santa's boots are missing, and the Head Elf thinks Yoga took them! Open the Holiday Heist on your Computer to fly around the world with Yoga and Azalea, solve silly puzzles, talk to suspects and find the real boot taker. The story reads itself to you, and the words pop up as they are said. Tap the screen to see the whole line. Play a daily challenge each day to earn a letter for the Master Lock.",
+    body: "Santa's boots are missing, and the Head Elf thinks Yoga took them! Open the Holiday Heist on your Computer and fly to 10 real countries with Yoga and Azalea. Solve escape room puzzles, call 8 suspects on the Snow Globe Phone, and pin your clues on the Suspect Board. A new chapter opens every few days, and each daily challenge gives you a new clue. Before January 4, send your teacher your suspect and your 3 best clue cards for the Grand Reveal.",
   },
   {
     id: "2026-12-09-gb-move-buttons",

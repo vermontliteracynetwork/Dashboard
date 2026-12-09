@@ -31,3 +31,4 @@
 .hht-line { gap: 10px; padding: 4px 0; border-bottom: 1px dashed rgba(0,0,0,0.1); }
 .hht-note { margin: 0; padding: 6px 10px; border-radius: 8px; background: #eef7f0; color: #14532d; font-weight: 600; }
 .hht-danger { color: #a3122a; border-color: #a3122a; }
+.hht-right { color: #14532d; }

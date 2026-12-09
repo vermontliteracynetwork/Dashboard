@@ -3,13 +3,13 @@
 // (a dot gliding along a curved path with a sparkly trail, about 2 seconds).
 import { useEffect, useRef, useState } from 'react';
 import { CONTINENTS, COUNTRIES, FLAG, QUEST_COUNTRIES, SPR } from '../../lib/heist/data';
-import { ANTARCTICA, MAP_H, MAP_W, NORTH_POLE, VIEW_H, continentAt, countryAt, dotOf, loadMask } from '../../lib/heist/map';
+import { MAP_H, MAP_W, NORTH_POLE, VIEW_H, continentAt, countryAt, dotOf, loadMask } from '../../lib/heist/map';
 import type { ContinentId } from '../../lib/heist/types';
 import { reducedMotion } from './ui';
 
 export interface Flight { from: string; to: string; onLanded: () => void }
 const LIGHTS = ['#c8102e', '#e8b04a', '#2e9e4f', '#3a8ee6'];
-export const MAP_LABEL_CODES = [...QUEST_COUNTRIES, 'ng', 'ma'];
+export const MAP_LABEL_CODES = QUEST_COUNTRIES;
 
 export default function WorldMap({ mode = 'country', route = [], here, labels = false, grid = false, marks = [], onCountry, onContinent, flight, zoom = false, children }: {
   mode?: 'country' | 'continent' | 'none'; route?: string[]; here?: string; labels?: boolean; grid?: boolean; marks?: string[];
@@ -75,7 +75,7 @@ export default function WorldMap({ mode = 'country', route = [], here, labels = 
           {pts.length > 1 && pts.slice(1).map((p, i) => <line key={i} x1={pts[i].x} y1={pts[i].y} x2={p.x} y2={p.y} stroke={LIGHTS[i % 4]} strokeWidth="3" strokeDasharray="2 6" strokeLinecap="round" />)}
           {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4" fill={LIGHTS[i % 4]} stroke="#2a0f0f" strokeWidth="1.5" />)}
           {marks.map((c) => { const d = dotOf(c); return <circle key={c} cx={d.x} cy={d.y} r="7" fill="#2e9e4f" stroke="#fff" strokeWidth="2" />; })}
-          {labels && [...MAP_LABEL_CODES, 'aq'].map((c) => { const d = c === 'aq' ? ANTARCTICA : dotOf(c); return <text key={c} x={d.x} y={d.y - 8} textAnchor="middle" className="hh-map-label">{COUNTRIES[c]?.name}</text>; })}
+          {labels && MAP_LABEL_CODES.map((c) => { const d = dotOf(c); return <text key={c} x={d.x} y={d.y - 8} textAnchor="middle" className="hh-map-label">{COUNTRIES[c]?.name}</text>; })}
           {trail.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={1.5 + i * 0.25} fill="#fff6c2" opacity={(i + 1) / trail.length} />)}
           {here && !fly && (() => { const d = dotOf(here); return <g className="hh-yoga-dot"><circle cx={d.x} cy={d.y} r="11" fill="#e8b04a" opacity="0.5" /><image href={SPR('yoga')} x={d.x - 12} y={d.y - 26} width="24" height="24" style={{ imageRendering: 'pixelated' }} /></g>; })()}
           {fly && <image href={SPR('yoga')} x={fly.x - 14} y={fly.y - 14} width="28" height="28" style={{ imageRendering: 'pixelated' }} />}

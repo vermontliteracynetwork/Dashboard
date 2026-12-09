@@ -49,11 +49,14 @@ export function continentAt(x: number, y: number): ContinentId | null {
   const v = near(mask.continents, x, y, 4);
   return v ? CONT[v - 1] : null;
 }
+// Build Queue 909: four quest countries are not traced in the map pack, so they get a dot only (no tap area).
+const EXTRA_DOTS: Record<string, { x: number; y: number }> = { de: { x: 426, y: 212 }, is: { x: 362, y: 168 }, et: { x: 502, y: 315 }, ph: { x: 712, y: 295 } };
 export function dotOf(code: string): { x: number; y: number } {
   if (code === 'np') return NORTH_POLE;
   if (code === 'aq') return ANTARCTICA;
   const d = mask?.dots[code];
-  return d ? { x: d[0] / 2, y: d[1] / 2 } : { x: MAP_W / 2, y: MAP_H / 2 };
+  if (d) return { x: d[0] / 2, y: d[1] / 2 };
+  return EXTRA_DOTS[code] ?? { x: MAP_W / 2, y: MAP_H / 2 };
 }
 // Direction words for a gentle "Try further south" hint.
 export function directionTo(from: { x: number; y: number }, to: { x: number; y: number }): string {

@@ -1,8 +1,8 @@
-// Holiday Heist scenes: the story backgrounds, and the pictures the puzzles are counted from (the sock closet, the pizza
-// slice, the sock drawer, the cookie plates, the penguin beach, the coordinate gifts) and the spot-the-difference
-// pictures. Drawn here in flat pixel colors with the quest sprites, so nothing needs a new image file.
+// Holiday Heist scenes: the story backgrounds, and the pictures the puzzles are counted from (the sock closet, a flag
+// up close, the ruin cats, the dance contest score card, the closet search). Drawn here in flat pixel colors with the
+// quest sprites, so nothing needs a new image file.
 import { useState, type ReactNode } from 'react';
-import { DECO, SPR } from '../../lib/heist/data';
+import { COUNTRIES, DECO, FLAG, SPR } from '../../lib/heist/data';
 import type { BgId } from '../../lib/heist/types';
 import { sayPlain } from '../../lib/heist/voice';
 import { hs } from '../../lib/heist/sounds';
@@ -64,95 +64,6 @@ export function CellScene() {
   );
 }
 
-export function PizzaScene() {
-  const olive = (x: number, y: number, k: number) => <Thing key={`o${k}`} x={x - 8} y={y - 8} w={16} h={16} name="Olive"><circle cx={x} cy={y} r="7" fill="#1c1c1c" /><circle cx={x} cy={y} r="3" fill="#5a3d2b" /></Thing>;
-  const pep = (x: number, y: number, k: number) => <Thing key={`p${k}`} x={x - 10} y={y - 7} w={20} h={14} name="Pepper"><path d={`M${x - 9} ${y} q9 -12 18 0 q-9 6 -18 0z`} fill="#2e9e4f" stroke="#14321f" strokeWidth="2" /></Thing>;
-  return (
-    <svg viewBox="0 0 320 200" className="hh-pic" role="img" aria-label="A pizza slice">
-      <rect width="320" height="200" fill="#f3d9b1" />
-      <path d="M60 30 L260 30 L160 190 Z" fill="#e8b04a" stroke="#8a4b1c" strokeWidth="6" />
-      <path d="M72 40 L248 40 L160 178 Z" fill="#c8102e" opacity="0.85" />
-      <path d="M80 44 L240 44 L160 170 Z" fill="#f7e08a" opacity="0.9" />
-      {olive(110, 60, 1)}{olive(200, 88, 2)}
-      {pep(150, 58, 1)}{pep(190, 56, 2)}{pep(130, 92, 3)}{pep(165, 126, 4)}
-      <Thing x={176} y={100} w={26} h={22} name="Mushroom"><path d="M178 112 q11 -16 22 0z" fill="#d9c2a4" stroke="#6e5440" strokeWidth="2" /><rect x="185" y="111" width="8" height="10" fill="#efe1cc" stroke="#6e5440" strokeWidth="2" /></Thing>
-      {[[112, 78], [148, 146]].map(([x, y], i) => <Thing key={i} x={x - 9} y={y - 9} w={18} h={18} name="Basil leaf"><ellipse cx={x} cy={y} rx="9" ry="5" fill="#1e6b3a" transform={`rotate(-30 ${x} ${y})`} /></Thing>)}
-    </svg>
-  );
-}
-
-function SockShape({ x, y, kind, rot = 0 }: { x: number; y: number; kind: 'red' | 'green' | 'striped'; rot?: number }) {
-  const fill = kind === 'red' ? '#c8102e' : kind === 'green' ? '#2e9e4f' : '#f7ead0';
-  const id = `st${x}${y}`;
-  return (
-    <Thing x={x - 4} y={y - 4} w={34} h={42} name={kind === 'striped' ? 'Striped sock' : `${kind[0].toUpperCase()}${kind.slice(1)} sock`}>
-      <g transform={`rotate(${rot} ${x + 12} ${y + 16})`}>
-        {kind === 'striped' && <defs><pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="4" fill="#c8102e" /><rect y="4" width="8" height="4" fill="#f7ead0" /></pattern></defs>}
-        <path d={`M${x} ${y} h14 v20 q0 8 8 8 h4 v8 h-14 q-12 0 -12 -12z`} fill={kind === 'striped' ? `url(#${id})` : fill} stroke="#2a0f0f" strokeWidth="2.5" />
-        <rect x={x} y={y} width="14" height="5" fill="#f7ead0" stroke="#2a0f0f" strokeWidth="2" />
-      </g>
-    </Thing>
-  );
-}
-export const SockIcon = ({ kind }: { kind: 'red' | 'green' | 'striped' }) => (
-  <svg viewBox="-4 -4 36 44" className="hh-lock-ic" aria-label={`${kind} sock`}><SockIconPath kind={kind} /></svg>
-);
-function SockIconPath({ kind }: { kind: 'red' | 'green' | 'striped' }) {
-  const fill = kind === 'red' ? '#c8102e' : kind === 'green' ? '#2e9e4f' : '#f7ead0';
-  return (
-    <g>
-      {kind === 'striped' && <defs><pattern id="sti" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="4" fill="#c8102e" /><rect y="4" width="8" height="4" fill="#f7ead0" /></pattern></defs>}
-      <path d="M0 0 h14 v20 q0 8 8 8 h4 v8 h-14 q-12 0 -12 -12z" fill={kind === 'striped' ? 'url(#sti)' : fill} stroke="#2a0f0f" strokeWidth="2.5" />
-    </g>
-  );
-}
-export function SocksScene() {
-  const socks: [number, number, 'red' | 'green' | 'striped', number][] = [
-    [20, 40, 'red', -10], [70, 30, 'striped', 15], [120, 50, 'red', 5], [170, 28, 'striped', -20], [222, 44, 'green', 12], [270, 34, 'striped', -5],
-    [36, 110, 'striped', 20], [90, 118, 'red', -15], [140, 104, 'green', 8], [190, 116, 'striped', -12], [240, 108, 'red', 18], [280, 120, 'striped', 0], [112, 150, 'striped', 30],
-  ];
-  return (
-    <svg viewBox="0 0 320 200" className="hh-pic" role="img" aria-label="The sock drawer">
-      <rect width="320" height="200" fill="#8a4b1c" />
-      <rect x="8" y="16" width="304" height="176" fill="#a8693a" stroke="#2a0f0f" strokeWidth="4" />
-      {socks.map(([x, y, k, r]) => <SockShape key={`${x}${y}`} x={x} y={y} kind={k} rot={r} />)}
-    </svg>
-  );
-}
-
-export function CookiesScene() {
-  const plates = [60, 160, 260];
-  const cookies = [[0, 0], [1, 0], [1, 1], [2, 0], [2, 1], [2, 2], [0, 1]]; // plate, slot: 7 cookies left
-  const crumbs = [[0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]; // 5 crumb piles where Yoga ate
-  const pos = (p: number, s: number) => ({ x: plates[p] - 22 + (s % 2) * 26, y: 86 + Math.floor(s / 2) * 26 });
-  return (
-    <svg viewBox="0 0 320 200" className="hh-pic" role="img" aria-label="Three plates of cookies">
-      <rect width="320" height="200" fill="#7a1c1c" />
-      <rect y="140" width="320" height="60" fill="#5a3d2b" />
-      {plates.map((x) => <ellipse key={x} cx={x} cy="112" rx="46" ry="38" fill="#f7ead0" stroke="#2a0f0f" strokeWidth="3" />)}
-      {cookies.map(([p, s]) => { const q = pos(p, s); return <Thing key={`c${p}${s}`} x={q.x - 2} y={q.y - 2} w={24} h={24} name="Cookie"><circle cx={q.x + 10} cy={q.y + 10} r="11" fill="#c58a4a" stroke="#6e3b16" strokeWidth="2" /><circle cx={q.x + 6} cy={q.y + 8} r="2" fill="#3b2412" /><circle cx={q.x + 14} cy={q.y + 13} r="2" fill="#3b2412" /></Thing>; })}
-      {crumbs.map(([p, s]) => { const q = pos(p, s); return <Thing key={`k${p}${s}`} x={q.x} y={q.y} w={20} h={20} name="Crumbs where Yoga ate a cookie">{[0, 1, 2, 3].map((i) => <rect key={i} x={q.x + 4 + i * 4} y={q.y + 10 + (i % 2) * 3} width="3" height="3" fill="#c58a4a" />)}</Thing>; })}
-      <Img href={SPR('yoga')} x={268} y={150} w={44} />
-    </svg>
-  );
-}
-
-export function PenguinsScene({ groups }: { groups: number[] }) {
-  return (
-    <svg viewBox="0 0 320 200" className="hh-pic" role="img" aria-label="Penguins on the beach">
-      <rect width="320" height="90" fill="#8ec5ff" />
-      <rect y="70" width="320" height="30" fill="#2d7fc1" />
-      <rect y="100" width="320" height="100" fill="#f3d9a0" />
-      {groups.map((n, g) => (
-        <g key={g}>
-          <rect x={10 + g * 104} y={104} width={96} height={90} rx="10" fill="#fff" opacity="0.25" />
-          {Array.from({ length: n }, (_, i) => { const x = 18 + g * 104 + (i % 3) * 28, y = 110 + Math.floor(i / 3) * 40; return <Thing key={i} x={x} y={y} w={26} h={34} name="Penguin"><Img href={SPR('penguin')} x={x} y={y} w={26} h={32} /></Thing>; })}
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 // A coordinate grid, x across and y up, with numbered gifts (Argentina) or plotted points.
 export function Grid({ size, children, onTap, label }: { size: number; children?: ReactNode; onTap?: (x: number, y: number) => void; label: string }) {
   const S = 36, P = 30, W = P + size * S + 10;
@@ -179,96 +90,88 @@ export function Grid({ size, children, onTap, label }: { size: number; children?
 // Where a grid point sits, so callers can place marks in grid units.
 export const gridPos = (size: number) => { const S = 36, P = 30; return { px: (x: number) => P + x * S, py: (y: number) => 10 + (size - y) * S }; };
 
-// ---------------------------------------------------------------- spot the difference
-export interface SpotDiff { id: string; x: number; y: number; say: string }
-export interface SpotScene { diffs: SpotDiff[]; draw: (after: boolean) => ReactNode; label: string }
-const sky = (fill: string) => <rect width="200" height="140" fill={fill} />;
-const glow = (x: number, y: number) => <g><circle cx={x} cy={y} r="16" fill="#ff3b3b" opacity="0.35" /><circle cx={x} cy={y} r="8" fill="#ff5a5a" opacity="0.8" /><circle cx={x} cy={y} r="3" fill="#fff" /></g>;
-const hoof = (x: number, y: number, c = '#2a0f0f') => <g fill={c}><ellipse cx={x - 4} cy={y} rx="3.5" ry="5.5" /><ellipse cx={x + 4} cy={y} rx="3.5" ry="5.5" /></g>;
-const cane = (x: number, y: number, rot: number) => <image href={DECO('trinket_05_candy_cane')} x={x} y={y} width="18" height="18" style={{ imageRendering: 'pixelated' }} transform={`rotate(${rot} ${x + 9} ${y + 9})`} />;
-const clockFace = (x: number, y: number, h: number) => {
-  const a = ((h % 12) / 12) * Math.PI * 2;
-  return <g><circle cx={x} cy={y} r="11" fill="#f7ead0" stroke="#2a0f0f" strokeWidth="2" /><line x1={x} y1={y} x2={x} y2={y - 8} stroke="#2a0f0f" strokeWidth="1.5" /><line x1={x} y1={y} x2={x + Math.sin(a) * 6} y2={y - Math.cos(a) * 6} stroke="#c8102e" strokeWidth="2.5" /></g>;
-};
-export const SPOT_SCENES: Record<string, SpotScene> = {
-  cams: {
-    label: 'The shoe store security camera',
-    diffs: [
-      { id: 'boots', x: 60, y: 92, say: 'The boots in the window are gone.' },
-      { id: 'glow', x: 160, y: 24, say: 'A red glow is in the sky.' },
-      { id: 'frost', x: 128, y: 92, say: 'Frost is on the glass.' },
-      { id: 'cane', x: 175, y: 120, say: 'A candy cane fell over.' },
-      { id: 'hoof', x: 92, y: 40, say: 'A hoofprint is on the roof.' },
-    ],
-    draw: (b) => (
-      <>
-        {sky('#1c2a66')}
-        {[20, 70, 120, 180].map((x) => <rect key={x} x={x} y={8 + (x % 3) * 4} width="2" height="2" fill="#fff" />)}
-        {b && glow(160, 24)}
-        <path d="M20 48 L100 30 L180 48 Z" fill="#7a1c1c" stroke="#2a0f0f" strokeWidth="2" />
-        {b && hoof(92, 40, '#f7ead0')}
-        <rect x="26" y="48" width="150" height="88" fill="#d9c2a4" stroke="#2a0f0f" strokeWidth="2" />
-        <rect x="36" y="72" width="54" height="44" fill="#8ec5ff" stroke="#2a0f0f" strokeWidth="2" />
-        {!b && <image href={SPR('lm_boots')} x="46" y="80" width="30" height="30" style={{ imageRendering: 'pixelated' }} />}
-        <rect x="104" y="72" width="54" height="44" fill="#8ec5ff" stroke="#2a0f0f" strokeWidth="2" />
-        {b && <g opacity="0.85">{[0, 1, 2, 3, 4].map((i) => <rect key={i} x={108 + i * 10} y={76 + (i % 2) * 6} width="7" height="34" fill="#fff" opacity="0.55" />)}</g>}
-        <rect x="26" y="52" width="150" height="14" fill="#c8102e" /><text x="101" y="63" textAnchor="middle" fontSize="10" fill="#fff" fontFamily="monospace">SHOES</text>
-        {cane(166, 112, b ? 90 : 0)}
-      </>
-    ),
-  },
-  jungle: {
-    label: 'The rainforest',
-    diffs: [
-      { id: 'frost', x: 40, y: 76, say: 'Frost is on a leaf.' },
-      { id: 'toucan', x: 150, y: 52, say: 'The toucan is gone from its branch.' },
-      { id: 'glow', x: 100, y: 22, say: 'A red glow is behind the clouds.' },
-      { id: 'banana', x: 74, y: 104, say: 'A banana is missing from the bunch.' },
-      { id: 'hoof', x: 150, y: 128, say: 'A hoofprint is in the mud.' },
-    ],
-    draw: (b) => (
-      <>
-        {sky('#9fd6a8')}
-        {b && glow(100, 24)}
-        <ellipse cx="80" cy="22" rx="30" ry="10" fill="#fff" /><ellipse cx="118" cy="20" rx="24" ry="9" fill="#fff" />
-        <rect y="112" width="200" height="28" fill="#5a3d2b" />
-        <rect x="18" y="40" width="10" height="80" fill="#6e3b16" />
-        <ellipse cx="40" cy="76" rx="24" ry="9" fill={b ? '#d9f2ff' : '#1e6b3a'} stroke="#14321f" strokeWidth="2" />
-        <ellipse cx="22" cy="46" rx="26" ry="10" fill="#2e9e4f" stroke="#14321f" strokeWidth="2" />
-        <rect x="130" y="62" width="60" height="6" fill="#6e3b16" />
-        {!b && <image href={SPR('toucan')} x="138" y="34" width="28" height="28" style={{ imageRendering: 'pixelated' }} />}
-        <rect x="66" y="78" width="4" height="16" fill="#6e3b16" />
-        {[0, 1, 2].filter((i) => !b || i !== 2).map((i) => <path key={i} d={`M${60 + i * 8} 94 q4 14 10 16 q-10 2 -14 -14z`} fill="#f2d03b" stroke="#8a6d00" strokeWidth="1.5" />)}
-        {b && hoof(150, 128, '#2a0f0f')}
-        <ellipse cx="150" cy="128" rx="20" ry="6" fill="#3e2a1c" opacity="0.6" />
-      </>
-    ),
-  },
-  workshop: {
-    label: "Santa's workshop",
-    diffs: [
-      { id: 'train', x: 46, y: 40, say: 'The toy train is gone.' },
-      { id: 'hoof', x: 100, y: 124, say: 'A hoofprint is on the rug.' },
-      { id: 'window', x: 150, y: 44, say: 'The window is open.' },
-      { id: 'stocking', x: 30, y: 92, say: 'A stocking is missing.' },
-      { id: 'clock', x: 100, y: 26, say: 'The clock went from 8:00 to 9:00.' },
-    ],
-    draw: (b) => (
-      <>
-        {sky('#8a4b1c')}
-        {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={i * 40} y="0" width="38" height="104" fill="#a8693a" />)}
-        <rect y="104" width="200" height="36" fill="#6e3b16" />
-        <ellipse cx="100" cy="124" rx="50" ry="12" fill="#c8102e" />
-        {b && hoof(100, 124, '#2a0f0f')}
-        <rect x="16" y="52" width="66" height="5" fill="#3e2a1c" />
-        {!b && <g><rect x="30" y="38" width="26" height="12" fill="#2e9e4f" stroke="#2a0f0f" strokeWidth="1.5" /><rect x="50" y="32" width="10" height="18" fill="#c8102e" stroke="#2a0f0f" strokeWidth="1.5" /><circle cx="36" cy="51" r="3" fill="#2a0f0f" /><circle cx="52" cy="51" r="3" fill="#2a0f0f" /></g>}
-        <image href={DECO('trinket_10_gift_red')} x="62" y="34" width="18" height="18" style={{ imageRendering: 'pixelated' }} />
-        <rect x="128" y="22" width="44" height="44" fill={b ? '#1c2a66' : '#8ec5ff'} stroke="#2a0f0f" strokeWidth="2" />
-        {b ? <g><rect x="110" y="22" width="18" height="44" fill="#8ec5ff" stroke="#2a0f0f" strokeWidth="2" opacity="0.8" /><rect x="133" y="30" width="2" height="2" fill="#fff" /><rect x="160" y="40" width="2" height="2" fill="#fff" /></g> : <line x1="150" y1="22" x2="150" y2="66" stroke="#2a0f0f" strokeWidth="2" />}
-        {clockFace(100, 26, b ? 9 : 8)}
-        <rect x="14" y="80" width="80" height="4" fill="#3e2a1c" />
-        {(b ? [56, 80] : [24, 56, 80]).map((x) => <image key={x} href={DECO('trinket_08_stocking')} x={x - 8} y="82" width="18" height="22" style={{ imageRendering: 'pixelated' }} />)}
-      </>
-    ),
-  },
-};
+// ---------------------------------------------------------------- a flag up close, with its Atlas words
+export function FlagScene({ code }: { code: string }) {
+  const c = COUNTRIES[code];
+  if (!c) return null;
+  return (
+    <div className="hh-flagscene">
+      <img src={FLAG(code)} alt={`The flag of ${c.name}`} className="hh-flag-big" draggable={false} />
+      <p><b>{c.name}.</b> {c.flagText} <button type="button" className="hh-listen" aria-label="Hear the flag" onClick={() => sayPlain(`${c.name}. ${c.flagText}`)}>🔊</button></p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the cats in the ruins of Rome (counted for a lock)
+const CAT_FILL: Record<string, string> = { orange: '#f08a24', black: '#1c1c1c', gray: '#8f949c', white: '#f7f2e6' };
+function Cat({ x, y, color, flip }: { x: number; y: number; color: string; flip?: boolean }) {
+  const f = CAT_FILL[color];
+  return (
+    <Thing x={x - 14} y={y - 16} w={28} h={28} name={`A ${color} cat`}>
+      <g transform={flip ? `translate(${2 * x} 0) scale(-1 1)` : undefined}>
+        <ellipse cx={x} cy={y + 4} rx="11" ry="7" fill={f} stroke="#2a0f0f" strokeWidth="1.5" />
+        <circle cx={x + 8} cy={y - 4} r="6" fill={f} stroke="#2a0f0f" strokeWidth="1.5" />
+        <path d={`M${x + 3} ${y - 8} l2 -6 l3 5z M${x + 9} ${y - 9} l3 -6 l2 6z`} fill={f} stroke="#2a0f0f" strokeWidth="1.2" />
+        <path d={`M${x - 11} ${y + 3} q-8 -2 -6 -12`} fill="none" stroke={color === 'white' ? '#9aa3b5' : f} strokeWidth="3" strokeLinecap="round" />
+        <circle cx={x + 10} cy={y - 5} r="1.2" fill={color === 'black' ? '#e8d04a' : '#2a0f0f'} />
+      </g>
+    </Thing>
+  );
+}
+export function CatsScene({ cats }: { cats: Record<string, number> }) {
+  // fixed spots on the ruins so the picture never changes between visits
+  const spots: [number, number][] = [[40, 60], [96, 52], [150, 64], [214, 50], [272, 62], [30, 118], [84, 126], [138, 112], [196, 124], [252, 116], [296, 128], [120, 170], [176, 172], [240, 168]];
+  const list = Object.entries(cats).flatMap(([color, n]) => Array.from({ length: n }, () => color));
+  // spread the colors out so no color sits in one clump
+  const order = list.map((c, i) => ({ c, k: (i * 5) % list.length })).sort((a, b) => a.k - b.k).map((x) => x.c);
+  return (
+    <svg viewBox="0 0 320 200" className="hh-pic" role="img" aria-label="Cats sitting on the ancient ruins">
+      <rect width="320" height="200" fill="#ffe3c2" />
+      <rect y="150" width="320" height="50" fill="#c9a26b" />
+      {[20, 80, 136, 196, 256].map((x, i) => <g key={x}><rect x={x} y={70 - (i % 2) * 14} width="44" height={86 + (i % 2) * 14} fill="#e8d2a6" stroke="#8a6d4a" strokeWidth="2" />{[0, 1, 2].map((k) => <line key={k} x1={x + 11 + k * 11} y1={74 - (i % 2) * 14} x2={x + 11 + k * 11} y2={152} stroke="#c9b48e" strokeWidth="2" />)}</g>)}
+      <rect x="10" y="98" width="300" height="10" fill="#d9bf8f" stroke="#8a6d4a" strokeWidth="2" />
+      {order.slice(0, spots.length).map((c, i) => <Cat key={i} x={spots[i][0]} y={spots[i][1]} color={c} flip={i % 3 === 0} />)}
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------- a score card table
+export function TableScene({ rows }: { rows: string[][] }) {
+  return (
+    <table className="hh-scoretable">
+      <thead><tr>{rows[0].map((c) => <th key={c}>{c}</th>)}</tr></thead>
+      <tbody>{rows.slice(1).map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i} className={c === '?' ? 'snow' : ''}>{c === '?' ? 'snow' : c}</td>)}</tr>)}</tbody>
+    </table>
+  );
+}
+
+// ---------------------------------------------------------------- the sock closet, for the search (things to tap)
+export type SearchArt = 'print' | 'crumbs' | 'puddle' | 'carrot' | 'yarn' | 'polish' | 'clock' | 'socks' | 'coat' | 'hat';
+export function SearchArtOf({ art, x, y }: { art: SearchArt; x: number; y: number }) {
+  switch (art) {
+    case 'print': return <g><g fill="#d9f2ff" stroke="#8ec5ff" strokeWidth="1.5" opacity="0.9"><ellipse cx={x - 5} cy={y} rx="5" ry="9" /><ellipse cx={x + 5} cy={y} rx="5" ry="9" /></g><path d={`M${x + 6} ${y - 14} l3 4 l4 -1 l-2 4 l3 3 h-4 l-1 4 l-3 -3 l-3 3 l-1 -4 h-4 l3 -3 l-2 -4 l4 1z`} fill="#c8102e" /></g>;
+    case 'crumbs': return <g fill="#b0703a">{[[-6, 0], [0, -3], [5, 2], [-2, 4], [8, -2]].map(([dx, dy], i) => <rect key={i} x={x + dx} y={y + dy} width="3.5" height="3" />)}</g>;
+    case 'puddle': return <ellipse cx={x} cy={y} rx="16" ry="5" fill="#8ec5ff" opacity="0.8" stroke="#5a9be6" strokeWidth="1.5" />;
+    case 'carrot': return <g transform={`rotate(-20 ${x} ${y})`}><path d={`M${x - 12} ${y} l22 -4 l0 8z`} fill="#f08a24" stroke="#8a4b1c" strokeWidth="1.5" /><path d={`M${x + 10} ${y - 3} l6 -5 M${x + 10} ${y} l7 0 M${x + 10} ${y + 3} l6 4`} stroke="#2e9e4f" strokeWidth="2" /></g>;
+    case 'yarn': return <g><rect x={x - 2} y={y - 12} width="4" height="6" fill="#8a8a8a" /><path d={`M${x} ${y - 6} q6 8 -2 12 q-8 4 2 10`} fill="none" stroke="#c8102e" strokeWidth="2.5" /></g>;
+    case 'polish': return <ellipse cx={x} cy={y} rx="10" ry="3.5" fill="#1c1c1c" />;
+    case 'clock': return <g><circle cx={x} cy={y} r="12" fill="#f7ead0" stroke="#2a0f0f" strokeWidth="2.5" /><line x1={x} y1={y} x2={x - 6} y2={y + 0.5} stroke="#c8102e" strokeWidth="2.5" /><line x1={x} y1={y} x2={x + 8} y2={y - 4.5} stroke="#2a0f0f" strokeWidth="1.8" /></g>;
+    case 'socks': return <g>{[[-14, 0, '#c8102e'], [0, -6, '#2e9e4f'], [12, 2, '#f7ead0']].map(([dx, dy, c], i) => <path key={i} d={`M${x + Number(dx) - 5} ${y + Number(dy) - 10} h8 v12 q0 5 5 5 h3 v5 h-9 q-7 0 -7 -7z`} fill={String(c)} stroke="#2a0f0f" strokeWidth="1.5" />)}<image href={SPR('yoga')} x={x - 14} y={y - 26} width="28" height="28" style={{ imageRendering: 'pixelated' }} /></g>;
+    case 'coat': return <g><path d={`M${x - 14} ${y - 18} h28 l6 34 h-40z`} fill="#c8102e" stroke="#2a0f0f" strokeWidth="2" /><rect x={x - 16} y={y + 12} width="32" height="5" fill="#f7f2e6" /><line x1={x} y1={y - 18} x2={x} y2={y + 12} stroke="#2a0f0f" strokeWidth="1.5" /></g>;
+    case 'hat': return <g><path d={`M${x - 10} ${y + 6} q10 -26 22 -6z`} fill="#2e9e4f" stroke="#14321f" strokeWidth="1.5" /><circle cx={x + 12} cy={y - 1} r="3" fill="#f7f2e6" /></g>;
+    default: return null;
+  }
+}
+export function ClosetBackdrop() {
+  return (
+    <g>
+      <rect width="320" height="150" fill="#2e6b4a" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <rect key={i} x={i * 40} y="0" width="20" height="150" fill="#c8102e" opacity="0.3" />)}
+      <rect y="150" width="320" height="50" fill="#a5743f" />
+      {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={0} y={156 + i * 9} width="320" height="1.5" fill="#8a5a2a" />)}
+      <rect x="196" y="30" width="110" height="5" fill="#6e3b16" />
+      {[214, 238, 262, 286].map((x) => <rect key={x} x={x} y={35} width="3" height="9" fill="#8a8a8a" />)}
+      <text x="250" y="60" textAnchor="middle" fontSize="8" fill="#f7ead0" fontFamily="monospace">BOOT HOOKS (EMPTY)</text>
+    </g>
+  );
+}

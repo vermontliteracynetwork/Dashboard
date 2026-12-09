@@ -1,15 +1,13 @@
-// Holiday Heist side quests: Yoga's Snack Slots, Azalea's Errands, the Geography Gym, the Lost Toys shelf and the
-// Secret Files envelope (plan: "Side quests"). Each one opens with its own narration, read aloud.
+// Holiday Heist side quests: Yoga's Snack Slots, the Geography Gym, the Lost Toys shelf and Detective Holly's own case
+// file (plan: "Side quests"). Each one opens with its own narration, read aloud.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CHARS, CONTINENTS, COUNTRIES, DECO, ERRANDS, FLAG, SIDE_NARRATION, SPR, TOYS, TOY_ORDER, WEEKS } from '../../lib/heist/data';
-import { GYM_PLACES, SLOT_SYMBOLS, errandState, gymFound, gymRight, placesIn, spinsLeft, weekOf, type SlotPrize, type SlotSymbol } from '../../lib/heist/state';
+import { CHARS, CONTINENTS, COUNTRIES, DECO, FLAG, HOLLY_FILE, QUEST_COUNTRIES, SIDE_NARRATION, SPR, TOYS, TOY_ORDER } from '../../lib/heist/data';
+import { SLOT_SYMBOLS, gymRight, spinsLeft, type SlotPrize, type SlotSymbol } from '../../lib/heist/state';
 import type { ContinentId, HeistConfig, HeistProgress, Line } from '../../lib/heist/types';
 import { sayPlain } from '../../lib/heist/voice';
 import { hs } from '../../lib/heist/sounds';
 import { useSpoken, wordsOf } from './useSpoken';
-import { CandyBar, Fx, Listen, Modal, Px, reducedMotion } from './ui';
-import WorldMap from './WorldMap';
-import { MAP_W, MAP_H } from '../../lib/heist/map';
+import { Fx, Listen, Modal, Px, reducedMotion } from './ui';
 
 function Narrate({ lines }: { lines: Line[] }) {
   // Build Queue 907: read aloud by itself, the words pop up as they are said, a tap shows them all.
@@ -32,7 +30,7 @@ const SYM_PIC: Record<SlotSymbol, string> = {
   cane: '/heist/slots/sym_candy_cane.png', holly: '/heist/slots/sym_holly.png', bell: '/heist/slots/sym_jingle_bell.png',
   cookie: DECO('trinket_18_star_cookie'), gift: DECO('trinket_10_gift_red'),
 };
-const PRIZE_TEXT: Record<SlotPrize, string> = { hint: 'You won 1 hint token!', clue: 'Two of a kind! A bonus clue: your next hint is free.', freeze: 'Two of a kind! A streak freeze.', jackpot: 'SNACK JACKPOT! A case-board sticker and 3 hint tokens!' };
+const PRIZE_TEXT: Record<SlotPrize, string> = { hint: 'You won 1 hint token!', fog: 'Two of a kind! A Fog Clearer: your next hint is free.', freeze: 'Two of a kind! A streak freeze.', jackpot: 'SNACK JACKPOT! A sticker and 3 hint tokens!' };
 export function Slots({ p, cfg, onSpin, onClose, closed }: { p: HeistProgress; cfg: HeistConfig; onSpin: () => { reels: SlotSymbol[]; prize: SlotPrize } | null; onClose: () => void; closed: boolean }) {
   const left = spinsLeft(p, cfg);
   const [reels, setReels] = useState<SlotSymbol[]>(['cane', 'holly', 'bell']);
@@ -81,76 +79,50 @@ export function Slots({ p, cfg, onSpin, onClose, closed }: { p: HeistProgress; c
   );
 }
 
-// ---------------------------------------------------------------- Azalea's Errands
-export function Errands({ p, cfg, onClose, onGo, names }: { p: HeistProgress; cfg: HeistConfig; onClose: () => void; onGo: (kind: string, target?: string) => void; names: { song: (id: string) => string; video: (id: string) => string; app: (k: string) => string } }) {
-  const today = new Date();
-  const week = weekOf(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`);
-  const w = WEEKS.find((x) => x.id === week)!;
-  const we = cfg.errands[week] ?? {};
-  const all = ERRANDS.every((e) => errandState(p, week, e.id).done);
-  const detail = (id: string, d: string) => {
-    if (id === 'tunes' && we.song) return `Open "${names.song(we.song)}" in Music`;
-    if (id === 'movie' && we.video) return `Watch "${names.video(we.video)}" to the end`;
-    if (id === 'champ' && we.game) return `Finish a round of ${we.game}`;
-    if (id === 'upgrade' && we.app) return `Add ${names.app(we.app)} to your dashboard`;
-    if (id === 'upgrade') return 'Add any new app to your dashboard';
-    if (id === 'tunes') return 'Open a song in Music';
-    if (id === 'movie') return 'Watch a video in Cinema to the end';
-    if (id === 'champ') return 'Finish a round of any Arcade game';
-    return d;
-  };
-  return (
-    <Modal title="Azalea's Errands" onClose={onClose}>
-      <Narrate lines={SIDE_NARRATION.errands} />
-      <p className="hh-pill">This week: {w.label}. Errands start fresh every week.</p>
-      <ul className="hh-errands">
-        {ERRANDS.map((e) => {
-          const st = errandState(p, week, e.id);
-          return (
-            <li key={e.id} className={st.done ? 'done' : ''}>
-              <span className="hh-check">{st.done ? '✓' : ''}</span>
-              <div><b>{e.title}</b><small>"{e.line}"</small><span>{detail(e.id, e.detail)}. Reward: {e.reward}.</span>
-                {!st.done && e.target > 1 && <CandyBar value={st.prog ?? 0} max={e.target} label={e.title} />}</div>
-              <Listen text={`${e.title}. ${detail(e.id, e.detail)}. Reward: ${e.reward}.`} />
-              {!st.done && <button type="button" className="hh-btn go small" onClick={() => onGo(e.kind, e.kind === 'game' ? we.game : undefined)}>Go</button>}
-            </li>
-          );
-        })}
-      </ul>
-      <p className={`hh-bonus${all ? ' got' : ''}`}><Px src={DECO('decor_04_gilded_wreath')} size={32} /> Finish all 6 this week for the gold "Azalea Approved" sticker.</p>
-    </Modal>
-  );
-}
-
-// ---------------------------------------------------------------- the Geography Gym
-type Mode = 'name' | 'sort' | 'flag' | 'capital' | 'coord';
+// ---------------------------------------------------------------- the Geography Gym (the 10 quest countries, real facts only)
+type Mode = 'flag' | 'capital' | 'sort' | 'xmas';
 const MODES: { id: Mode; label: string; say: string }[] = [
-  { id: 'name', label: 'Name It', say: 'Hear a country, then tap it on the map.' },
-  { id: 'sort', label: 'Continent Sort', say: 'Put each country on its continent.' },
   { id: 'flag', label: 'Flag Match', say: 'Match the flag to its country.' },
   { id: 'capital', label: 'Capital Quiz', say: 'Pick the capital city.' },
-  { id: 'coord', label: 'Coordinate Hunt', say: 'Tap the square on the map grid.' },
+  { id: 'sort', label: 'Continent Sort', say: 'Put each country on its continent.' },
+  { id: 'xmas', label: 'Christmas Around the World', say: 'Which country has this Christmas tradition?' },
 ];
-const ALL_CONT: ContinentId[] = ['na', 'sa', 'eu', 'af', 'as', 'oc', 'an'];
+const GYM_CONT: ContinentId[] = ['na', 'eu', 'af', 'as', 'oc'];
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const shuffled = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
+const capitalOf = (c: string) => COUNTRIES[c].capital.replace(/ \(.*\)/, '');
+// The first sentence of each country's Christmas facts, with the country's own name hidden.
+// One tradition per country that only that country has, so every question has exactly one right answer.
+const TRADITION: Record<string, string> = {
+  ca: 'In Newfoundland, people dress in silly disguises and visit their neighbors. That is called mummering.',
+  mx: 'Las Posadas runs from December 16 to 24, and the walks end with a piñata party.',
+  fr: 'In Provence, families set out 13 desserts on Christmas Eve.',
+  de: 'The first printed Advent calendars were made here.',
+  is: '13 Yule Lads visit on the 13 nights before Christmas.',
+  it: 'On January 6, La Befana, a kind old woman on a broom, fills stockings with candy.',
+  et: 'Christmas is called Genna and comes on January 7.',
+  ph: 'The Christmas season starts in September, the longest in the world.',
+  jp: 'Many families eat fried chicken and a strawberry shortcake at Christmas.',
+  au: 'Christmas is in summer, so families go to the beach and sing carols outside.',
+};
+const traditionOf = (c: string) => TRADITION[c] ?? COUNTRIES[c].christmas;
 export function Gym({ p, update, onClose }: { p: HeistProgress; update: (f: (p: HeistProgress) => HeistProgress) => void; onClose: () => void }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [q, setQ] = useState(0);
   const [round, setRound] = useState(0);
   const [first, setFirst] = useState(true);
   const [msg, setMsg] = useState('');
-  const target = useMemo(() => pick(mode === 'name' ? GYM_PLACES.filter((c) => !p.gym.found.includes(c)).concat(GYM_PLACES).slice(0, 30) : GYM_PLACES), [mode, q]); // eslint-disable-line react-hooks/exhaustive-deps
-  const choices = useMemo(() => shuffled([target, ...shuffled(GYM_PLACES.filter((c) => c !== target)).slice(0, 2)]), [target]);
-  const coord = useMemo(() => [1 + Math.floor(Math.random() * 8), 1 + Math.floor(Math.random() * 8)], [q]);
+  const target = useMemo(() => pick(QUEST_COUNTRIES), [mode, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const choices = useMemo(() => shuffled([target, ...shuffled(QUEST_COUNTRIES.filter((c) => c !== target)).slice(0, 3)]), [target]);
   const [held, setHeld] = useState<string | null>(null);
   const [sorted, setSorted] = useState<string[]>([]);
-  const sortSet = useMemo(() => shuffled(GYM_PLACES.filter((c) => c !== 'aq')).slice(0, 6), [round, mode]); // eslint-disable-line react-hooks/exhaustive-deps
-  const prompt = mode === 'name' ? `Tap ${COUNTRIES[target].name}.` : mode === 'flag' ? 'Which country has this flag?' : mode === 'capital' ? `What is the capital of ${COUNTRIES[target].name}?` : mode === 'coord' ? `Tap the square at (${coord[0]}, ${coord[1]}). Go across first, then up.` : 'Tap a country card, then tap its continent.';
+  const sortSet = useMemo(() => shuffled(QUEST_COUNTRIES).slice(0, 6), [round, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const prompt = mode === 'flag' ? 'Which country has this flag?' : mode === 'capital' ? `What is the capital of ${COUNTRIES[target].name}?`
+    : mode === 'xmas' ? `Which country is it? ${traditionOf(target)}` : 'Tap a country card, then tap its continent.';
   useEffect(() => { if (mode) sayPlain(prompt, 'azalea'); }, [mode, q]); // eslint-disable-line react-hooks/exhaustive-deps
   const right = (code?: string) => {
     hs('glass-bauble-ting');
-    if (first) update((x) => { let n = gymRight(x); if (code && mode === 'name') n = gymFound(n, code); return n; });
+    if (first) update((x) => gymRight(x, code));
     setMsg('Yes!'); setFirst(true);
     window.setTimeout(() => { setMsg(''); setQ((v) => v + 1); }, 700);
   };
@@ -161,9 +133,9 @@ export function Gym({ p, update, onClose }: { p: HeistProgress; update: (f: (p: 
       <Modal title="Azalea's Geography Gym" onClose={onClose}>
         <Narrate lines={SIDE_NARRATION.gym} />
         <div className="hh-gym-modes">{MODES.map((m) => <button key={m.id} type="button" className="hh-option" onClick={() => { setMode(m.id); setQ(0); setSorted([]); }}><b>{m.label}</b><small>{m.say}</small></button>)}</div>
-        <p className="hh-soft">Every 10 right answers on the first try earn 1 hint token. Find every quest country on a continent in Name It for its passport sticker.</p>
-        <div className="hh-gym-stickers">{ALL_CONT.map((c) => <span key={c} className={p.gym.stickers.includes(c) ? 'got' : ''}><Px src={DECO('trinket_03_gold_bauble')} size={28} />{CONTINENTS[c]} <small>{placesIn(c).filter((x) => p.gym.found.includes(x)).length} of {placesIn(c).length}</small></span>)}</div>
-        <p className="hh-pill">Right answers: {p.gym.right}</p>
+        <p className="hh-soft">Every 10 right answers on the first try earn 1 hint token. Get a country right on the first try for its passport stamp. All 10 stamps win the Puzzle Cube.</p>
+        <div className="hh-gym-stickers">{QUEST_COUNTRIES.map((c) => <span key={c} className={p.gym.found.includes(c) ? 'got' : ''}><img src={FLAG(c)} alt="" className="hh-mini-flag" />{COUNTRIES[c].name}</span>)}</div>
+        <p className="hh-pill">Right answers: {p.gym.right}. Stamps: {p.gym.found.length} of 10</p>
       </Modal>
     );
   }
@@ -171,21 +143,15 @@ export function Gym({ p, update, onClose }: { p: HeistProgress; update: (f: (p: 
     <Modal title={MODES.find((m) => m.id === mode)!.label} onClose={() => setMode(null)} wide listen={prompt}>
       <div className="hh-row"><span className="hh-pill">Question {inRound + 1} of 10</span><span className="hh-pill">Right answers: {p.gym.right}</span>{msg && <b className="hh-gym-msg">{msg}</b>}</div>
       <p className="hh-prompt">{prompt}</p>
-      {mode === 'name' && <WorldMap mode="country" labels={false} onCountry={(c) => { if (!c) return; if (c === target) right(c); else wrong(c === 'np' ? 'That is the North Pole.' : `That is ${COUNTRIES[c]?.name ?? 'another country'}. Try again.`); }} />}
-      {mode === 'flag' && <div className="hh-gym-q"><img src={FLAG(target)} alt="A flag" className="hh-bigflag" /><div className="hh-options">{choices.map((c) => <button key={c} type="button" className="hh-option" onClick={() => (c === target ? right() : wrong('Not that one. Look at the colors again.'))}>{COUNTRIES[c].name}</button>)}</div></div>}
-      {mode === 'capital' && <div className="hh-gym-q"><img src={FLAG(target)} alt="" className="hh-bigflag" /><div className="hh-options">{choices.map((c) => <button key={c} type="button" className="hh-option" onClick={() => (c === target ? right() : wrong(`${COUNTRIES[c].capital.split(':')[0]} is in ${COUNTRIES[c].name}. Try again.`))}>{COUNTRIES[c].capital.split(':')[0].replace(/ \(.*\)/, '')}</button>)}</div></div>}
-      {mode === 'coord' && (
-        <WorldMap mode="country" grid labels={false} onCountry={(_c, at) => {
-          const x = Math.floor((at.x / MAP_W) * 10), y = Math.floor(((MAP_H - at.y) / MAP_H) * 10);
-          if (x === coord[0] && y === coord[1]) right(); else wrong(`That square is (${x}, ${y}). Go across first, then up.`);
-        }} />
-      )}
+      {mode === 'flag' && <div className="hh-gym-q"><img src={FLAG(target)} alt="A flag" className="hh-bigflag" /><div className="hh-options">{choices.map((c) => <button key={c} type="button" className="hh-option" onClick={() => (c === target ? right(c) : wrong('Not that one. Look at the colors again, or check the Atlas.'))}>{COUNTRIES[c].name}</button>)}</div></div>}
+      {mode === 'capital' && <div className="hh-gym-q"><img src={FLAG(target)} alt="" className="hh-bigflag" /><div className="hh-options">{choices.map((c) => <button key={c} type="button" className="hh-option" onClick={() => (c === target ? right(c) : wrong(`${capitalOf(c)} is the capital of ${COUNTRIES[c].name}. Try again.`))}>{capitalOf(c)}</button>)}</div></div>}
+      {mode === 'xmas' && <div className="hh-gym-q"><div className="hh-options">{choices.map((c) => <button key={c} type="button" className="hh-option" onClick={() => (c === target ? right(c) : wrong(`Not ${COUNTRIES[c].name}. Try again.`))}><img src={FLAG(c)} alt="" className="hh-mini-flag" /> {COUNTRIES[c].name}</button>)}</div></div>}
       {mode === 'sort' && (
         <div className="hh-gym-sort">
           <div className="hh-tiles">{sortSet.filter((c) => !sorted.includes(c)).map((c) => <button key={c} type="button" className={`hh-tile${held === c ? ' on' : ''}`} onClick={() => { setHeld(c); sayPlain(COUNTRIES[c].name); }}><img src={FLAG(c)} alt="" /> {COUNTRIES[c].name}</button>)}</div>
-          <div className="hh-gym-conts">{ALL_CONT.map((c) => <button key={c} type="button" className="hh-btn" onClick={() => {
+          <div className="hh-gym-conts">{GYM_CONT.map((c) => <button key={c} type="button" className="hh-btn" onClick={() => {
             if (!held) return sayPlain('Tap a country card first.', 'azalea');
-            if (COUNTRIES[held].continent === c) { const s = [...sorted, held]; setSorted(s); setHeld(null); right(); if (s.length === sortSet.length) { setSorted([]); setRound((r) => r + 1); } }
+            if (COUNTRIES[held].continent === c) { const s = [...sorted, held]; setSorted(s); const h = held; setHeld(null); right(h); if (s.length === sortSet.length) { setSorted([]); setRound((r) => r + 1); } }
             else wrong(`${COUNTRIES[held].name} is not in ${CONTINENTS[c]}.`);
           }}>{CONTINENTS[c]}</button>)}</div>
         </div>
@@ -206,19 +172,31 @@ export function Toys({ p, onClose }: { p: HeistProgress; onClose: () => void }) 
           </button>
         ); })}
       </div>
-      <p className="hh-pill">{p.toys.length} of 15 found</p>
-      <p className="hh-soft">Azalea's hint card: some toys are hidden off the main path.</p>
+      <p className="hh-pill">{p.toys.length} of {TOY_ORDER.length} found</p>
+      <p className="hh-soft">Azalea's hint card: each country hides one toy somewhere in its story scene. Look closely and tap it.</p>
       {p.toyNote && <div className="hh-note-card"><Px src={CHARS.santa.pic} size={48} /><p>Dear detective, you found every one of my toys! Ho ho ho! Thank you. Here is a golden sleigh sticker. Love, Santa</p><Listen text="Dear detective, you found every one of my toys! Ho ho ho! Thank you. Here is a golden sleigh sticker. Love, Santa" /></div>}
     </Modal>
   );
 }
 
-export function SecretFiles({ onClose }: { onClose: () => void }) {
+// Detective Holly's own case file: what she was really doing at each sneaky moment. Sealed until the finale is done.
+export function HollyFile({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Modal title="Secret Files" onClose={onClose}>
-      <Narrate lines={SIDE_NARRATION.secret} />
-      <div className="hh-envelope" aria-label="A sealed envelope"><span>TOP SECRET</span></div>
-      <p className="hh-soft">The envelope is still sealed. Check back soon.</p>
+    <Modal title="Holly's Case File" onClose={onClose}>
+      <Narrate lines={SIDE_NARRATION.holly} />
+      {open ? (
+        <ul className="hh-hollyfile">
+          {HOLLY_FILE.map((h) => (
+            <li key={h.where}><b>{h.where}</b><span>What you saw: {h.seen}</span><span>What she was really doing: {h.real}</span><Listen text={`${h.where}. What you saw: ${h.seen} What she was really doing: ${h.real}`} /></li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <div className="hh-envelope" aria-label="A sealed envelope"><span>TOP SECRET</span></div>
+          <p className="hh-soft">The envelope is still sealed. It opens after the finale.</p>
+        </>
+      )}
+      <p className="hh-soft"><Px src={CHARS.holly.pic} size={28} /> "Detectives don't explain themselves. Except in writing."</p>
     </Modal>
   );
 }

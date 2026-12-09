@@ -1,75 +1,94 @@
 import { describe, expect, it } from 'vitest';
-import { heistHash, unscrambleLetter } from '../heist/hash';
-import { DAILIES, LETTER_DAYS, PUZZLES, STOPS, dailyFor } from '../heist/data';
-import { applyEvent, begin, choicesOf, completeTask, defaultConfig, isDone, isPlayer, letterOf, newProgress, openTasks } from '../heist/state';
-import { SHAPE, mazeFind, pipesFlow, rotN, slide, STEP, type Dir } from '../heist/logic';
+import { checkAnswer, heistHash } from '../heist/hash';
+import { HASHES } from '../heist/hashes';
+import { CLUES, COUNTRIES, DAILIES, PHONE, PUZZLES, QUEST_COUNTRIES, STOPS, STOP_ORDER, TOYS, WRONG_LANDING, dailyFor } from '../heist/data';
+import {
+  accuse, applyEvent, begin, canFly, chapterOpen, completeTask, dayState, defaultConfig, hear, hearPhone, isDone, isPlayer, land, moveTo,
+  newProgress, normalize, openTasks, openedBoard, phoneAsks, solveDaily, solveNext, solvePuzzle, stopDone, takeHint,
+} from '../heist/state';
+import { STEP, mazeFind } from '../heist/logic';
 import ANSWER_KEY from '../../../docs/holiday-heist/answer-key.json';
-import type { HeistConfig, ItemId, StopId, ToyId } from '../heist/types';
+import type { HeistConfig, HeistProgress } from '../heist/types';
 
-// Build Queue 897: the Holiday Heist. These prove the quest can always be finished and the hidden answers are right.
-const KEY = ANSWER_KEY as Record<string, string>;
+// Build Queue 909: the Holiday Heist, version 2. These prove the hidden answers are right, every clue and puzzle the
+// story names exists, every puzzle can be solved, and the whole quest can be played from the prologue to the accusation.
+const KEY = ANSWER_KEY as unknown as Record<string, string | string[]>;
 const ANSWERS = Object.entries(KEY).filter(([id]) => !id.startsWith('_'));
+const list = (a: string | string[]) => (Array.isArray(a) ? a : [a]);
+const cfg: HeistConfig = { ...defaultConfig(), launched: true };
+const openCfg: HeistConfig = { ...cfg, openAll: true };
 
 describe('Holiday Heist answers', () => {
-  it('every hash in the quest data matches the answer key', () => {
+  it('every hash matches the answer key', () => {
     for (const [id, a] of ANSWERS) {
-      const hash = PUZZLES[id]?.ans;
-      expect(hash, `puzzle ${id} has a hash`).toBeTruthy();
-      expect(heistHash(id, a), `answer for ${id}`).toBe(hash);
+      expect(HASHES[id], `hashes has ${id}`).toBeTruthy();
+      expect(HASHES[id].length).toBe(list(a).length);
+      for (const x of list(a)) expect(HASHES[id], `answer for ${id}`).toContain(heistHash(id, x));
     }
   });
-  it('every puzzle that checks an answer is in the answer key', () => {
-    for (const [id, pz] of Object.entries(PUZZLES)) if (pz.ans) expect(KEY[id], `answer key has ${id}`).toBeDefined();
+  it('every puzzle that checks an answer is in the answer key, and its hashes are the generated ones', () => {
+    for (const [id, pz] of Object.entries(PUZZLES)) {
+      if (pz.ans) { expect(KEY[id], `answer key has ${id}`).toBeDefined(); expect(pz.ans).toEqual(HASHES[id]); }
+      if (pz.type === 'notebook') (pz.data.questions as { ans: string[] }[]).forEach((q, i) => expect(q.ans, `${id}#${i}`).toEqual(HASHES[`${id}#${i}`]));
+    }
   });
-  it('the Password Scroll letters spell the Master Password', () => {
-    expect(LETTER_DAYS.map(letterOf).join('')).toBe('THETHIEFHASCOLDHOOVES');
-    expect(LETTER_DAYS.map((d) => unscrambleLetter(`d${d}`, dailyFor(d)!.letter!)).join('')).toHaveLength(21);
+  it('a wrong answer is never accepted', () => {
+    for (const [id, a] of ANSWERS) expect(checkAnswer(id, `${list(a)[0]}X`, HASHES[id]), id).toBe(false);
   });
-  it('every daily challenge points at a real puzzle', () => {
-    for (const d of DAILIES) if (d.puzzle) expect(PUZZLES[d.puzzle], `daily ${d.date}`).toBeDefined();
+  it('every "Where next?" answer is one of its flag cards and names the next chapter', () => {
+    for (const s of STOP_ORDER) {
+      const n = STOPS[s].next; if (!n) continue;
+      const want = STOPS[n.to].place;
+      expect(n.options, s).toContain(want);
+      expect(n.options.length, s).toBe(6);
+      expect(checkAnswer(`next-${s}`, want, HASHES[`next-${s}`]), s).toBe(true);
+      for (const o of n.options) { expect(o === 'np' || !!COUNTRIES[o], `${s} option ${o}`).toBe(true); expect(WRONG_LANDING[o], `${o} has a wrong landing`).toBeDefined(); }
+    }
+  });
+  it('notebook gates accept only clues the story gives', () => {
+    for (const pz of Object.values(PUZZLES).filter((x) => x.type === 'notebook')) {
+      const qs = pz.data.questions as unknown[];
+      qs.forEach((_, i) => { for (const c of list(KEY[`${pz.id}#${i}`])) expect(CLUES[c], `${pz.id}#${i} ${c}`).toBeDefined(); });
+    }
   });
 });
 
-describe('Holiday Heist routes', () => {
-  // Walk every choice from the North Pole. Each stop's tasks may only ask for items the student already has, or gets at
-  // that same stop, and every path has to reach the Reindeer Stable.
-  it('every path reaches the stable with the items it needs', () => {
-    const paths: StopId[][] = [];
-    const walk = (at: StopId, items: Set<ItemId>, path: StopId[], toys: ToyId[]) => {
-      expect(path.length, `path too long: ${path.join(' > ')}`).toBeLessThan(40);
-      const stop = STOPS[at];
-      const here = new Set(items);
-      if (path.length > 1) here.add('mappiece'); // landing on a second continent
-      here.add('scroll'); // the first daily challenge
-      for (const t of stop.tasks) { for (const g of t.gives ?? []) here.add(g); if (t.use?.turnsInto) here.add(t.use.turnsInto); for (const g of (t.puzzle && PUZZLES[t.puzzle]?.gives) || []) here.add(g); }
-      for (const t of stop.tasks) {
-        if (t.optional) continue;
-        const need = [t.talk?.needs, t.use?.item, t.puzzle ? PUZZLES[t.puzzle]?.needsItem : undefined].filter(Boolean) as ItemId[];
-        for (const n of need) expect(here.has(n), `${t.id} at ${path.join(' > ')} needs ${n}`).toBe(true);
-        if (t.puzzle) expect(PUZZLES[t.puzzle], `${t.id} puzzle`).toBeDefined();
-        for (const n of t.needs ?? []) expect(stop.tasks.some((x) => x.id === n), `${t.id} waits on ${n}`).toBe(true);
-      }
-      if (at === 'stable') { paths.push(path); return; }
-      expect(stop.choices.length, `${at} has a way out`).toBeGreaterThan(0);
-      const offered = choicesOf({ ...newProgress(), stop: at, route: path, toys, hiddenFound: ['paw', 'croissant', 'elephant', 'sheep'] });
-      expect(offered.length, `${at} has a way out`).toBeGreaterThan(0);
-      for (const c of offered) walk(c.to, here, [...path, c.to], c.detour ? [...toys, c.detour] : toys);
-    };
-    walk('np', new Set(), ['np'], []);
-    // the shortest and longest trips, for the record
-    const lens = paths.map((x) => x.length);
-    expect(Math.min(...lens)).toBeGreaterThan(5);
-    expect(Math.max(...lens)).toBeLessThan(25);
-    expect(paths.length).toBeGreaterThan(0);
-    // Build Queue 900: the e-card task is in Antarctica, so every route has to pass through it.
-    for (const path of paths) expect(path, path.join(' > ')).toContain('aq');
+describe('Holiday Heist story data', () => {
+  it('every task, daily and question points at something real', () => {
+    for (const s of STOP_ORDER) for (const t of STOPS[s].tasks) {
+      if (t.puzzle) expect(PUZZLES[t.puzzle], `${t.id} puzzle`).toBeDefined();
+      for (const c of t.clues ?? []) expect(CLUES[c], `${t.id} clue ${c}`).toBeDefined();
+      for (const n of t.needs ?? []) expect(STOPS[s].tasks.some((x) => x.id === n), `${t.id} needs ${n}`).toBe(true);
+    }
+    for (const d of DAILIES) { if (d.puzzle) expect(PUZZLES[d.puzzle], `daily ${d.date}`).toBeDefined(); if (d.clue) expect(CLUES[d.clue], `daily ${d.date} clue`).toBeDefined(); }
+    for (const asks of Object.values(PHONE)) for (const a of asks) if (a.needsClue) expect(CLUES[a.needsClue], a.q).toBeDefined();
+    for (const s of STOP_ORDER) { const t = STOPS[s].toy; if (t) expect(TOYS[t]).toBeDefined(); }
+  });
+  it('the dailies cover every day from December 8 to January 4, one clue a day', () => {
+    expect(DAILIES.length).toBe(28);
+    expect(DAILIES[0].date).toBe('2026-12-08');
+    expect(DAILIES[27].date).toBe('2027-01-04');
+    expect(new Set(DAILIES.map((d) => d.date)).size).toBe(28);
+    expect(dailyFor('2026-12-25')?.free).toBe(true);
+    expect(dailyFor('2027-01-04')?.accuse).toBe(true);
+  });
+  it('chapters open on later and later days (nothing is given all at once)', () => {
+    for (let i = 1; i < STOP_ORDER.length; i++) expect(STOPS[STOP_ORDER[i]].opens > STOPS[STOP_ORDER[i - 1]].opens, STOP_ORDER[i]).toBe(true);
+  });
+  it('every clue can be found somewhere', () => {
+    const given = new Set<string>([...DAILIES.map((d) => d.clue).filter(Boolean) as string[], ...Object.values(STOPS).flatMap((s) => s.tasks.flatMap((t) => t.clues ?? []))]);
+    for (const id of Object.keys(CLUES)) expect(given.has(id), id).toBe(true);
+  });
+  it('the Atlas has 10 countries with real flag words, capitals and Christmas facts', () => {
+    expect(QUEST_COUNTRIES.length).toBe(10);
+    for (const c of QUEST_COUNTRIES) { const k = COUNTRIES[c]; expect(k.capital && k.flagText && k.christmas && k.name).toBeTruthy(); }
   });
 });
 
 describe('Holiday Heist puzzles can be solved', () => {
-  it('lights out (all on from all off)', () => {
+  it('lights: all on from all off', () => {
     for (const pz of Object.values(PUZZLES).filter((x) => x.type === 'lights')) {
-      const n: number = pz.data?.n ?? 3;
+      const n = pz.data.n as number;
       let ok = false;
       for (let mask = 0; mask < 1 << (n * n) && !ok; mask++) {
         const on = Array(n * n).fill(false);
@@ -79,15 +98,7 @@ describe('Holiday Heist puzzles can be solved', () => {
       expect(ok, pz.id).toBe(true);
     }
   });
-  it('pipes: the solved board flows and the starting board does not', () => {
-    for (const pz of Object.values(PUZZLES).filter((x) => x.type === 'pipes')) {
-      const solved = pz.data.solved as string[];
-      expect(pipesFlow(solved.map((s) => SHAPE[s])), pz.id).toBe(true);
-      const start = solved.map((s, i) => (s.startsWith('x') ? (i % 3) + 1 : s === 'h' || s === 'v' ? 1 : 2));
-      expect(pipesFlow(solved.map((s, i) => rotN(SHAPE[s], start[i]))), `${pz.id} starts unsolved`).toBe(false);
-    }
-  });
-  it('sliding presents', () => {
+  it('sliding boxes', () => {
     for (const pz of Object.values(PUZZLES).filter((x) => x.type === 'sliding')) {
       const goal = '1,2,3,4,5,6,7,8,0';
       const seen = new Set<string>([String(pz.data.start)]);
@@ -127,80 +138,111 @@ describe('Holiday Heist puzzles can be solved', () => {
       expect(found, pz.id).toBe(true);
     }
   });
-  it('mazes and the ice maze reach the goal', () => {
-    for (const pz of Object.values(PUZZLES).filter((x) => x.type === 'maze' || x.type === 'ice')) {
-      const grid = pz.data.grid as string[];
-      const ice = pz.type === 'ice', goal = ice ? 'E' : 'R';
-      const end = mazeFind(grid, goal);
-      const seen = new Set<string>();
-      let q: [number, number][] = [mazeFind(grid, 'S')];
-      let ok = false;
+  it('mazes reach the goal', () => {
+    for (const pz of Object.values(PUZZLES).filter((x) => x.type === 'maze')) {
+      const g = pz.data.grid as string[];
+      expect(new Set(g.map((r) => r.length)).size, `${pz.id} rows are even`).toBe(1);
+      const start = mazeFind(g, 'S'), goal = mazeFind(g, 'G');
+      const seen = new Set([String(start)]); let q = [start]; let ok = false;
       while (q.length && !ok) {
         const next: [number, number][] = [];
-        for (const at of q) {
-          if (at[0] === end[0] && at[1] === end[1]) { ok = true; break; }
-          for (const d of Object.keys(STEP) as Dir[]) {
-            let to: [number, number];
-            if (ice) to = slide(grid, at, d, goal);
-            else { const r = at[0] + STEP[d][0], c = at[1] + STEP[d][1]; to = r < 0 || c < 0 || r >= grid.length || c >= grid[0].length || grid[r][c] === '#' ? at : [r, c]; }
-            const k = String(to); if (!seen.has(k)) { seen.add(k); next.push(to); }
-          }
+        for (const [r, c] of q) for (const d of Object.values(STEP)) {
+          const nr = r + d[0], nc = c + d[1];
+          if (nr < 0 || nc < 0 || nr >= g.length || nc >= g[0].length || g[nr][nc] === '#') continue;
+          if (nr === goal[0] && nc === goal[1]) ok = true;
+          const k = String([nr, nc]); if (!seen.has(k)) { seen.add(k); next.push([nr, nc]); }
         }
         q = next;
       }
       expect(ok, pz.id).toBe(true);
     }
   });
-  it('word search words are all in the grid in a straight line', () => {
-    for (const pz of Object.values(PUZZLES).filter((x) => x.type === 'wordsearch')) {
-      const grid = pz.data.grid as string[];
-      for (const { w } of pz.data.words as { w: string }[]) {
-        let hit = false;
-        for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid[0].length; c++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]]) {
-          if ([...w].every((ch, i) => grid[r + dr * i]?.[c + dc * i] === ch)) hit = true;
-        }
-        expect(hit, `${pz.id} ${w}`).toBe(true);
-      }
+  it('search scenes, picture compares and order puzzles are well formed', () => {
+    expect((PUZZLES['np-search'].data.things as { clue?: boolean }[]).filter((t) => t.clue).length).toBe(7);
+    for (const pz of Object.values(PUZZLES).filter((x) => x.type === 'spot2')) {
+      const diffs = (pz.data.figures as Record<string, unknown>[]).filter((f) => f.ax !== undefined || f.ay !== undefined || f.atext !== undefined || f.only === 'after');
+      expect(diffs.length, pz.id).toBe(3);
     }
+    for (const pz of Object.values(PUZZLES).filter((x) => x.type === 'order')) {
+      const ids = (pz.data.items as { id: string }[]).map((i) => i.id);
+      const ans = String(KEY[pz.id]).split(',');
+      expect(ans.length, pz.id).toBe(pz.data.need);
+      for (const a of ans) expect(ids, `${pz.id} has ${a}`).toContain(a);
+    }
+    for (const pz of Object.values(PUZZLES)) expect(pz.hints.length, pz.id).toBe(3);
   });
 });
 
-describe('Holiday Heist auto-check', () => {
-  const cfg: HeistConfig = { ...defaultConfig(), launched: true, launchedAt: '2026-12-08T09:00:00.000Z', students: ['s1'] };
-  const now = new Date('2026-12-10T15:00:00');
-  it('an app added to the dashboard opens the badge, and right answers power the Sniff-o-Meter', () => {
-    let p = begin(newProgress(), now.toISOString());
-    const badge = openTasks(p).find((t) => t.kind === 'app');
-    expect(badge).toBeDefined();
-    p = applyEvent(p, cfg, { type: 'app', app: badge!.app! }, now).p;
-    expect(isDone(p, badge!.id)).toBe(true);
-    // Questions only count when they are right.
-    const before = applyEvent({ ...p, stop: 'ca' }, cfg, { type: 'question', game: 'Space Bowling', right: false }, now);
-    expect(before.ticked).toHaveLength(0);
-    let q = { ...p, stop: 'ca' as StopId };
-    for (let i = 0; i < 20; i++) q = applyEvent(q, cfg, { type: 'question', game: 'Space Bowling', right: true }, now).p;
-    expect(isDone(q, 'ca-math')).toBe(true);
-    expect(q.wyg.some((w) => w.includes('Sniff'))).toBe(true);
+describe('Holiday Heist: the whole quest can be played', () => {
+  // Plays every chapter the way a student would: every step, every interview question, the phone calls, the
+  // "Where next?" riddle, the flight, then every daily, then the accusation.
+  const playChapter = (p0: HeistProgress, now: string): HeistProgress => {
+    let p = p0;
+    for (let guard = 0; guard < 30 && openTasks(p).length; guard++) {
+      const t = openTasks(p)[0];
+      if (t.kind === 'puzzle') p = solvePuzzle(p, t.puzzle!, now);
+      else if (t.kind === 'talk') p = t.talk!.questions.reduce((x, _, i) => hear(x, t.id, String(i), now), p);
+      else if (t.kind === 'board') p = openedBoard(p, now);
+      else if (t.kind === 'calls') p = (t.calls ?? []).reduce((x, s) => hearPhone(x, s, phoneAsks(x, s)[0].i, now), p);
+      else if (t.kind === 'ecard') p = applyEvent(p, cfg, { type: 'ecard' }).p;
+      else throw new Error(`no way to finish ${t.id}`);
+    }
+    return p;
+  };
+  it('from the prologue to the finale, with every clue on the way', () => {
+    let p = begin(newProgress(), '2026-12-08T10:00:00');
+    for (const s of STOP_ORDER) {
+      expect(p.stop).toBe(s);
+      p = playChapter(p, `${STOPS[s].opens}T10:00:00`);
+      expect(stopDone(p), `${s} done`).toBe(true);
+      const n = STOPS[s].next; if (!n) break;
+      // the next chapter waits for its own day
+      expect(canFly(solveNext(p), cfg, addDay(STOPS[n.to].opens, -1)), `${n.to} waits`).toBe(false);
+      p = solveNext(p);
+      p = land(p, cfg, STOPS[n.to].opens);
+    }
+    expect(p.stop).toBe('home');
+    expect(p.items).toEqual(expect.arrayContaining(['kit', 'magnifier', 'globe', 'letter', 'hay', 'cast', 'lantern', 'sock', 'logbook']));
+    for (const d of DAILIES) p = solveDaily(p, d.date, new Date(`${d.date}T12:00:00`));
+    expect(p.clues.length).toBe(Object.keys(CLUES).length);
+    p = accuse(p, 'rudolph', ['c-is', 'c-mx', 'c-au'], 'Hooves, a cold, and he said sorry.');
+    expect(p.accusation?.who).toBe('rudolph');
+    expect(dayState(p, '2027-01-04', '2027-01-04')).toBe('done');
   });
-  it('saving an e-card ticks off the Antarctica card task', () => {
-    let p = { ...begin(newProgress(), now.toISOString()), stop: 'aq' as StopId };
-    p = completeTask(completeTask(p, 'aq-goggles'), 'aq-penguins');
-    const r = applyEvent(p, cfg, { type: 'ecard' }, now);
-    expect(isDone(r.p, 'aq-ecard')).toBe(true);
+  it('a teacher fix can move a student forward with every clue the chapters give', () => {
+    const p = moveTo(begin(newProgress()), 'jp');
+    expect(p.stop).toBe('jp');
+    expect(p.clues).toEqual(expect.arrayContaining(['c-ca', 'c-mx', 'c-fr', 'c-de', 'c-is', 'c-it', 'c-et', 'c-ph']));
+    expect(openTasks(p)[0].id).toBe('jp-talk');
   });
-  it('the quest is on for everyone unless the teacher pauses it or picks students', () => {
-    expect(isPlayer(defaultConfig(), 'anyone')).toBe(true);
-    expect(isPlayer({ ...defaultConfig(), launched: false }, 'anyone')).toBe(false);
-    expect(isPlayer({ ...defaultConfig(), students: ['s1'] }, 'anyone')).toBe(false);
+  it('the Grinch only answers the e-card questions after the card, and the e-card task ticks from the E-Cards app', () => {
+    let p = moveTo(begin(newProgress()), 'de');
+    expect(phoneAsks(p, 'grinch').some((a) => a.ask.needsEcard)).toBe(false);
+    p = completeTask(p, 'de-talk'); p = completeTask(p, 'de-advent');
+    expect(openTasks(p)[0].kind).toBe('ecard');
+    p = applyEvent(p, cfg, { type: 'ecard' }).p;
+    expect(isDone(p, 'de-ecard')).toBe(true);
+    expect(phoneAsks(p, 'grinch').some((a) => a.ask.needsEcard)).toBe(true);
   });
-  it('nothing counts before the quest is launched', () => {
-    const p = begin(newProgress(), now.toISOString());
-    const r = applyEvent(p, { ...cfg, launched: false }, { type: 'app', app: 'assess' }, now);
-    expect(r.p).toBe(p);
+  it('hints cost a token, and a Fog Clearer makes one free', () => {
+    let p = { ...newProgress(), hints: 1, fog: 1 };
+    let r = takeHint(p, 'ca-flag'); expect(r.free).toBe(true); p = r.p;
+    r = takeHint(p, 'ca-flag'); expect(r.ok && !r.free).toBe(true); p = r.p;
+    expect(takeHint(p, 'ca-flag').ok).toBe(false);
   });
-  it('a teacher can mark a task done', () => {
-    const p = completeTask(begin(newProgress()), 'np-badge', undefined, 'teacher');
-    expect(p.tasks['np-badge'].by).toBe('teacher');
-    expect(p.items).toContain('badge');
+  it('chapters wait for their day unless the teacher opens them all', () => {
+    expect(chapterOpen(cfg, 'ca', '2026-12-09')).toBe(false);
+    expect(chapterOpen(cfg, 'ca', '2026-12-10')).toBe(true);
+    expect(chapterOpen(openCfg, 'home', '2026-12-09')).toBe(true);
+  });
+  it('old version 1 progress starts fresh', () => {
+    expect(normalize({ v: 1, stop: 'aq', caseEnds: [1, 2] }).stop).toBe('np');
+  });
+  it('the quest is on for everyone by default', () => {
+    expect(isPlayer(defaultConfig(), 'kid1')).toBe(true);
+    expect(isPlayer({ ...defaultConfig(), launched: false }, 'kid1')).toBe(false);
+    expect(isPlayer({ ...defaultConfig(), students: ['kid2'] }, 'kid1')).toBe(false);
   });
 });
+
+function addDay(iso: string, n: number) { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }

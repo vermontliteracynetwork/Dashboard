@@ -11,7 +11,8 @@ const HINTS: Partial<Record<string, string[]>> = {
   hh_narrator: ['female', 'samantha', 'karen'], hh_yoga: ['male', 'alex', 'fred'], hh_azalea: ['female', 'victoria', 'moira'],
   hh_chief: ['male', 'daniel', 'fred'], hh_santa: ['male', 'daniel', 'fred'], hh_ginger: ['male', 'alex'], hh_crypto: ['male', 'alex'],
   hh_influencer: ['female', 'samantha', 'karen'], hh_snowman: ['male', 'fred'], hh_cousin: ['female', 'karen'], hh_roomba: ['male', 'fred'],
-  hh_rudolph: ['male', 'alex'], hh_animal: ['female', 'karen'], hh_french: ['amelie', 'thomas', 'french'],
+  hh_rudolph: ['male', 'alex'], hh_animal: ['female', 'karen'], hh_holly: ['female', 'victoria', 'karen'], hh_dasher: ['male', 'alex'],
+  hh_gracie: ['female', 'samantha'], hh_grinch: ['male', 'daniel', 'fred'], hh_walnut: ['male', 'fred'], hh_mrsclaus: ['female', 'karen', 'moira'], hh_french: ['amelie', 'thomas', 'french'],
 };
 export function profileFor(who: CharId, fr = false): NpcVoiceProfile {
   if (fr) return { label: 'French', pitch: 1, rate: 0.85, hints: HINTS.hh_french ?? [], cloud: 'hh_french', lang: 'fr-FR' };

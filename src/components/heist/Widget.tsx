@@ -1,14 +1,12 @@
-// Holiday Heist on the rest of the dashboard: the one dashboard widget (plan: "The dashboard widget"), the hidden finds
-// that only show while their task is open, and the watcher that reports active time and songs to the quest.
-import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+// Holiday Heist on the rest of the dashboard: the one dashboard widget (plan: "The dashboard widget") and the watcher
+// that hears the E-Cards app (the Germany chapter's card to the Grinch). Version 2 has no hidden finds on the dashboard
+// and no app or assessment tasks (her rule, Build Queue 909: "remove adding assessments app from task in general").
+import { useEffect } from 'react';
 import { useStore } from '../../store/store';
-import { CASES, ITEM_PIC, LETTER_DAYS, SPR, STOPS, TOY_ORDER } from '../../lib/heist/data';
-import { dayOf, dayState, hiddenWanted, isClosed, isPlayer, lettersEarned, questEnd, statusLine, canPlayDaily } from '../../lib/heist/state';
+import { CLUE_COUNT, STOPS, TOY_ORDER } from '../../lib/heist/data';
+import { canPlayDaily, dayOf, dayState, isClosed, isPlayer, questEnd, statusLine } from '../../lib/heist/state';
 import { heistEvent, useHeistConfig, useHeistProgress } from '../../lib/heist/events';
 import type { HiddenId } from '../../lib/heist/types';
-import { speak } from '../ReadAloud';
-import { hs } from '../../lib/heist/sounds';
 import { HEIST_BUS } from '../../lib/heist/bus';
 import type { HeistEvent } from '../../lib/heist/types';
 
@@ -22,17 +20,15 @@ export function useHeistForStudent(sid: string | null | undefined) {
 export function heistWidgetVisible(on: boolean, cfgEnd: Date, now = new Date()) { return on && now.getTime() < cfgEnd.getTime() + 7 * 86400000; }
 
 // The big widget is the quest tracker (her words 2026-12-09: "the widget should be the tracker and a button to the main
-// app"): the case, the stop, tasks here, Password Scroll letters, toys found and today's challenge, then OPEN QUEST.
+// app"): the chapter, the tasks here, clues found, toys found and today's clue, then the status line.
 function Tracker({ p, today }: { p: ReturnType<typeof useHeistProgress>; today: string }) {
   const stop = p ? STOPS[p.stop] : STOPS.np;
-  const tasks = stop.tasks.filter((t) => !t.optional);
-  const done = p ? tasks.filter((t) => p.tasks[t.id]?.done).length : 0;
-  const caseNo = p?.finished ? 7 : stop.caseNo;
+  const done = p ? stop.tasks.filter((t) => p.tasks[t.id]?.done).length : 0;
   const daily = p ? dayState(p, today, today) : 'today';
   const rows: [string, string, number, number][] = [
-    ['Case', p?.finished ? 'Solved!' : `${caseNo} of 7: ${CASES[caseNo - 1]?.title ?? ''}`, caseNo - (p?.finished ? 0 : 1), 7],
-    ['Here', p?.started ? `${stop.title}: ${done} of ${tasks.length} tasks` : 'Not started yet', done, tasks.length || 1],
-    ['Letters', `${p ? lettersEarned(p) : 0} of ${LETTER_DAYS.length}`, p ? lettersEarned(p) : 0, LETTER_DAYS.length],
+    ['Chapter', p?.started ? stop.title.split(':')[0] : 'Not started yet', stop.chapter + (p?.started ? 1 : 0), 12],
+    ['Here', `${done} of ${stop.tasks.length} steps`, done, stop.tasks.length || 1],
+    ['Clues', `${p?.clues.length ?? 0} of ${CLUE_COUNT}`, p?.clues.length ?? 0, CLUE_COUNT],
     ['Toys', `${p?.toys.length ?? 0} of ${TOY_ORDER.length}`, p?.toys.length ?? 0, TOY_ORDER.length],
   ];
   return (
@@ -43,7 +39,7 @@ function Tracker({ p, today }: { p: ReturnType<typeof useHeistProgress>; today: 
           <i className="hh-track-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.round((n / of) * 100))}%` }} /></i>
         </div>
       ))}
-      <div className={`hh-track-daily ${daily}`}>{daily === 'done' || daily === 'free' ? "Today's challenge: done" : daily === 'today' ? "Today's challenge is ready" : 'No challenge today'}</div>
+      <div className={`hh-track-daily ${daily}`}>{daily === 'done' || daily === 'free' ? "Today's clue: found" : daily === 'today' ? "Today's clue is waiting" : 'No clue today'}</div>
     </div>
   );
 }
@@ -67,64 +63,21 @@ export function heistGlow(sid: string, p: ReturnType<typeof useHeistProgress>, c
 export const heistStatusText = (p: ReturnType<typeof useHeistProgress>, cfg: ReturnType<typeof useHeistConfig>) => `Holiday Heist. ${p ? statusLine(p, cfg) : 'New case! Tap to start.'}`;
 export { questEnd };
 
-// ---------------------------------------------------------------- hidden finds (only while their task is open)
-const HIDDEN_PIC: Record<HiddenId, string> = { paw: '', croissant: ITEM_PIC('croissant'), elephant: SPR('elephant'), sheep: SPR('sheep') };
-export function HiddenFind({ id, className = '' }: { id: HiddenId; className?: string }) {
-  const sid = useStore((s) => (s.role === 'student' ? s.currentStudentId : null));
-  const { p, on } = useHeistForStudent(sid);
-  const [found, setFound] = useState(false);
-  if (!on || !p || found || !hiddenWanted(p, id)) return null;
-  const tap = (e: React.MouseEvent) => {
-    e.stopPropagation(); e.preventDefault();
-    hs('gifttada'); setFound(true);
-    heistEvent({ type: 'hidden', id });
-    speak(id === 'paw' ? 'You found the tiny paw print! The camera room door is open.' : 'You found it! Go back to the Holiday Heist.');
-  };
-  if (id === 'paw') {
-    return (
-      <button type="button" className={`hh-paw ${className}`} onClick={tap} aria-label="A tiny paw print">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#7a1c1c"><ellipse cx="12" cy="16" rx="5" ry="4" /><circle cx="6" cy="10" r="2.2" /><circle cx="10" cy="7" r="2.2" /><circle cx="14" cy="7" r="2.2" /><circle cx="18" cy="10" r="2.2" /></g></svg>
-      </button>
-    );
-  }
-  return <button type="button" className={`hh-hidden hh-hidden-${id} ${className}`} onClick={tap} aria-label="Something hidden"><img src={HIDDEN_PIC[id]} alt="" /></button>;
-}
+// Version 2 hides nothing on the dashboard (the lost toys hide in the story scenes), so this shows nothing.
+export function HiddenFind(_props: { id: HiddenId; className?: string }) { return null; }
 
 // ---------------------------------------------------------------- the watcher (mounted once in App.tsx)
-// Active time: only while the student is tapping or moving, paused after 60 seconds idle (plan: "Active time counts
-// only while the student is tapping or moving"). Songs: any song started in the app-wide music player.
+// Apps ring the doorbell in lib/heist/bus.ts; only a sent e-card counts for the quest now.
 export function HeistWatcher() {
-  const loc = useLocation();
-  const path = useRef(loc.pathname);
-  path.current = loc.pathname;
   const role = useStore((s) => s.role);
   const sid = useStore((s) => s.currentStudentId);
   const { on, cfg } = useHeistForStudent(role === 'student' ? sid : null);
   const live = on && !isClosed(cfg);
   useEffect(() => {
     if (!live) return;
-    let last = Date.now(), banked = 0, bankPath = path.current;
-    const poke = () => { last = Date.now(); };
-    const evs = ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel'];
-    evs.forEach((e) => window.addEventListener(e, poke, { passive: true }));
-    const flush = () => { if (banked >= 1) heistEvent({ type: 'time', app: bankPath, seconds: Math.round(banked) }); banked = 0; };
-    const tick = window.setInterval(() => {
-      if (path.current !== bankPath) { flush(); bankPath = path.current; }
-      if (document.visibilityState === 'visible' && Date.now() - last < 60000) banked += 5;
-      if (banked >= 30) flush();
-    }, 5000);
-    return () => { flush(); clearInterval(tick); evs.forEach((e) => window.removeEventListener(e, poke)); };
-  }, [live]);
-  useEffect(() => {
-    if (!live) return;
-    return useStore.subscribe((s, prev) => { if (s.playingTrackId && s.playingTrackId !== prev.playingTrackId) heistEvent({ type: 'song', id: s.playingTrackId }); });
-  }, [live]);
-  // Questions, finished games and watched videos ring the doorbell in lib/heist/bus.ts.
-  useEffect(() => {
-    if (!live) return;
-    const on = (e: Event) => { const ev = (e as CustomEvent<HeistEvent>).detail; if (ev) heistEvent(ev); };
-    window.addEventListener(HEIST_BUS, on);
-    return () => window.removeEventListener(HEIST_BUS, on);
+    const hear = (e: Event) => { const ev = (e as CustomEvent<HeistEvent>).detail; if (ev?.type === 'ecard') heistEvent(ev); };
+    window.addEventListener(HEIST_BUS, hear);
+    return () => window.removeEventListener(HEIST_BUS, hear);
   }, [live]);
   return null;
 }
