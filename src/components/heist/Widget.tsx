@@ -1,10 +1,10 @@
 // Holiday Heist on the rest of the dashboard: the one dashboard widget (plan: "The dashboard widget"), the hidden finds
 // that only show while their task is open, and the watcher that reports active time and songs to the quest.
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useStore } from '../../store/store';
-import { CASES, ITEM_PIC, LETTER_DAYS, SPR, STOPS, TOY_ORDER, WEEKS } from '../../lib/heist/data';
-import { addDays, dayOf, dayState, hiddenWanted, isClosed, isPlayer, lettersEarned, questEnd, statusLine, streakOf, canPlayDaily } from '../../lib/heist/state';
+import { CASES, ITEM_PIC, LETTER_DAYS, SPR, STOPS, TOY_ORDER } from '../../lib/heist/data';
+import { dayOf, dayState, hiddenWanted, isClosed, isPlayer, lettersEarned, questEnd, statusLine, canPlayDaily } from '../../lib/heist/state';
 import { heistEvent, useHeistConfig, useHeistProgress } from '../../lib/heist/events';
 import type { HiddenId } from '../../lib/heist/types';
 import { speak } from '../ReadAloud';
@@ -49,32 +49,14 @@ function Tracker({ p, today }: { p: ReturnType<typeof useHeistProgress>; today: 
 }
 
 export function HeistWidget({ sid, size }: { sid: string; size: 's' | 'm' | 'l' }) {
-  const navigate = useNavigate();
   const { cfg, p } = useHeistForStudent(sid);
   const now = new Date(), today = dayOf(now);
-  const week = WEEKS.find((w) => today >= w.from && today <= w.to) ?? WEEKS[0];
-  const days = Array.from({ length: 7 }, (_, i) => addDays(week.from, i));
   const status = p ? statusLine(p, cfg, now) : 'New case! Tap to start.';
-  const streak = p ? streakOf(p, cfg, today) : 0;
-  const closed = isClosed(cfg, now);
   return (
     <div className={`hh-widget ${size}`} aria-label={`Holiday Heist. ${status}`}>
       <span className="hh-widget-title">HOLIDAY HEIST</span>
       {size === 'l' && <Tracker p={p} today={today} />}
-      {size !== 's' && (
-        <div className="hh-stockings" aria-label={`Quest streak: ${streak} days`}>
-          {days.map((d) => {
-            const st = p ? dayState(p, d, today) : d === today ? 'today' : d > today ? 'locked' : 'missed';
-            const cls = st === 'done' || st === 'free' ? 'done' : d === today ? 'today' : d > today ? 'ahead' : 'missed';
-            return <span key={d} className={`hh-stocking ${cls}`} aria-hidden="true" />;
-          })}
-          <small>{streak}-day streak</small>
-        </div>
-      )}
       <span className="hh-widget-status">{status}</span>
-      {!closed && (
-        <button type="button" className="hh-widget-open" onClick={(e) => { e.stopPropagation(); hs('sleigh-bells', 0.6); navigate('/student/holiday-heist'); }}>OPEN QUEST</button>
-      )}
     </div>
   );
 }
@@ -82,7 +64,7 @@ export function heistGlow(sid: string, p: ReturnType<typeof useHeistProgress>, c
   if (!p || isClosed(cfg)) return !p && isPlayer(cfg, sid);
   return canPlayDaily(p, dayOf(new Date()), dayOf(new Date()));
 }
-export const heistStatusText = (p: ReturnType<typeof useHeistProgress>, cfg: ReturnType<typeof useHeistConfig>) => `Holiday Heist. ${p ? statusLine(p, cfg) : 'New case! Tap Open Quest to start.'}`;
+export const heistStatusText = (p: ReturnType<typeof useHeistProgress>, cfg: ReturnType<typeof useHeistConfig>) => `Holiday Heist. ${p ? statusLine(p, cfg) : 'New case! Tap to start.'}`;
 export { questEnd };
 
 // ---------------------------------------------------------------- hidden finds (only while their task is open)

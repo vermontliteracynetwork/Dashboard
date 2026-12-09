@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { heistHash, unscrambleLetter } from '../heist/hash';
 import { DAILIES, LETTER_DAYS, PUZZLES, STOPS, dailyFor } from '../heist/data';
-import { applyEvent, begin, choicesOf, completeTask, defaultConfig, isDone, letterOf, newProgress, openTasks } from '../heist/state';
+import { applyEvent, begin, choicesOf, completeTask, defaultConfig, isDone, isPlayer, letterOf, newProgress, openTasks } from '../heist/state';
 import { SHAPE, mazeFind, pipesFlow, rotN, slide, STEP, type Dir } from '../heist/logic';
 import ANSWER_KEY from '../../../docs/holiday-heist/answer-key.json';
 import type { HeistConfig, ItemId, StopId, ToyId } from '../heist/types';
@@ -61,6 +61,8 @@ describe('Holiday Heist routes', () => {
     expect(Math.min(...lens)).toBeGreaterThan(5);
     expect(Math.max(...lens)).toBeLessThan(25);
     expect(paths.length).toBeGreaterThan(0);
+    // Build Queue 900: the e-card task is in Antarctica, so every route has to pass through it.
+    for (const path of paths) expect(path, path.join(' > ')).toContain('aq');
   });
 });
 
@@ -179,6 +181,17 @@ describe('Holiday Heist auto-check', () => {
     for (let i = 0; i < 20; i++) q = applyEvent(q, cfg, { type: 'question', game: 'Space Bowling', right: true }, now).p;
     expect(isDone(q, 'ca-math')).toBe(true);
     expect(q.wyg.some((w) => w.includes('Sniff'))).toBe(true);
+  });
+  it('saving an e-card ticks off the Antarctica card task', () => {
+    let p = { ...begin(newProgress(), now.toISOString()), stop: 'aq' as StopId };
+    p = completeTask(completeTask(p, 'aq-goggles'), 'aq-penguins');
+    const r = applyEvent(p, cfg, { type: 'ecard' }, now);
+    expect(isDone(r.p, 'aq-ecard')).toBe(true);
+  });
+  it('the quest is on for everyone unless the teacher pauses it or picks students', () => {
+    expect(isPlayer(defaultConfig(), 'anyone')).toBe(true);
+    expect(isPlayer({ ...defaultConfig(), launched: false }, 'anyone')).toBe(false);
+    expect(isPlayer({ ...defaultConfig(), students: ['s1'] }, 'anyone')).toBe(false);
   });
   it('nothing counts before the quest is launched', () => {
     const p = begin(newProgress(), now.toISOString());

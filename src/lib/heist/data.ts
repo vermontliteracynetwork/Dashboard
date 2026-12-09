@@ -532,6 +532,7 @@ export const STOPS: Record<StopId, Stop> = {
         { q: 'Are you cold?', a: [L('penguin', 'We are penguins. We are always fine.')] },
       ] } },
       { id: 'aq-photo', kind: 'use', label: 'Fix the photo', detail: 'Drag the Tape onto the Torn Photo', needs: ['aq-goggles'], use: { item: 'tape', target: 'the Torn Photo', prop: ITEM_PIC('torn_photo'), turnsInto: 'fixedphoto', result: [N('The full photo showed a blurry figure with a bright red nose, wearing big black boots.'), Y('...is that a clown?')] } },
+      { id: 'aq-ecard', kind: 'ecard', label: 'Send some Christmas cheer', detail: 'Make a card in the E-Cards app and save it as a photo or a video for your family or friends', needs: ['aq-penguins'], after: [L('penguin', 'You made a card? For your family? We are not crying. It is just very windy.'), Z('A good detective never forgets the people they love.')] },
       { id: 'aq-master', kind: 'puzzle', puzzle: 'aq-master', label: 'The Master Password', detail: 'The Password Scroll fills in your letters', needs: ['aq-penguins', 'aq-photo'], gives: ['key'] },
     ],
     outro: [Z('Has cold hooves. Home. Glowing nose. Hooves.'), N("Her eyes went wide. Yoga's eyes went wide."), Y('NO WAY.'), N('They jumped in the plane and flew all the way back to the North Pole.')],

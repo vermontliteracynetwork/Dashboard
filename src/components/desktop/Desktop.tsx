@@ -135,7 +135,7 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
     if (r && !r.acted) { resize(w.key, w.size === 'l' ? 's' : nextSize(w.size, 1)); sfx.tick(); }
   };
 
-  const add = (def: WidgetDef) => { setLayout((l) => ({ ...l, widgets: [...l.widgets, { key: def.key, size: addSize === 'auto' ? def.size : addSize }] })); sfx.pop(); heistEvent({ type: 'app', app: def.key }); };
+  const add = (def: WidgetDef) => { setLayout((l) => ({ ...l, widgets: [...l.widgets, { key: def.key, size: def.kind === 'heist' || addSize === 'auto' ? def.size : addSize }] })); sfx.pop(); heistEvent({ type: 'app', app: def.key }); };
   const remove = (key: string) => { setLayout((l) => ({ ...l, widgets: l.widgets.filter((w) => w.key !== key) })); sfx.whoosh(); };
 
   const openWidget = (def: WidgetDef) => {
@@ -144,7 +144,8 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
     if (def.kind === 'clock') return setOpen('clock');
     if (def.kind === 'day') return setOpen('day');
     if (def.kind === 'dogs') return setOpen('dogs');
-    if (def.kind === 'heist') return speak(heistStatusText(heist.p, heist.cfg), student.ttsSettings);
+    // Build Queue 901: the whole Holiday Heist widget is the button into the quest (no separate button to cut off).
+    if (def.kind === 'heist') { speak(heistStatusText(heist.p, heist.cfg), student.ttsSettings); return navigate('/student/holiday-heist'); }
     if (def.kind === 'countdown') { const n = daysToChristmas(now); return speak(n === 0 ? 'Merry Christmas!' : `${n} day${n === 1 ? '' : 's'} until Christmas.`, student.ttsSettings); }
     if (def.action === 'music') return onMusic();
     if (def.action === 'whatsnew') return onWhatsNew();
@@ -230,20 +231,24 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
             {layout.widgets.map((w) => {
               const def = widgetDef(w.key); if (!def) return null;
               if (def.kind === 'heist' && !heistShown) return null;
+              // Build Queue 903: the Holiday Heist widget has one size (Big) and can not be resized.
+              const size: WSize = def.kind === 'heist' ? 'l' : w.size;
               return (
                 <div key={w.key} data-dk-card={w.key} role={edit ? undefined : 'button'} tabIndex={edit ? -1 : 0}
-                  aria-label={edit ? `${def.name}, ${SIZE_NAME[w.size]}` : def.name}
-                  className={`dk-card dk-${w.size} dk-k-${def.kind}${lifted === w.key ? ' lifted' : ''}${def.kind === 'heist' && heistGlow(student.id, heist.p, heist.cfg) ? ' hh-glow' : ''}`}
+                  aria-label={edit ? `${def.name}, ${SIZE_NAME[size]}` : def.name}
+                  className={`dk-card dk-${size} dk-k-${def.kind}${lifted === w.key ? ' lifted' : ''}${def.kind === 'heist' && heistGlow(student.id, heist.p, heist.cfg) ? ' hh-glow' : ''}`}
                   onClick={() => openWidget(def)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openWidget(def); } }}
                   onPointerDown={(e) => onCardDown(w, e)} onPointerMove={onCardMove} onPointerUp={onCardUp} onPointerCancel={onCardUp}>
                   {winter && <span className="dk-cap" aria-hidden="true" />}
-                  <div className="dk-card-in">{body(def, w.size)}</div>
+                  <div className="dk-card-in">{body(def, size)}</div>
                   {edit && (
                     <>
                       <button type="button" data-dk-ctl className="dk-x" aria-label={`Take ${def.name} off`} onClick={(e) => { e.stopPropagation(); remove(w.key); }}>x</button>
-                      <button type="button" data-dk-ctl className="dk-dot" aria-label={`Change the size of ${def.name}, now ${SIZE_NAME[w.size]}`}
-                        onPointerDown={(e) => onDotDown(w, e)} onPointerMove={(e) => onDotMove(w, e)} onPointerUp={() => onDotUp(w)} onPointerCancel={() => { rz.current = null; }} />
-                      <span className="dk-size-tag">{SIZE_NAME[w.size]}</span>
+                      {def.kind !== 'heist' && (
+                        <button type="button" data-dk-ctl className="dk-dot" aria-label={`Change the size of ${def.name}, now ${SIZE_NAME[w.size]}`}
+                          onPointerDown={(e) => onDotDown(w, e)} onPointerMove={(e) => onDotMove(w, e)} onPointerUp={() => onDotUp(w)} onPointerCancel={() => { rz.current = null; }} />
+                      )}
+                      <span className="dk-size-tag">{SIZE_NAME[size]}</span>
                     </>
                   )}
                 </div>

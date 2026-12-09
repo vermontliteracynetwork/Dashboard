@@ -36,6 +36,7 @@ export const WIDGETS: WidgetDef[] = [
   { key: 'bank', kind: 'bank', name: 'Piggy Bank', note: 'My money and its chart', group: 'Apps', route: '/student/piggy-bank', size: 'm' },
   { key: 'arcade', kind: 'arcade', name: 'Arcade', note: 'All my games', group: 'Apps', route: '/student/games', size: 'm' },
   app('builder', 'Game Builder', 'Make my own games', { route: '/student/game-builder', icon: '🕹️' }),
+  app('ecards', 'E-Cards', 'Make cards for family and friends', { route: '/student/ecards', icon: '💌' }),
   app('gus', 'Grammar Gus', 'The grammar machine', { route: '/student/grammar-gus', icon: '🧪' }),
   app('library', 'Library', 'Read and respond', { route: '/student/library', icon: '📚' }),
   app('lm', 'Literacy Manipulatives', 'Build sentences', { route: '/student/grammar', img: '/literacy/symbols/noun.png' }),

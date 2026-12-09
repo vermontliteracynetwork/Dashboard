@@ -115,6 +115,7 @@ import SyncTroubleAlert from './components/SyncTroubleAlert';
 import { TrailTracker } from './lib/navTrail';
 import { HeistWatcher } from './components/heist/Widget';
 const HeistApp = lazyFresh(() => import('./components/heist/HeistApp'));
+const ECards = lazyFresh(() => import('./routes/student/ECards'));
 const HolidayHeistTeacher = lazyFresh(() => import('./routes/teacher/HolidayHeist'));
 
 export default function App() {
@@ -297,6 +298,7 @@ export default function App() {
           <Route path="/student/rescue-shelter" element={<Suspense fallback={<div className="app-shell center-screen"><p>Loading the game…</p></div>}><RescueShelter /></Suspense>} />
           <Route path="/student/pet-journal" element={<PetJournal />} />
           <Route path="/student/cinema" element={<Cinema />} />
+          <Route path="/student/ecards" element={<Suspense fallback={<div className="app-shell center-screen"><p>Opening the card maker…</p></div>}><ECards /></Suspense>} />
           <Route path="/student/holiday-heist" element={<Suspense fallback={<div className="app-shell center-screen"><p>Opening the case file…</p></div>}><HeistApp /></Suspense>} />
           <Route path="/student/arcade" element={<GamesHub />} />
           <Route path="/student/grammar" element={<LiteracyManipulativesEmbed />} />

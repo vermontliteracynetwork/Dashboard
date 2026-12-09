@@ -115,6 +115,7 @@ export default function HeistApp({ preview = false, onExit }: { preview?: boolea
     if (t.kind === 'questions' || t.kind === 'game') return navigate(gameRoute(o.game));
     if (t.kind === 'time') return navigate(appOf(t, cfg) || '/student/home');
     if (t.kind === 'video') return navigate('/student/cinema');
+    if (t.kind === 'ecard') return navigate('/student/ecards');
     if (t.kind === 'song') return setPop({ k: 'music' });
     if (t.kind === 'hidden') return t.hidden === 'paw' ? setPop({ k: 'music' }) : setPop({ k: 'where', text: 'Something is hidden somewhere on your dashboard. Go look around, then tap it!', go: '/student/home' });
     if (t.kind === 'app') return setPop({ k: 'where', text: `On your dashboard, tap Edit, then add ${names.app(appOf(t, cfg))} from the shelf.`, go: '/student/home' });

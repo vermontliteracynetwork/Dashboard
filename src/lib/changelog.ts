@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-09-ecards",
+    date: "2026-12-09",
+    icon: "💌",
+    title: "Make your own e-cards",
+    body: "The new E-Cards app lets you make a card for anyone: Christmas, a birthday, a thank you and more. Write your message, add stickers, pick snow or confetti, then save it as a photo or a video to send to your family and friends. Find it on your Computer's shelf.",
+  },
+  {
     id: "2026-12-09-holiday-heist",
     date: "2026-12-09",
     icon: "🎄",

@@ -83,7 +83,7 @@ export function detailOf(t: Task, cfg: HeistConfig, names: { game?: (g: string) 
     default: return t.detail;
   }
 }
-export const isExternal = (t: Task) => ['questions', 'time', 'song', 'video', 'game', 'hidden', 'app'].includes(t.kind);
+export const isExternal = (t: Task) => ['questions', 'time', 'song', 'video', 'game', 'hidden', 'app', 'ecard'].includes(t.kind);
 export function openTasks(p: HeistProgress): Task[] {
   if (!p.started || p.finished) return [];
   return STOPS[p.stop].tasks.filter((t) => !isDone(p, t.id) && taskReady(p, t));
@@ -396,6 +396,7 @@ export function applyEvent(p0: HeistProgress, cfg: HeistConfig, ev: HeistEvent, 
     else if (t.kind === 'video' && ev.type === 'video' && (!o.video || o.video === ev.id)) add = 1;
     else if (t.kind === 'hidden' && ev.type === 'hidden' && ev.id === t.hidden) add = 1;
     else if (t.kind === 'app' && ev.type === 'app' && ev.app === appOf(t, cfg)) add = 1;
+    else if (t.kind === 'ecard' && ev.type === 'ecard') add = 1;
     if (!add) continue;
     changed = true;
     const st = p.tasks[t.id] ?? {};

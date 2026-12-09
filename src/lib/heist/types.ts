@@ -43,7 +43,7 @@ export interface UseItem {
   turnsInto?: ItemId; // tape on the torn photo makes the fixed photo
 }
 
-export type TaskKind = 'puzzle' | 'talk' | 'use' | 'questions' | 'time' | 'song' | 'video' | 'game' | 'hidden' | 'app' | 'map';
+export type TaskKind = 'puzzle' | 'talk' | 'use' | 'questions' | 'time' | 'song' | 'video' | 'game' | 'hidden' | 'app' | 'map' | 'ecard';
 
 export interface Task {
   id: string;
@@ -148,7 +148,8 @@ export type HeistEvent =
   | { type: 'video'; id: string }
   | { type: 'game'; game: string }
   | { type: 'hidden'; id: HiddenId }
-  | { type: 'app'; app: string };
+  | { type: 'app'; app: string }
+  | { type: 'ecard' };
 
 export interface TaskState { done?: string; prog?: number; opened?: string; days?: string[]; day?: string; secs?: number; by?: 'teacher' | 'pass' }
 
