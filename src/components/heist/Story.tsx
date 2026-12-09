@@ -1,7 +1,7 @@
 // Holiday Heist story screen (plan: "every story moment plays here first, like the Scratch game: a full-screen scene,
 // characters, and one narration or speech bubble at a time, with Back and Next"). Every line is read aloud as it
 // appears, with the word being read lit up. Talking to a witness and using items happen here too.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARS, ITEMS } from '../../lib/heist/data';
 import type { BgId, CharId, ItemId, Line, Talk, UseItem } from '../../lib/heist/types';
 import { sayLine, stopLine } from '../../lib/heist/voice';
@@ -13,6 +13,10 @@ export interface TalkMode { talk: Talk; heard: string[]; shown: boolean; done: b
 export interface UseMode { use: UseItem; onUsed: () => void }
 
 const N = (text: string): Line => ({ who: 'narrator', text });
+const COMMON = new Set(['narrator', 'security', 'snow', 'hint', 'token', 'fixed', 'torn', 'piece', 'hot', 'man', 'the', 'red', 'big']);
+// Names and items show in blue, like the words you can use in a text adventure.
+const KEYS = new Set([...Object.values(CHARS).map((c) => c.name), ...Object.values(ITEMS).map((i) => i.name)].flatMap((n) => n.split(/\s+/)).filter((w) => w.length > 2 && /^[A-Z]/.test(w)).map((w) => w.toLowerCase()).filter((w) => !COMMON.has(w)));
+const isKey = (w: string) => KEYS.has(w.replace(/[^A-Za-z']/g, '').replace(/'s$/, '').toLowerCase());
 const Z = (text: string): Line => ({ who: 'azalea', text });
 
 export default function Story({ lines, bg, props, cast, title, onDone, talk, use, items = [], doneLabel = 'Back to the case' }: {
@@ -70,8 +74,21 @@ export default function Story({ lines, bg, props, cast, title, onDone, talk, use
   };
   const tapTarget = (target: string) => { if (picked) drop(picked, target); };
 
-  const words = line ? line.text.split(/\s+/) : [];
   const t = talk?.talk;
+  const log = phase === 'lines' ? queue.slice(0, idx + 1) : queue;
+  const logRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { const el = logRef.current; if (el) el.scrollTop = el.scrollHeight; }, [idx, phase, queue]);
+  const say = (l: Line, i: number) => {
+    const live = phase === 'lines' && i === idx;
+    return (
+      <p key={`${i}-${l.text.slice(0, 12)}`} className={`hh-tale-line${live ? ' live' : ''}${l.who === 'narrator' ? '' : ' speech'}`} aria-live={live ? 'polite' : undefined}>
+        {l.who !== 'narrator' && <b className="hh-tale-who">{CHARS[l.who].name}:</b>}{' '}
+        {l.text.split(/\s+/).map((w, j) => <span key={j} className={`${live && j === word ? 'hl' : ''}${isKey(w) ? ' key' : ''}`}>{w} </span>)}
+      </p>
+    );
+  };
+  // her inspiration (902): a retro text adventure. A framed panel, the place name on top, the story so far as text,
+  // names and items in blue, and a > prompt with what you can do next.
   return (
     <div className="hh-story" role="dialog" aria-label={title ?? 'Story'}>
       <Scene bg={bg} props={props}>
@@ -95,50 +112,40 @@ export default function Story({ lines, bg, props, cast, title, onDone, talk, use
         </div>
       </Scene>
 
-      <div className="hh-bubble-wrap">
-        {line ? (
-          <div className={`hh-bubble${line.who === 'narrator' ? ' narr' : ''}`}>
-            {line.who !== 'narrator' && <span className="hh-bubble-name">{CHARS[line.who].name}</span>}
-            <p aria-live="polite">{words.map((w, i) => <span key={i} className={i === word ? 'hl' : ''}>{w} </span>)}</p>
-            <button type="button" className="hh-listen" aria-label="Read it again" onClick={() => sayLine(line.text, line.who, { fr: line.fr, onWord: setWord, force: true })}>🔊</button>
+      <div className="hh-tale">
+        <div className="hh-tale-frame">
+          <div className="hh-tale-head">
+            <h2 className="hh-tale-title">{title ?? 'The Holiday Heist'}</h2>
+            {line && <button type="button" className="hh-tale-listen" aria-label="Read it again" onClick={() => sayLine(line.text, line.who, { fr: line.fr, onWord: setWord, force: true })}>🔊</button>}
           </div>
-        ) : t ? (
-          <div className="hh-bubble ask">
-            <span className="hh-bubble-name">{CHARS[t.who].name}</span>
-            {t.needs && !talk.shown ? (
+          <div className="hh-tale-log" ref={logRef}>
+            {log.map(say)}
+            {phase === 'act' && t && (t.needs && !talk!.shown
+              ? <p className="hh-tale-line live speech"><b className="hh-tale-who">{CHARS[t.who].name}:</b> {(t.gate ?? [{ who: t.who, text: 'Show me something first.' }]).map((g) => g.text).join(' ')}</p>
+              : <p className="hh-tale-line">{CHARS[t.who].name} is listening. What do you ask?</p>)}
+            {phase === 'act' && use && !used && <p className="hh-tale-line">{use.use.target[0].toUpperCase() + use.use.target.slice(1)} is here. Use the right item.</p>}
+            {talk?.done && phase === 'act' && <p className="hh-tale-line got">You got the clue!</p>}
+          </div>
+          <div className="hh-tale-prompt">
+            {phase === 'lines' ? (
               <>
-                <p>{(t.gate ?? [{ who: t.who, text: 'Show me something first.' }]).map((g) => g.text).join(' ')}</p>
-                <button type="button" className="hh-listen" aria-label="Listen" onClick={() => play(t.gate ?? [])}>🔊</button>
+                <button type="button" className="hh-cmd go" onClick={next}><i>&gt;</i> {idx < queue.length - 1 ? 'Next' : interactive && !used ? 'Look around' : 'Go on'}</button>
+                <button type="button" className="hh-cmd" onClick={back} disabled={idx === 0}><i>&gt;</i> Back</button>
+                {!interactive && queue.length > 2 && <button type="button" className="hh-cmd" onClick={() => { stopLine(); onDone(); }}><i>&gt;</i> Skip</button>}
+                <span className="hh-tale-count">{idx + 1} of {queue.length}</span>
               </>
             ) : (
-              <div className="hh-questions">
-                {t.questions.map((q, i) => {
-                  const heard = talk.heard.includes(String(i));
-                  return (
-                    <button key={i} type="button" className={`hh-q${heard ? ' heard' : ''}`} onClick={() => { hs('festive-click', 0.5); talk.onHear(String(i)); play(q.a); }}>
-                      {heard ? '✓ ' : ''}{q.q}
-                    </button>
-                  );
+              <>
+                {t && !(t.needs && !talk!.shown) && t.questions.map((q, i) => {
+                  const heard = talk!.heard.includes(String(i));
+                  return <button key={i} type="button" className={`hh-cmd ask${heard ? ' heard' : ''}`} onClick={() => { hs('festive-click', 0.5); talk!.onHear(String(i)); play(q.a); }}><i>&gt;</i> Ask: {q.q}{heard ? ' (asked)' : ''}</button>;
                 })}
-              </div>
+                {t?.needs && !talk!.shown && <button type="button" className="hh-cmd" onClick={() => play(t.gate ?? [])}><i>&gt;</i> Listen again</button>}
+                <button type="button" className={`hh-cmd${talk?.done || used ? ' go' : ''}`} onClick={() => { stopLine(); onDone(); }}><i>&gt;</i> {doneLabel}</button>
+              </>
             )}
-            {talk.done && <p className="hh-gotit">You got the clue!</p>}
+            <span className="hh-cursor" aria-hidden="true" />
           </div>
-        ) : use ? (
-          <div className="hh-bubble ask"><p>{use.use.target[0].toUpperCase() + use.use.target.slice(1)}: use the right item from your items.</p></div>
-        ) : null}
-
-        <div className="hh-story-nav">
-          {phase === 'lines' ? (
-            <>
-              <button type="button" className="hh-btn ghost" onClick={back} disabled={idx === 0}>Back</button>
-              <span className="hh-soft">{idx + 1} of {queue.length}</span>
-              <button type="button" className="hh-btn go" onClick={next}>Next</button>
-              {!interactive && queue.length > 2 && <button type="button" className="hh-btn ghost small" onClick={() => { stopLine(); onDone(); }}>Skip</button>}
-            </>
-          ) : (
-            <button type="button" className={`hh-btn ${talk?.done || used ? 'go' : 'ghost'}`} onClick={() => { stopLine(); onDone(); }}>{doneLabel}</button>
-          )}
         </div>
         {phase === 'act' && ((t?.needs && !talk?.shown) || (use && !used)) && (
           <ItemTray items={items} picked={picked} setPicked={setPicked} onDrop={drop}

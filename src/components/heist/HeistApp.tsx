@@ -565,7 +565,7 @@ export default function HeistApp({ preview = false, onExit }: { preview?: boolea
       {popup()}
       {story && (
         <Story lines={story.lines} bg={story.bg ?? storyStop?.bg ?? 'agency'} props={storyStop?.props} cast={story.cast ?? (story.stop ? cast(story.stop) : ['yoga', 'azalea'])}
-          title={story.title} items={p.items}
+          title={story.title ?? storyStop?.title} items={p.items}
           talk={story.talk ? talkMode(story.talk) : undefined} use={story.use ? useMode(story.use) : undefined}
           onDone={() => { const then = story.then; setStory(null); then?.(); }} />
       )}
