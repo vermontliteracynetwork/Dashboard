@@ -1,4 +1,4 @@
-// Holiday Heist read-aloud (Build Queue 905, her words: "TTS needs to be on automatically and start on default. words
+// Holiday Heist read-aloud (Build Queue 907, her words: "TTS needs to be on automatically and start on default. words
 // should pop up as they are said and the student should be able to click the screen to see the full message pop up").
 // Reads a line aloud as soon as it shows and reports how many words have been said so far, so the screen can show
 // the words one by one. If the voice never starts (no sound on the device), the words still appear at reading pace.

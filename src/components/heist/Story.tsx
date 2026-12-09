@@ -1,7 +1,7 @@
 // Holiday Heist story screen (plan: "every story moment plays here first, like the Scratch game: a full-screen scene,
 // characters, and one narration or speech bubble at a time, with Back and Next"). Every line is read aloud as it
 // appears, with the word being read lit up. Talking to a witness and using items happen here too.
-// Build Queue 905: read-aloud is always on, the words pop up as they are said, a tap anywhere shows the whole line,
+// Build Queue 907: read-aloud is always on, the words pop up as they are said, a tap anywhere shows the whole line,
 // and there is no Skip: Next only comes once the whole line is showing.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARS, ITEMS } from '../../lib/heist/data';

@@ -11,7 +11,7 @@ export type HeistSound =
 
 export interface HeistSettings { sfx: number; voice: boolean; fire: boolean }
 const KEY = 'heist-settings';
-// Read-aloud is always on for the whole quest (Build Queue 905), so voice is always true.
+// Read-aloud is always on for the whole quest (Build Queue 907), so voice is always true.
 export function heistSettings(): HeistSettings {
   try { const r = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<HeistSettings>; return { sfx: r.sfx ?? 0.7, voice: true, fire: r.fire ?? false }; } catch { return { sfx: 0.7, voice: true, fire: false }; }
 }

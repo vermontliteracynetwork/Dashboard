@@ -12,7 +12,7 @@ import WorldMap from './WorldMap';
 import { MAP_W, MAP_H } from '../../lib/heist/map';
 
 function Narrate({ lines }: { lines: Line[] }) {
-  // Build Queue 905: read aloud by itself, the words pop up as they are said, a tap shows them all.
+  // Build Queue 907: read aloud by itself, the words pop up as they are said, a tap shows them all.
   const all = lines.map((l) => l.text).join(' ');
   const spoken = useSpoken(all, 'narrator', false, 'narrate');
   let at = 0;
