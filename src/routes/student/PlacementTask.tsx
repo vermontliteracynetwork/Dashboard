@@ -29,6 +29,7 @@ import { type BreakOption } from '../../lib/assessmentBreak';
 import { reviewSet } from '../../lib/placementAnalysis';
 import { Calculator, Scratchpad } from '../../components/QuestionTools';
 import { CoordinateGraph, HundredsChart, MultiplicationTable, NumberLine } from '../../components/MathSupports';
+import { setAssessmentLocked } from '../../lib/assessmentLock';
 import './PlacementTask.css';
 
 // Build Queue 780: the math placement check, an assignment task. About 30
@@ -74,7 +75,7 @@ function pickBreakOptions(settings: CheckInSettings, last: string[]): BreakOptio
   return pool;
 }
 
-export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit, preview = false, autoStart = false, settings = DEFAULT_CHECKIN_SETTINGS, onLive, onBreakChoice, closeBoardSignal = 0, code }: {
+export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit, preview = false, autoStart = false, settings = DEFAULT_CHECKIN_SETTINGS, onLive, onBreakChoice, closeBoardSignal = 0, code, allowLeave = false }: {
   student: Student | null;
   bank: PlacementBank;
   saved: SavedPlacement;
@@ -82,6 +83,8 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   onFinish: () => void;
   /** leave without finishing (progress is already saved) */
   onExit?: () => void;
+  /** Build Queue 893: the teacher let them leave before the last question */
+  allowLeave?: boolean;
   /** Build Queue 785: the teacher pressed Start test, so a fresh assessment begins at question 1 with no intro screen */
   autoStart?: boolean;
   preview?: boolean;
@@ -129,8 +132,8 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   const heardRef = useRef<() => void>(() => {});
   const done = !!session && isFinished(bank, session);
   const tts = student?.ttsSettings;
-  function readTextFor(it: PlacementItem) {
-    const choices = settings.readChoices && it.choices ? ` The choices are: ${it.choices.join(', ')}.` : '';
+  function readTextFor(it: PlacementItem, withChoices = true) {
+    const choices = withChoices && settings.readChoices && it.choices ? ` The choices are: ${it.choices.join(', ')}.` : '';
     return it.prompt.replace(/(\d+)\/(\d+)/g, '$1 over $2') + choices;
   }
 
@@ -140,16 +143,30 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     if (!item || breakBoard) return;
     const timeOk = { v: settings.lockSeconds <= 0 };
     const heardOk = { v: !settings.mustListen };
-    const check = () => { if (timeOk.v && heardOk.v) { setLocked(false); shownAt.current = Date.now(); } };
-    setLocked(!(timeOk.v && heardOk.v));
+    // Build Queue 894 (her words: "lock ends starts the timer to that logs how long it took"): the answer time starts
+    // when the answers open. Build Queue 895: with a lock, only the question is read first; the choices are read once
+    // they open (they stay blank A, B, C, D blocks until then)
+    const lockOn = !(timeOk.v && heardOk.v);
+    let opened = false;
+    let promptDone = !settings.readQuestion;
+    let choicesWaiting = false;
+    const readChoices = () => { if (item.choices) speak(`The choices are: ${item.choices.join(', ')}.`, tts); };
+    const check = () => {
+      if (opened || !(timeOk.v && heardOk.v)) return;
+      opened = true;
+      setLocked(false);
+      shownAt.current = Date.now();
+      if (lockOn && settings.readQuestion && settings.readChoices && item.choices) { if (promptDone) readChoices(); else choicesWaiting = true; }
+    };
+    setLocked(lockOn);
     const timers: number[] = [];
     if (!timeOk.v) timers.push(window.setTimeout(() => { timeOk.v = true; check(); }, settings.lockSeconds * 1000));
     // never stuck: if the voice cannot play, the answers unlock after 40 seconds
     if (!heardOk.v) timers.push(window.setTimeout(() => { heardOk.v = true; check(); }, 40000));
     heardRef.current = () => { heardOk.v = true; check(); };
     if (settings.readQuestion) {
-      const u = speak(readTextFor(item), tts);
-      if (u) u.onend = () => heardRef.current();
+      const u = speak(readTextFor(item, !lockOn), tts);
+      if (u) u.onend = () => { promptDone = true; if (choicesWaiting) { choicesWaiting = false; readChoices(); } heardRef.current(); };
     }
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -158,7 +175,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   // Build Queue 804: the teacher can change the settings while the test runs. A lock she turns off opens the
   // answers now; a new question count applies to this test (never below the questions already answered).
   useEffect(() => {
-    if (settings.lockSeconds <= 0 && !settings.mustListen) setLocked(false);
+    if (settings.lockSeconds <= 0 && !settings.mustListen && locked) { setLocked(false); shownAt.current = Date.now(); } // 894
   }, [settings.lockSeconds, settings.mustListen]);
   useEffect(() => {
     if (!session || session.finishedAt) return;
@@ -290,7 +307,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
     if (!preview) onSave(finished ? { current: undefined, sessions: [...(saved.sessions ?? []), final] } : { ...saved, current: final });
   }
 
-  const readText = useMemo(() => (item ? readTextFor(item) : ''), [item]);
+  const readText = useMemo(() => (item ? readTextFor(item, !locked) : ''), [item, locked]); // 895: no choices read while they are blank
 
   // Build Queue 783: the same look as Quiz Mode in the Arcade (full screen,
   // cream background, white top bar with a close button and progress pips,
@@ -342,6 +359,12 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
       <span className="mp-pip-label">{settings.breakEvery - sinceBreak === 1 ? '1 more question until your break' : `${settings.breakEvery - sinceBreak} more questions until your break`}</span>
     </div>
   ) : null;
+  // Build Queue 893: no leaving in the middle of a real assessment (the teacher's try-it-yourself preview can leave)
+  const mustStay = !preview && !allowLeave && !!session && !done;
+  useEffect(() => {
+    setAssessmentLocked(mustStay);
+    return () => setAssessmentLocked(false);
+  }, [mustStay]);
   const shell = (body: React.ReactNode, top?: React.ReactNode) => (
     <div className="mp-screen" onClick={(e) => e.stopPropagation()}>
       <div className="mp-topbar">
@@ -410,9 +433,11 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
           {item.choices && (
             <div className="mp-choices">
               {item.choices.map((c, i) => (
-                <button key={c} type="button" className={`mp-choice ${value === c ? 'picked' : ''} ${locked ? 'locked' : ''}`} aria-pressed={value === c} disabled={locked || answeredFor.current === item.id} onClick={() => pick(c)}>
-                  {!/^[A-H]$/.test(c.trim()) && <span className="mp-letter">{'ABCDEFGH'[i]}</span>}
-                  <span className="mp-choice-text">{c}</span>
+                <button key={c} type="button" className={`mp-choice ${value === c ? 'picked' : ''} ${locked ? 'locked blank' : ''}`} aria-pressed={value === c} disabled={locked || answeredFor.current === item.id} onClick={() => pick(c)}
+                  aria-label={locked ? `Answer ${'ABCDEFGH'[i]}, opens soon` : undefined}>
+                  {(locked || !/^[A-H]$/.test(c.trim())) && <span className="mp-letter">{'ABCDEFGH'[i]}</span>}
+                  {/* Build Queue 895 (her words: "just the answer a, b, c, d blocks without the text"): no answer text while locked */}
+                  {!locked && <span className="mp-choice-text">{c}</span>}
                 </button>
               ))}
             </div>
@@ -472,7 +497,7 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
             <div className="mp-prompt-row"><h2 className="mp-title">Break time</h2><Listen text="Break time. Your spot is saved. Come back when you are ready." /></div>
             <p className="mp-text-lg">Your spot is saved. Come back when you are ready.</p>
             <div className="mp-actions">
-              {onExit && <button type="button" className="mp-idk" onClick={onExit}>Leave for now</button>}
+              {onExit && !mustStay && <button type="button" className="mp-idk" onClick={onExit}>Leave for now</button>}
               <button type="button" className="mp-next" onClick={() => setPaused(false)}>I'm ready</button>
             </div>
           </div>

@@ -17,6 +17,7 @@ const QUICK: [string, string, Partial<SceneThing>][] = [
   ['ice', '🧊', { surface: 'ice', blocks: 4, y: 0.75 }],
   ['ladder', '🪜', { surface: 'ladder', blocks: 4 }],
   ['breakable block', '🧱', { surface: 'breakable', blocks: 1, y: 0.4 }],
+  ['pushable block', '📦', { surface: 'pushable', blocks: 1, y: 0.5 }],
   ['coin', '🪙', { job: 'collect', jobNum: 1, count: 5, scale: 70 }],
   ['spikes', '🔺', { job: 'hurt' }],
   ['heart', '❤️', { job: 'heal', scale: 70 }],
@@ -41,7 +42,7 @@ export default function ScenePanel({ p, update, place }: { p: GameProject; updat
     const id = slug(label, scene.map((t) => t.id).concat(['any', 'hero']));
     const t: SceneThing = { id, name: label, emoji, x: 0.5, y: 0.5, move: !preset && !scene.some((x) => x.move === 'player') ? 'player' : 'still', speed: 4, count: 1, size: 2, ...preset };
     // floors and platforms need side view (falling) to stand on, so it turns on with the first one
-    const side = !!preset?.surface && preset.surface !== 'solid' && preset.surface !== 'breakable';
+    const side = !!preset?.surface && preset.surface !== 'solid' && preset.surface !== 'breakable' && preset.surface !== 'pushable';
     update((q) => ({ ...q, ...(side ? { settings: { ...q.settings, sideView: 1 } } : {}), design: { ...q.design, scene: [...(q.design.scene ?? []), t] } }));
     setAdding(false); setName(''); setOpen(id);
     place(id);

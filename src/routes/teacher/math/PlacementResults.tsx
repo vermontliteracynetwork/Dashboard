@@ -7,7 +7,6 @@ import type { McData } from './mathCurriculumTypes';
 import { EXTRA_TOPICS } from '../../../lib/mathGenerated';
 import { MASTERY_RULE, itemById, levelFromSetting, loadAdaptiveBank, setAdaptControls, setSkillByHand, skillStatus, type AdaptControls, type AdaptLogEntry, type AdaptState, type AdaptiveRun, type SkillStatus, type StartSetting } from '../../../lib/adaptivePractice';
 import { driveUrl } from './mathCurriculumTypes';
-import MultiAssessmentLauncher from './MultiAssessmentLauncher';
 import ReportsShelf from './AssessmentReports';
 import { GrowthChart, openLog } from './AssessmentGrowth';
 import { PersonalPlanSection, ReportCardSection, ReviewsSection, SkillsReportButton } from './PlacementReports';
@@ -20,14 +19,14 @@ import { PersonalPlanSection, ReportCardSection, ReviewsSection, SkillsReportBut
 const STATUS_LABEL: Record<TopicStatus, string> = { mastered: 'Looks mastered', learning: 'Learn now', notYet: 'Not yet' };
 const SCHOOL_MONTHS = ['September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May', 'June'];
 
-function fmtDate(iso?: string) {
+export function fmtDate(iso?: string) {
   return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }
 
 // Build Queue 852: the games' practice, skill by skill: not started, learning, mastered, needs review. A click moves a
 // skill by hand.
 const SKILL_LABEL: Record<SkillStatus, string> = { new: 'Not started', learning: 'Learning', mastered: 'Mastered', review: 'Needs review' };
-function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; studentId: string; name: string }) {
+export function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; studentId: string; name: string }) {
   const look = useStore((s) => s.styleLooks.find((r) => r.ownerId === `adapt:${studentId}`)?.look) as AdaptState | undefined;
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => { void loadAdaptiveBank(); }, []);
@@ -89,7 +88,7 @@ function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBank; stu
 }
 
 // Build Queue 883: where this student's everyday practice starts, with the same three choices as the assessments.
-function PracticeControls({ studentId, ctrl }: { studentId: string; ctrl?: AdaptControls }) {
+export function PracticeControls({ studentId, ctrl }: { studentId: string; ctrl?: AdaptControls }) {
   const [mode, setMode] = useState<StartSetting['mode']>(ctrl?.start?.mode ?? 'combined');
   const [level, setLevel] = useState(ctrl?.start?.level ?? 3);
   const [said, setSaid] = useState('');
@@ -124,8 +123,8 @@ function PracticeControls({ studentId, ctrl }: { studentId: string; ctrl?: Adapt
 
 // Build Queue 883 (her words: "a report that is generated about the skills that are being given, what their current grade
 // equivalents are, and a report on all questions given and how they were answered and time taken").
-function PracticeReport({ bank, look, name }: { bank: PlacementBank; look?: AdaptState; name: string }) {
-  const [open, setOpen] = useState(false);
+export function PracticeReport({ bank, look, name, defaultOpen = false }: { bank: PlacementBank; look?: AdaptState; name: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const log: AdaptLogEntry[] = look?.log ?? [];
   const title = (id: string) => [...bank.topics, ...EXTRA_TOPICS].find((t) => t.id === id)?.title ?? id;
   const secs = (ms?: number) => (ms == null ? '' : ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`);
@@ -182,7 +181,7 @@ function PracticeReport({ bank, look, name }: { bank: PlacementBank; look?: Adap
 
 // Build Queue 860: what all the assessments together say about each concept, clearest needs first.
 // Build Queue 871: the adaptive Math Curriculum assignments this student has done, with where each started and ended.
-function AdaptiveRuns({ studentId, name }: { studentId: string; name: string }) {
+export function AdaptiveRuns({ studentId, name }: { studentId: string; name: string }) {
   const looks = useStore((s) => s.styleLooks);
   const runs = looks.filter((r) => r.ownerId.startsWith(`adaptrun:${studentId}:`)).map((r) => r.look as unknown as AdaptiveRun)
     .filter((r) => r && r.log).sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
@@ -209,7 +208,7 @@ function AdaptiveRuns({ studentId, name }: { studentId: string; name: string }) 
   );
 }
 
-function ConceptNeedsPanel({ bank, sessions, name }: { bank: PlacementBank; sessions: PlacementSession[]; name: string }) {
+export function ConceptNeedsPanel({ bank, sessions, name }: { bank: PlacementBank; sessions: PlacementSession[]; name: string }) {
   const [showAll, setShowAll] = useState(false);
   const withAnswers = sessions.filter((x) => x.answers.length > 0);
   const last = [...withAnswers].reverse()[0];
@@ -236,7 +235,7 @@ function ConceptNeedsPanel({ bank, sessions, name }: { bank: PlacementBank; sess
   );
 }
 
-function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: PlacementBank; s: PlacementSession; name: string; all: PlacementSession[] }) {
+export function SessionDetail({ data, bank, s, name, all }: { data: McData; bank: PlacementBank; s: PlacementSession; name: string; all: PlacementSession[] }) {
   const r = useMemo(() => result(bank, s), [bank, s]);
   const byItem = useMemo(() => new Map(bank.items.map((i) => [i.id, i])), [bank]);
   const status = useMemo(() => new Map(r.topics.map((t) => [t.id, t])), [r]);
@@ -356,7 +355,6 @@ export default function PlacementResults({ data }: { data: McData }) {
   const [pick, setPick] = useState<string | null>(null);
   const [sessionIdx, setSessionIdx] = useState<number | null>(null);
   const [preview, setPreview] = useState(false);
-  const [launching, setLaunching] = useState(false);
   // Build Queue 840: the student's iPad saves after every answer; read those rows straight from the class data every
   // few seconds, so a test given from Launch assessment or Start a test shows here right away
   const [fresh, setFresh] = useState<Record<string, SavedPlacement>>({});
@@ -387,29 +385,13 @@ export default function PlacementResults({ data }: { data: McData }) {
           <h2>Assessments <span title={LEVEL_HELP} style={{ cursor: 'help', fontSize: '0.8em' }}>ⓘ</span></h2>
           <p className="mc-sub">
             {bank.items.length} real Bridges and IM questions across {bank.topics.length} topics. Each assessment is about 30 questions, and none is one the student was asked in an earlier assessment. The first one starts near the beginning of grade 5; every later one starts at the level the last one ended on,
-            easier after a miss and harder after a right answer. Give it here with a join code (students open Assessments on their Computer), or assign the "Math assessment" activity.
+            easier after a miss and harder after a right answer. Give it with Launch assessment at the top (one code for one student or several; students open Assessments on their Computer), or assign the "Math assessment" activity.
           </p>
         </div>
         <button type="button" className="btn" onClick={() => setPreview(true)} title="Take the assessment yourself. Nothing is saved.">Try it yourself</button>
       </div>
 
-      {/* Build Queue 884: Start a test opens the same launcher as Launch assessment (840: the two are exactly the same), now for one or several students */}
-      <div className="pl-launch pl-launch-row">
-        <div>
-          <strong>Give a test</strong>
-          <div className="mc-meta">One student or several at once, each with their own code and settings. They open Assessments on their Computer and type their code.</div>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={() => setLaunching(true)}>Start a test</button>
-      </div>
-      {launching && (
-        <div className="mc-fullpage" role="dialog" aria-modal="true" aria-label="Launch assessment">
-          <div className="mc-fullpage-head">
-            <h2>Launch assessment</h2>
-            <button type="button" className="btn" onClick={() => setLaunching(false)}>Back to Assessments</button>
-          </div>
-          <MultiAssessmentLauncher bank={bank} onClose={() => setLaunching(false)} />
-        </div>
-      )}
+      {/* Build Queue 888 (her words: "remove the \"start a test\" button from math tab and just keep the launch assessment button"): tests start from Launch assessment at the top */}
 
       <div className="mc-grade-cards">
         {students.map((x) => {

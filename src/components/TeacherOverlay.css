@@ -5,3 +5,6 @@
 .to-ring { position: fixed; z-index: 9001; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 4px solid #6d5bd0; pointer-events: none; animation: to-ring 0.9s ease-out forwards; }
 @keyframes to-ring { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .to-ring { animation: none; opacity: 0.8; } }
+/* Build Queue 892: the teacher's note on the frozen screen */
+.to-freeze-note { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 16px; border-radius: 12px; background: #fff; color: #1f1a3a; font: 700 1.4rem 'Baloo 2', sans-serif; max-width: 640px; }
+.to-freeze-listen { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #efeaff; font-size: 1.3rem; cursor: pointer; }

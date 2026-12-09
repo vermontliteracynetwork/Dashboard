@@ -1,0 +1,109 @@
+/* Academics > Math > Adaptive scores (Build Queue 884). Laptop first. */
+.as-student { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.as-path { list-style: none; margin: 8px 0 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.as-path li { flex: 1 0 150px; max-width: 220px; position: relative; }
+.as-path li + li::before { content: ''; position: absolute; left: -8px; top: 50%; width: 8px; height: 2px; background: #c9c3ee; }
+.as-step { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; border: 2px solid #c9c3ee; background: #fff; cursor: pointer; font: inherit; }
+.as-step:hover { background: #f4f3fb; }
+.as-step-n { font-weight: 700; font-size: 0.8em; color: #6d5bd0; }
+.as-step-why { font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
+.as-step-title { font-weight: 600; line-height: 1.25; }
+.as-why-review { border-color: #e8483b; }
+.as-why-now { border-color: #6d5bd0; background: #efebff; }
+.as-why-gap { border-color: #f28c38; }
+.as-why-learning { border-color: #f59e0b; }
+.as-why-next { border-color: #1f8a55; }
+.as-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.as-summary > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid #e3e0f3; border-radius: 10px; background: #fbfaff; }
+.as-summary strong { font-size: 1.25em; }
+.as-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.as-list { display: flex; flex-direction: column; gap: 10px; }
+.ar-skillcard { border: 1px solid #e3e0f3; border-left: 5px solid #c9c3ee; border-radius: 10px; padding: 10px 12px; background: #fff; scroll-margin-top: 80px; }
+.ar-skillcard.as-learning { border-left-color: #f59e0b; }
+.ar-skillcard.as-mastered { border-left-color: #1f8a55; }
+.ar-skillcard.as-review { border-left-color: #e8483b; }
+.ar-skillcard-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.ar-skillcard-head h4 { margin: 0; }
+.as-tags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.as-tag { font-size: 0.78em; padding: 2px 8px; border-radius: 999px; border: 1px solid #c9c3ee; background: #f7f6fd; white-space: nowrap; }
+.as-st-learning { background: #fef3c7; border-color: #f59e0b; }
+.as-st-mastered { background: #dcfce7; border-color: #1f8a55; }
+.as-st-review { background: #fee2e2; border-color: #e8483b; }
+.as-advice { margin: 6px 0; }
+.as-stats { margin: 4px 0 6px; }
+.as-missed { margin: 4px 0; }
+.as-missed ul { margin: 4px 0 0 18px; }
+.as-what { margin-top: 6px; }
+.as-lessons { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.as-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* Build Queue 891: Adaptive Reports (Assessments and Adaptive scores in one tab). Laptop first; text always wraps. */
+.ar-root .mc-meta, .ar-root .mc-code { white-space: normal; }
+.ar-root .mp-q { max-width: none; }
+.ar-sub { color: #4b4766; font-size: 0.9rem; line-height: 1.45; margin: 4px 0 8px; }
+.ar-label { color: #6b6785; font-size: 0.8rem; font-weight: 500; }
+.ar-nowrap { white-space: nowrap; }
+.ar-students { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 10px; }
+.ar-student-card { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 10px 12px; border: 1px solid #dcd9ea; border-radius: 10px; background: #fff; cursor: pointer; font: inherit; line-height: 1.3; }
+.ar-student-card span { color: #6b6785; font-size: 0.8rem; }
+.ar-student-card:hover { background: #f7f6fd; }
+.ar-student-card.active { border: 2px solid #6d5bd0; background: #efebff; padding: 9px 11px; }
+.ar-student { margin-top: 18px; display: flex; flex-direction: column; gap: 16px; }
+.ar-panel { border: 1px solid #e3e0f3; border-radius: 12px; padding: 14px 16px; background: #fff; min-width: 0; }
+.ar-panel h3 { margin: 0; }
+.ar-panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.ar-legend { display: flex; flex-wrap: wrap; gap: 4px; }
+.ar-key { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; border: 2px solid; background: #fff; }
+.ar-bar { margin-top: 10px; }
+.ar-circle { cursor: default; }
+.ar-circle:hover { transform: none; }
+.ar-tick-items { list-style: none; margin: 8px 0 0; padding: 0 2px; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.ar-step { width: 100%; font: inherit; font-size: 0.8rem; line-height: 1.3; padding: 5px 6px; border-radius: 8px; border: 2px solid #c9c3ee; background: #fff; cursor: pointer; color: #2d2950; overflow-wrap: anywhere; }
+.ar-step:hover { background: #f4f3fb; }
+.ar-growth-head { flex-wrap: wrap; }
+.ar-growth-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 130px; }
+.ar-chart-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8rem; color: #4b4766; margin-top: 6px; align-items: center; }
+.ar-chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.ar-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.ar-dot-big { width: 13px; height: 13px; }
+.ar-sq { display: inline-block; width: 9px; height: 12px; border-radius: 2px; }
+.ar-bands i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #d8d4e8; margin-left: 6px; }
+.ar-subtabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid #e3e0f3; position: sticky; top: 0; background: #fff; z-index: 5; padding-top: 4px; }
+.ar-subtab { font: 600 0.95rem 'Lexend', sans-serif; padding: 9px 16px; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px; background: none; color: #55507a; cursor: pointer; border-radius: 8px 8px 0 0; }
+.ar-subtab:hover { background: #f4f3fb; }
+.ar-subtab.active { color: #2d2950; border-bottom-color: #6d5bd0; background: #f7f6fd; }
+.ar-sub-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ar-numbered { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ar-num { width: 30px; height: 30px; border-radius: 50%; background: #6d5bd0; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 8px; }
+.ar-num:empty { background: transparent; }
+.ar-table { width: 100%; }
+.ar-table td, .ar-table th { vertical-align: top; }
+.ar-row { cursor: pointer; }
+.ar-row:hover td { background: #f7f6fd; }
+.ar-row.open td { background: #efebff; }
+.ar-group td { background: #f4f3fb; font-weight: 700; color: #3b3360; font-size: 0.85rem; }
+.ar-open > td { padding: 8px 0 12px; background: #fbfaff; }
+.ar-caret { display: inline-block; width: 0; height: 0; border-left: 5px solid #6d5bd0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; margin-right: 7px; transition: transform 0.12s; vertical-align: middle; }
+.ar-caret.open { transform: rotate(90deg); }
+.ar-skill-table .as-tag { margin: 0 4px 2px 0; display: inline-block; }
+.ar-month h4 { margin: 4px 0 6px; }
+.ar-lesson-skill { border: 1px solid #e3e0f3; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; background: #fff; }
+.ar-lesson-skill summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ar-lessons { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+.ar-lesson { border: 1px solid #ece9f5; border-radius: 8px; padding: 8px 10px; line-height: 1.35; }
+.ar-link-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; }
+.ar-link-list a { color: #2a2290; text-decoration: none; }
+.ar-link-list a:hover { text-decoration: underline; }
+.ar-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.ar-skillcard .mp-table { width: 100%; }
+.ar-root { text-align: left; }
+.ar-root .mp-growth-chart { max-width: none; }
+.ar-growth-head { align-items: flex-start; }
+.ar-numbered > .ar-skillcard { width: 100%; box-sizing: border-box; }
+.ar-step.as-why-review, .ar-key.as-why-review { border-color: #e8483b; }
+.ar-step.as-why-now, .ar-key.as-why-now { border-color: #6d5bd0; background: #efebff; }
+.ar-step.as-why-gap, .ar-key.as-why-gap { border-color: #f28c38; }
+.ar-step.as-why-learning, .ar-key.as-why-learning { border-color: #f59e0b; }
+.ar-step.as-why-next, .ar-key.as-why-next { border-color: #1f8a55; }
+.as-tag.as-why-review { border-color: #e8483b; } .as-tag.as-why-now { border-color: #6d5bd0; background: #efebff; } .as-tag.as-why-gap { border-color: #f28c38; } .as-tag.as-why-learning { border-color: #f59e0b; } .as-tag.as-why-next { border-color: #1f8a55; }
+.as-stats td { white-space: nowrap; }

@@ -51,7 +51,7 @@ export function ThingSettings({ p, t, update, place }: { p: GameProject; t: Scen
         <h4>What it is</h4>
         <SelectControl label="to stand on or bump into" value={surf} options={SURFACES} onChange={(v) => set({ surface: v, ...(v !== 'none' && t.move === 'player' ? { move: 'still' } : {}) })}
           hint="Walls, floors and platforms. Most of these work best with side view (falling) on in Settings." />
-        {surf !== 'none' && surf !== 'floor' && <NumberControl label={surf === 'ladder' ? 'height (blocks)' : 'width (blocks)'} value={t.blocks ?? (surf === 'solid' || surf === 'breakable' ? 1 : 3)} min={1} max={20} onChange={(v) => set({ blocks: v })} hint="How many blocks long it is." />}
+        {surf !== 'none' && surf !== 'floor' && <NumberControl label={surf === 'ladder' ? 'height (blocks)' : 'width (blocks)'} value={t.blocks ?? (surf === 'solid' || surf === 'breakable' || surf === 'pushable' ? 1 : 3)} min={1} max={20} onChange={(v) => set({ blocks: v })} hint="How many blocks long it is." />}
         <SelectControl label="its job" value={t.job ?? 'none'} options={JOBS} onChange={(v) => set({ job: v })} hint="What it does when the player touches it. Your rules in Blocks still work too." />
         {(t.job === 'collect' || t.job === 'heal') && <NumberControl label={t.job === 'collect' ? 'points' : 'lives it gives'} value={t.jobNum ?? 1} min={1} max={t.job === 'collect' ? 100 : 9} onChange={(v) => set({ jobNum: v })} hint={t.job === 'collect' ? 'How many points you get.' : 'How many lives you get back.'} />}
         {t.job === 'talk' && <label className="gbc-label">What it says <input className="gbc-text" type="text" maxLength={60} value={t.jobArg ?? ''} placeholder="Hi! Find the key." onChange={(e) => set({ jobArg: e.target.value })} /></label>}
@@ -75,6 +75,13 @@ export function ThingSettings({ p, t, update, place }: { p: GameProject; t: Scen
           <OwnNumber label="bounciness" own={t.bounce} game={st.bounce} min={0} max={10} onChange={(v) => set({ bounce: v })} hint="How much it bounces when it lands. 0 is no bounce." />
           {player && <OwnNumber label="slippery" own={t.slippery} game={st.slippery} min={0} max={10} onChange={(v) => set({ slippery: v })} hint="How much the player slides after you let go." />}
           {player && <OwnNumber label="jump height" own={t.jumpHeight} game={st.jumpHeight} min={1} max={10} onChange={(v) => set({ jumpHeight: v })} hint="How high this player jumps." />}
+        </section>
+      )}
+      {surf === 'pushable' && (
+        <section className="gbt-sec">
+          <h4>Pushing</h4>
+          <NumberControl label="weight" value={t.weight ?? 5} min={1} max={10} onChange={(v) => set({ weight: v })} hint="Light blocks slide fast when pushed. Heavy blocks push slowly." />
+          <OwnNumber label="gravity" own={t.gravity} game={st.gravity} min={0} max={10} onChange={(v) => set({ gravity: v })} hint="In side view the block falls and lands. 0 means it stays up in the air." />
         </section>
       )}
       {!player && others.some((x) => x.move !== 'player') && <CopyTo p={p} t={t} update={update} />}

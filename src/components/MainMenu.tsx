@@ -6,6 +6,7 @@ import { OPEN_AZALEA, OPEN_MAIN_MENU, useRegisteredMenuItems, type MenuItem } fr
 import { openStreakView } from './StreakLayer';
 import { useStreak } from '../lib/streak';
 import { Icon } from './Icon';
+import { useAssessmentLocked } from '../lib/assessmentLock';
 import AfterschoolSettings from './AfterschoolSettings';
 
 // The one main menu (Build Queue 224, 225): a single draggable button on every student screen (drag it like the
@@ -33,8 +34,9 @@ export default function MainMenu() {
   const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
   const tapHandled = useRef(false);
 
+  const inTest = useAssessmentLocked(); // Build Queue 893: no way out of an assessment until it is finished
   const show = role === 'student' && !!studentId && (pathname.startsWith('/student') || pathname.startsWith('/world'))
-    && pathname !== '/student/login' && !pathname.startsWith('/student/grammar-gus');
+    && pathname !== '/student/login' && !pathname.startsWith('/student/grammar-gus') && !inTest;
 
   useEffect(() => {
     const on = () => { setPage(0); setOpen(true); };

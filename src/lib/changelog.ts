@@ -16,11 +16,39 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-09-gb-move-buttons",
+    date: "2026-12-09",
+    icon: "🎮",
+    title: "Game Builder: put your game buttons anywhere",
+    body: "In Game Builder, tap Move buttons on your game. Then drag Left, Right, Up, Down or Jump to the spot you like. Your game remembers where you put them. Tap Put them back to go back to the usual row.",
+  },
+  {
+    id: "2026-12-08-assessment-finish",
+    date: "2026-12-08",
+    icon: "🧮",
+    title: "Math assessments: finish every question",
+    body: "In a Math assessment you stay until you answer every question, and then you can go. Breaks still come when it is break time. Sometimes the answers start as empty A, B, C, D boxes. Listen to the question, and the answers open when it is done. If your teacher pauses your screen, they may leave you a note. Tap 🔊 to hear it.",
+  },
+  {
+    id: "2026-12-08-assessment-name",
+    date: "2026-12-08",
+    icon: "🔑",
+    title: "Tap your name to join",
+    body: "For a Math assessment, your teacher may give the whole group one code. Type it in Assessments, then tap the button with your name. You will see your own test: how many questions and when your breaks are.",
+  },
+  {
     id: "2026-12-08-creaturemon-control",
     date: "2026-12-08",
     icon: "🐉",
     title: "Creaturemon: you are in control",
     body: "Your creature can Dash now, and it cannot be hit while it zooms. Pick a stance: Attack hits harder, Defend takes less. Land hits fast for a combo. Tap Pause to change the battle rules: battle speed, how hard the other creature is, how long the battle is, and how many power up orbs drop.",
+  },
+  {
+    id: "2026-12-08-push-block",
+    date: "2026-12-08",
+    icon: "📦",
+    title: "Blocks you can push",
+    body: "In Game Builder, My own game has a pushable block. Walk into it to slide it. In side view it falls and lands, and you can jump on top of it. Make it heavy to push it slowly, and use the new block, when the player pushes, to make something happen.",
   },
   {
     id: "2026-12-08-assessment-breaks",

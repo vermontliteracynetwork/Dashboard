@@ -84,8 +84,9 @@ function MiniScreen({ live, item, finished, frame }: { live?: LiveScreen; item?:
 type Mode = 'watch' | 'draw' | 'control';
 const INKS = ['#6d5bd0', '#e0442e', '#1d6fe0', '#1f8a4c'];
 
-export function ScreenControl({ frame, frozen, setFrozen, strokes, setStrokes, setDraft, onTap, fallback }: {
+export function ScreenControl({ frame, frozen, setFrozen, strokes, setStrokes, setDraft, onTap, fallback, note = '', setNote }: {
   frame: ScreenFrame | null; frozen: boolean; setFrozen: (v: boolean) => void; strokes: Stroke[]; setStrokes: (s: Stroke[]) => void; setDraft: (s: Stroke | null) => void;
+  note?: string; setNote?: (v: string) => void;
   onTap: (x: number, y: number) => void; fallback: React.ReactNode;
 }) {
   const [mode, setMode] = useState<Mode>('watch');
@@ -147,6 +148,16 @@ export function ScreenControl({ frame, frozen, setFrozen, strokes, setStrokes, s
         <button type="button" className="btn btn-sm" disabled={!strokes.length} onClick={() => setStrokes([])} title="Clear your drawing from their screen">Clear</button>
         <button type="button" className="btn btn-sm" onClick={() => setBig(!big)}>{big ? 'Smaller' : 'Bigger'}</button>
       </div>
+      {/* Build Queue 892: a note of her own on their frozen screen (it changes there as she types, and is read aloud) */}
+      {setNote && (
+        <div className="pl-freeze-note">
+          <input type="text" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)}
+            placeholder={frozen ? 'Note on their frozen screen (optional)' : 'Note to show when you freeze (optional)'}
+            aria-label="Note on their frozen screen" title="Shows on their screen under 'Your teacher paused your screen' while it is frozen, and is read aloud" />
+          {note && <button type="button" className="btn btn-sm" onClick={() => setNote('')} title="Take the note off">Clear note</button>}
+          {!frozen && note && <button type="button" className="btn btn-sm btn-primary" onClick={() => setFrozen(true)}>Freeze with this note</button>}
+        </div>
+      )}
       {fresh ? (
         <div className={`pl-shot-box mode-${mode}`} ref={box} style={{ aspectRatio: `${w} / ${h}` }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <img src={frame!.img} alt="A live picture of the student's screen" draggable={false} />
@@ -175,6 +186,8 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
   // Build Queue 804 and 806: settings, freeze, drawing and taps go to their screen as soon as they change
   const [settings, setSettingsState] = useState<CheckInSettings>(() => fullSettings(startSettings));
   const [frozen, setFrozen] = useState(false);
+  const [note, setNote] = useState('');
+  const [allowLeave, setAllowLeave] = useState(false); // Build Queue 893
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [tap, setTap] = useState<LiveControl['tap']>();
   const [draft, setDraft] = useState<Stroke | null>(null);
@@ -183,7 +196,7 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
     readCode(code).then((c) => { if (c?.settings) setSettingsState(fullSettings(c.settings)); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
-  const ctl = useMemo<LiveControl>(() => ({ frozen, strokes: draft ? [...strokes, draft] : strokes, settings, tap, at: new Date().toISOString() }), [frozen, strokes, draft, settings, tap]);
+  const ctl = useMemo<LiveControl>(() => ({ frozen, note: note.trim() || undefined, allowLeave, strokes: draft ? [...strokes, draft] : strokes, settings, tap, at: new Date().toISOString() }), [frozen, note, allowLeave, strokes, draft, settings, tap]);
   useControlSender(studentId, ctl);
   const changeSettings = async (n: CheckInSettings) => {
     setSettingsState(n);
@@ -287,6 +300,12 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
           {/* Build Queue 829: the break countdown, beside Live */}
           {breakLeft !== null && <span className="pl-break-clock" aria-live="off" title="Break time left">Break {Math.floor(breakLeft / 60)}:{String(breakLeft % 60).padStart(2, '0')}</span>}
           {lastSeen && <span className="pl-sub">Updated {clock(lastSeen.toISOString())}</span>}
+          {session && !session.finishedAt && (
+            <button type="button" className={`btn btn-sm ${allowLeave ? 'btn-primary' : ''}`} onClick={() => setAllowLeave((v) => !v)}
+              title={allowLeave ? 'They can leave now (main menu and Leave for now are back). Click to keep them in the test again.' : 'Students can not leave until they answer every question. Click to let this student leave early.'}>
+              {allowLeave ? 'Leaving allowed' : 'Let them leave'}
+            </button>
+          )}
           <button type="button" className="btn btn-sm" onClick={onClose}>{closeLabel}</button>
         </div>
       </div>
@@ -355,6 +374,8 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
           frame={session?.finishedAt ? null : frame}
           frozen={frozen}
           setFrozen={setFrozen}
+          note={note}
+          setNote={setNote}
           strokes={strokes}
           setStrokes={setStrokes}
           setDraft={setDraft}

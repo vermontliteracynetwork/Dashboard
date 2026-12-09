@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { strokePath, type LiveControl } from '../lib/liveControl';
+import { speak } from './ReadAloud';
+import { useStore } from '../store/store';
 import './TeacherOverlay.css';
 
 // Build Queue 806: what the teacher's live view does on the student's screen during a Math check-in:
@@ -27,12 +29,31 @@ export default function TeacherOverlay({ ctl }: { ctl: LiveControl | null }) {
     const tm = window.setTimeout(() => setRing(null), 900);
     return () => window.clearTimeout(tm);
   }, [ctl?.tap]);
+  // Build Queue 892: her note on the frozen screen is read aloud once it has stopped changing for a moment
+  const tts = useStore((s) => s.students.find((x) => x.id === s.currentStudentId)?.ttsSettings);
+  const note = ctl?.frozen ? ctl.note?.trim() ?? '' : '';
+  const said = useRef('');
+  useEffect(() => {
+    if (!note) { said.current = ''; return; }
+    if (note === said.current) return;
+    const t = window.setTimeout(() => { said.current = note; speak(`Your teacher says: ${note}`, tts); }, 1500);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [note]);
   const strokes = ctl?.strokes ?? [];
   return (
     <>
       {ctl?.frozen && (
         <div className="to-freeze" data-teacher-overlay role="status" aria-live="polite">
-          <div className="to-freeze-card">Your teacher paused your screen. Look up at your teacher.</div>
+          <div className="to-freeze-card">
+            Your teacher paused your screen. Look up at your teacher.
+            {note && (
+              <div className="to-freeze-note">
+                <span>{note}</span>
+                <button type="button" className="to-freeze-listen" onClick={() => speak(`Your teacher says: ${note}`, tts)} aria-label="Listen to the note">🔊</button>
+              </div>
+            )}
+          </div>
         </div>
       )}
       {strokes.length > 0 && (

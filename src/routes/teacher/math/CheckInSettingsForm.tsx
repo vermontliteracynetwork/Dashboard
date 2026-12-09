@@ -33,7 +33,7 @@ export function CheckInSettingsForm({ settings, onChange, answered = 0, beforeSt
           // Build Queue 880 (her words: "Setting 1 would be like set at their current level based on prior assessments and
           // adaptive question sets ... 2, set just based on prior assessment to start. And 3, set at like a current level"):
           // where the first question is pitched. The assessment still adapts from there after every answer.
-          <label title={`Combined: halfway between the latest assessment and where the adaptive practice has them now (with 20 or more practice answers; otherwise the latest assessment). Latest assessment: where the last one ended. A level you pick: any grade equivalent. ${LEVEL_HELP}`}>
+          <label className="pl-wide" title={`Combined: halfway between the latest assessment and where the adaptive practice has them now (with 20 or more practice answers; otherwise the latest assessment). Latest assessment: where the last one ended. A level you pick: any grade equivalent. ${LEVEL_HELP}`}>
             Start at
             <select value={settings.startFrom === 'set' || (settings.startFrom === undefined && settings.startAt != null) ? 'set' : settings.startFrom ?? 'combined'}
               onChange={(e) => { const v = e.target.value as 'combined' | 'assessment' | 'set'; set({ startFrom: v, startAt: v === 'set' ? (settings.startAt ?? 3) : null }); }}>

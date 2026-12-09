@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import { speak } from '../../components/ReadAloud';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from './PlacementTask';
-import { DEFAULT_CHECKIN_SETTINGS, placementOwner } from '../../lib/mathPlacement';
+import { DEFAULT_CHECKIN_SETTINGS, breakLengths, placementOwner } from '../../lib/mathPlacement';
 import { isFresh, readCode, writeCode, type AssessmentCode } from '../../lib/assessmentCodes';
 import { getActiveTest, setActiveTest, startBreak, takeBreakReturn, type BreakOption } from '../../lib/assessmentBreak';
 import { startScreenShare } from '../../lib/screenShare';
@@ -15,7 +15,7 @@ import './PlacementTask.css';
 // window with a join code field; after the code, the student waits until the
 // teacher presses Start test, then question 1 appears in Quiz Mode's look.
 
-type Stage = 'code' | 'waiting' | 'test' | 'resume' | 'done';
+type Stage = 'code' | 'pick' | 'waiting' | 'test' | 'resume' | 'done';
 
 // Build Queue 808: every answer is also kept on this device, so a closed app, a lost connection or a lock out
 // never loses a question. The saved copy with more answers wins, and goes back up to the class data.
@@ -131,14 +131,32 @@ export default function AssessmentsApp() {
     return () => window.clearInterval(t);
   }, [stage, student?.id]);
 
-  const join = async () => {
-    if (!student || code.length !== 4 || busy) return;
+  // Build Queue 888: a shared code shows a button for each student on it
+  const [group, setGroup] = useState<AssessmentCode | null>(null);
+  useEffect(() => {
+    if (stage !== 'pick' || !group) return;
+    const t = window.setInterval(async () => {
+      const now = await readCode(group.code);
+      if (!now || now.status === 'closed') { setGroup(null); setStage('code'); setErr('Your teacher closed that code. Ask for a new one.'); return; }
+      if (now.group) setGroup(now);
+    }, 2000);
+    return () => window.clearInterval(t);
+  }, [stage, group?.code]);
+
+  const join = async (typed = code) => {
+    if (!student || typed.length !== 4 || busy) return;
     setBusy(true);
     setErr('');
-    const c = await readCode(code);
+    const c = await readCode(typed);
     setBusy(false);
     if (!c || c.status === 'closed' || !isFresh(c)) { setErr('That code did not work. Check the code with your teacher.'); return; }
-    if (c.forStudentId && c.forStudentId !== student.id) { setErr('That code is for someone else. Ask your teacher for your own code.'); return; }
+    if (c.group) {
+      setGroup(c);
+      setStage('pick');
+      speak('Tap your name.', tts);
+      return;
+    }
+    if (c.forStudentId && c.forStudentId !== student.id) { setErr(group ? 'That is not your name. Tap your own name.' : 'That code is for someone else. Ask your teacher for your own code.'); return; }
     if (c.joined && c.joined.studentId !== student.id) { setErr('Someone else already joined with that code. Ask your teacher for your own code.'); return; }
     const next = { ...c, joined: { studentId: student.id, name: student.name, at: new Date().toISOString() } };
     writeCode(next);
@@ -177,6 +195,7 @@ export default function AssessmentsApp() {
         saved={saved}
         autoStart
         code={joined.current?.code}
+        allowLeave={!!ctl?.allowLeave}
         closeBoardSignal={closeBoard}
         onBreakChoice={(o, minutes) => setPending(o ? { option: o, at: Date.now(), minutes } : null)}
         settings={{ ...DEFAULT_CHECKIN_SETTINGS, ...base, supports: { ...DEFAULT_CHECKIN_SETTINGS.supports, ...base?.supports }, breakChoices: { ...DEFAULT_CHECKIN_SETTINGS.breakChoices, ...base?.breakChoices } }}
@@ -235,6 +254,20 @@ export default function AssessmentsApp() {
                 ))}
               </div>
             </>
+          ) : stage === 'pick' && group ? (
+            <>
+              <div className="mp-prompt-row">
+                <h2 className="mp-title">Tap your name</h2>
+                <button type="button" className="mp-listen" onClick={() => speak('Tap your name.', tts)}>Listen</button>
+              </div>
+              {err && <p className="as-err" role="alert">{err}</p>}
+              <div className="as-names">
+                {(group.group ?? []).map((g) => (
+                  <button key={g.code} type="button" className="mp-key as-name" disabled={busy} onClick={() => join(g.code)}>{g.name}</button>
+                ))}
+              </div>
+              <button type="button" className="mp-idk" onClick={() => { setGroup(null); setErr(''); setCode(''); setStage('code'); }}>Back to the code</button>
+            </>
           ) : (
             <>
               <div className="mp-prompt-row">
@@ -242,6 +275,18 @@ export default function AssessmentsApp() {
                 <button type="button" className="mp-listen" onClick={() => speak('You are in! Wait for your teacher to press start.', tts)}>Listen</button>
               </div>
               <p className="mp-text-lg">Wait for your teacher to press Start. Your first question will show up here.</p>
+              {/* Build Queue 888: the settings their teacher picked for them */}
+              {joined.current?.settings && (() => {
+                const s = joined.current.settings;
+                const mins = breakLengths(s);
+                return (
+                  <ul className="as-mine" aria-label="Your test">
+                    <li>{s.maxItems} questions</li>
+                    <li>{s.breakEvery >= 3 ? `A break every ${s.breakEvery} questions (${mins.length > 1 ? `${mins[0]} to ${mins[mins.length - 1]}` : mins[0]} ${mins[mins.length - 1] === 1 ? 'minute' : 'minutes'})` : 'No breaks'}</li>
+                    {s.readQuestion && <li>Questions are read aloud</li>}
+                  </ul>
+                );
+              })()}
               <div className="as-wait" aria-hidden><span /><span /><span /></div>
             </>
           )}

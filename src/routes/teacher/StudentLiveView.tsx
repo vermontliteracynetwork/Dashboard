@@ -36,10 +36,11 @@ export default function StudentLiveView() {
   useWatchBeacon(student ? student.id : null);
   const frame = useScreenFrames(student ? student.id : null);
   const [frozen, setFrozen] = useState(false);
+  const [note, setNote] = useState(''); // Build Queue 892
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [tap, setTap] = useState<LiveControl['tap']>();
   const [draft, setDraft] = useState<Stroke | null>(null);
-  const ctl = useMemo<LiveControl>(() => ({ frozen, strokes: draft ? [...strokes, draft] : strokes, tap, at: new Date().toISOString() }), [frozen, strokes, draft, tap]);
+  const ctl = useMemo<LiveControl>(() => ({ frozen, note: note.trim() || undefined, strokes: draft ? [...strokes, draft] : strokes, tap, at: new Date().toISOString() }), [frozen, note, strokes, draft, tap]);
   useControlSender(student ? student.id : null, ctl);
 
   if (!student) {
@@ -109,6 +110,8 @@ export default function StudentLiveView() {
           <ScreenControl
             frame={frame}
             frozen={frozen}
+            note={note}
+            setNote={setNote}
             setFrozen={setFrozen}
             strokes={strokes}
             setStrokes={setStrokes}
