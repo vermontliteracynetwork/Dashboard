@@ -497,7 +497,7 @@ export default function HeistApp({ preview = false, onExit }: { preview?: boolea
             <Fx name="fireworks" size={160} />
             <div className="hh-reward-row"><Px src={SPR('yoga')} size={96} className="hh-dancing" /><Px src={SPR('azalea')} size={96} /><Px src={CHARS.rudolph.pic} size={120} /></div>
             <p className="hh-big-say">Detective title: <b>{titleOf(p)}</b></p>
-            <p>{p.guess === 'rudolph' ? 'You guessed the real thief before the reveal!' : 'The real thief was Rudolph. What a twist!'}</p>
+            <p>{p.guess === 'rudolph' ? 'You guessed the real boot taker before the reveal!' : 'The real boot taker was Rudolph. What a twist!'}</p>
             <p>{teamOf(p)}: {p.bork} Bork Points, {p.brain} Big Brain Points.</p>
             <p className="hh-reward-text">{cfg.reward ? `Your reward: ${cfg.reward}` : 'Your teacher will tell you your reward!'}</p>
           </Modal>
@@ -508,7 +508,6 @@ export default function HeistApp({ preview = false, onExit }: { preview?: boolea
         return (
           <Modal title="Sound" onClose={close}>
             <label className="hh-set">Sound effects <input type="range" min={0} max={100} value={Math.round(s.sfx * 100)} onChange={(e) => { setHeistSettings({ sfx: Number(e.target.value) / 100 }); force((n) => n + 1); }} /></label>
-            <label className="hh-set"><input type="checkbox" checked={s.voice} onChange={(e) => { setHeistSettings({ voice: e.target.checked }); force((n) => n + 1); }} /> Read the story aloud by itself</label>
             <label className="hh-set"><input type="checkbox" checked={s.fire} onChange={(e) => { setHeistSettings({ fire: e.target.checked }); force((n) => n + 1); }} /> Crackling fire on the case board</label>
           </Modal>
         );

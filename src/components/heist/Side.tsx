@@ -4,18 +4,25 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARS, CONTINENTS, COUNTRIES, DECO, ERRANDS, FLAG, SIDE_NARRATION, SPR, TOYS, TOY_ORDER, WEEKS } from '../../lib/heist/data';
 import { GYM_PLACES, SLOT_SYMBOLS, errandState, gymFound, gymRight, placesIn, spinsLeft, weekOf, type SlotPrize, type SlotSymbol } from '../../lib/heist/state';
 import type { ContinentId, HeistConfig, HeistProgress, Line } from '../../lib/heist/types';
-import { sayLine, sayPlain } from '../../lib/heist/voice';
+import { sayPlain } from '../../lib/heist/voice';
 import { hs } from '../../lib/heist/sounds';
+import { useSpoken, wordsOf } from './useSpoken';
 import { CandyBar, Fx, Listen, Modal, Px, reducedMotion } from './ui';
 import WorldMap from './WorldMap';
 import { MAP_W, MAP_H } from '../../lib/heist/map';
 
 function Narrate({ lines }: { lines: Line[] }) {
-  useEffect(() => { const t = window.setTimeout(() => sayLine(lines.map((l) => l.text).join(' '), 'narrator'), 300); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Build Queue 905: read aloud by itself, the words pop up as they are said, a tap shows them all.
+  const all = lines.map((l) => l.text).join(' ');
+  const spoken = useSpoken(all, 'narrator', false, 'narrate');
+  let at = 0;
   return (
-    <div className="hh-narrate">
-      {lines.map((l, i) => <p key={i}>{l.who !== 'narrator' && <b>{CHARS[l.who].name}: </b>}{l.text}</p>)}
-      <Listen text={lines.map((l) => l.text).join(' ')} />
+    <div className="hh-narrate" onClick={spoken.showAll}>
+      {lines.map((l, i) => {
+        const ws = wordsOf(l.text); const from = at; at += ws.length;
+        return <p key={i}>{l.who !== 'narrator' && <b>{CHARS[l.who].name}: </b>}{ws.map((w, j) => <span key={j} className={from + j < spoken.shown ? '' : 'wait'}>{w} </span>)}</p>;
+      })}
+      <Listen text={all} />
     </div>
   );
 }

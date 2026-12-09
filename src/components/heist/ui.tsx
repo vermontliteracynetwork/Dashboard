@@ -18,6 +18,8 @@ export function Listen({ text, label = 'Listen', className = '' }: { text: strin
 }
 
 export function Modal({ title, onClose, children, wide, className = '', listen }: { title: string; onClose?: () => void; children: ReactNode; wide?: boolean; className?: string; listen?: string }) {
+  // Build Queue 905: read-aloud is on by default for the whole quest, so a window with words to hear reads them as it opens.
+  useEffect(() => { if (!listen) return; const t = window.setTimeout(() => sayPlain(listen), 250); return () => window.clearTimeout(t); }, [listen]);
   return (
     <div className="hh-modal-back" role="dialog" aria-modal="true" aria-label={title}>
       <div className={`hh-modal${wide ? ' wide' : ''} ${className}`}>

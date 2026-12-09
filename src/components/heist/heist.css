@@ -436,8 +436,14 @@
 .hh-blizzard { position: fixed; inset: 64px 0 80px; z-index: 151; pointer-events: none; background-image: radial-gradient(#fff 2px, transparent 2.5px), radial-gradient(#fff 1.5px, transparent 2px); background-size: 70px 70px, 40px 40px; animation: hh-blizzard 2.5s linear infinite; opacity: 0.5; }
 
 /* the story backgrounds: sky, ground */
-.hh-bg-jail .hh-scene-sky { background: repeating-linear-gradient(90deg, #5b6475 0 60px, #667084 60px 120px); }
-.hh-bg-jail .hh-scene-ground { background: #6e5440; }
+.hh-tale-line span.wait { visibility: hidden; }
+.hh-tale-line span.in { display: inline-block; animation: hh-word-in 0.22s ease-out; white-space: pre; }
+@keyframes hh-word-in { from { opacity: 0; transform: translateY(6px) scale(0.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hh-tale-line span.in { animation: none; } }
+.hh-tale-wait { font-size: 18px; opacity: 0.75; align-self: center; min-height: 48px; display: inline-flex; align-items: center; }
+.hh-narrate span.wait { visibility: hidden; }
+.hh-bg-closet .hh-scene-sky { background: repeating-linear-gradient(90deg, #2e6b4a 0 40px, #3b7d58 40px 80px); }
+.hh-bg-closet .hh-scene-ground { background: #a5743f; }
 .hh-bg-snow .hh-scene-sky, .hh-bg-farm .hh-scene-sky { background: linear-gradient(#0f1a4a, #3a4b9a); }
 .hh-bg-snow .hh-scene-ground, .hh-bg-farm .hh-scene-ground { background: #f2f6ff url('/heist/tex/02_snow_drifts.png') repeat; background-size: 64px 64px; }
 .hh-bg-shoe .hh-scene-sky, .hh-bg-city .hh-scene-sky { background: linear-gradient(#3b1f5a, #b05a7a); }

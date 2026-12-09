@@ -1,4 +1,4 @@
-// Holiday Heist scenes: the story backgrounds, and the pictures the puzzles are counted from (the jail cell, the pizza
+// Holiday Heist scenes: the story backgrounds, and the pictures the puzzles are counted from (the sock closet, the pizza
 // slice, the sock drawer, the cookie plates, the penguin beach, the coordinate gifts) and the spot-the-difference
 // pictures. Drawn here in flat pixel colors with the quest sprites, so nothing needs a new image file.
 import { useState, type ReactNode } from 'react';
@@ -7,7 +7,7 @@ import type { BgId } from '../../lib/heist/types';
 import { sayPlain } from '../../lib/heist/voice';
 import { hs } from '../../lib/heist/sounds';
 
-const SNOWY: BgId[] = ['jail', 'snow', 'farm', 'ice', 'wind', 'stable', 'agency', 'london', 'paris', 'city', 'shoe'];
+const SNOWY: BgId[] = ['snow', 'farm', 'ice', 'wind', 'stable', 'agency', 'london', 'paris', 'city', 'shoe'];
 export function Scene({ bg, props = [], children }: { bg: BgId; props?: string[]; children?: ReactNode }) {
   return (
     <div className={`hh-scene hh-bg-${bg}`}>
@@ -37,25 +37,25 @@ const Img = ({ href, x, y, w, h, rot }: { href: string; x: number; y: number; w:
 export function CellScene() {
   const flake = DECO('trinket_15_snowflake'), cane = DECO('trinket_05_candy_cane'), sock = DECO('trinket_08_stocking');
   return (
-    <svg viewBox="0 0 320 200" className="hh-pic" role="img" aria-label="The jail cell">
-      <rect width="320" height="150" fill="#5b6475" />
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <rect key={i} x={i * 40} y="0" width="38" height="150" fill="#667084" opacity={i % 2 ? 0.6 : 0.9} />)}
-      <rect y="150" width="320" height="50" fill="#6e5440" />
-      {/* the door with 3 candy canes on hooks */}
-      <rect x="18" y="40" width="70" height="110" fill="#3a3f4b" stroke="#2a0f0f" strokeWidth="3" />
+    <svg viewBox="0 0 320 200" className="hh-pic" role="img" aria-label="Santa's sock closet">
+      <rect width="320" height="150" fill="#2e6b4a" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <rect key={i} x={i * 40} y="0" width="20" height="150" fill="#c8102e" opacity="0.35" />)}
+      <rect y="150" width="320" height="50" fill="#a5743f" />
+      {/* the closet door with 3 candy canes on hooks */}
+      <rect x="18" y="40" width="70" height="110" fill="#8a4b1c" stroke="#2a0f0f" strokeWidth="3" />
       {[0, 1, 2].map((i) => <Thing key={i} x={24 + i * 21} y={46} w={20} h={26} name="Candy cane"><Img href={cane} x={24 + i * 21} y={46} w={20} /></Thing>)}
       <rect x="70" y="92" width="10" height="16" fill="#e8b04a" stroke="#2a0f0f" strokeWidth="2" />
-      {/* the barred window with 3 snowflakes */}
+      {/* the round window with 3 snowflakes */}
       <Thing x={120} y={18} w={84} h={60} name="Window">
         <rect x="120" y="18" width="84" height="60" fill="#14205a" stroke="#2a0f0f" strokeWidth="3" />
-        {[0, 1, 2, 3].map((i) => <rect key={i} x={132 + i * 18} y="18" width="5" height="60" fill="#9aa3b5" />)}
+        <rect x="160" y="18" width="4" height="60" fill="#f7ead0" /><rect x="120" y="46" width="84" height="4" fill="#f7ead0" />
       </Thing>
       {[[126, 24], [158, 46], [184, 26]].map(([x, y], i) => <Thing key={i} x={x} y={y} w={16} h={16} name="Snowflake"><Img href={flake} x={x} y={y} w={16} /></Thing>)}
       {/* 2 snowflakes painted on the floor */}
       {[[118, 168], [250, 176]].map(([x, y], i) => <Thing key={i} x={x} y={y} w={20} h={20} name="Snowflake painted on the floor"><Img href={flake} x={x} y={y} w={20} /></Thing>)}
-      {/* the bed with a sock on it */}
-      <rect x="214" y="118" width="96" height="26" fill="#7a1c1c" stroke="#2a0f0f" strokeWidth="3" />
-      <rect x="214" y="110" width="26" height="12" fill="#f7ead0" stroke="#2a0f0f" strokeWidth="2" />
+      {/* the laundry basket with a sock on it */}
+      <rect x="222" y="112" width="80" height="36" rx="6" fill="#d9a35b" stroke="#2a0f0f" strokeWidth="3" />
+      {[0, 1, 2, 3].map((i) => <rect key={i} x={230 + i * 18} y="116" width="6" height="28" fill="#b07a36" />)}
       <Thing x={262} y={98} w={22} h={22} name="Sock"><Img href={sock} x={262} y={98} w={22} /></Thing>
       {/* Yoga, asleep, with a sock on his head */}
       <Img href={SPR('yoga')} x={150} y={118} w={44} />

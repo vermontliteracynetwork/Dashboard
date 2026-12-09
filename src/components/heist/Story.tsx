@@ -1,10 +1,13 @@
 // Holiday Heist story screen (plan: "every story moment plays here first, like the Scratch game: a full-screen scene,
 // characters, and one narration or speech bubble at a time, with Back and Next"). Every line is read aloud as it
 // appears, with the word being read lit up. Talking to a witness and using items happen here too.
+// Build Queue 905: read-aloud is always on, the words pop up as they are said, a tap anywhere shows the whole line,
+// and there is no Skip: Next only comes once the whole line is showing.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARS, ITEMS } from '../../lib/heist/data';
 import type { BgId, CharId, ItemId, Line, Talk, UseItem } from '../../lib/heist/types';
-import { sayLine, stopLine } from '../../lib/heist/voice';
+import { stopLine } from '../../lib/heist/voice';
+import { useSpoken } from './useSpoken';
 import { hs } from '../../lib/heist/sounds';
 import { ItemTray, Px, useItemPick } from './ui';
 import { Scene } from './scenes';
@@ -27,21 +30,19 @@ export default function Story({ lines, bg, props, cast, title, onDone, talk, use
   const [queue, setQueue] = useState<Line[]>(lines);
   const [idx, setIdx] = useState(0);
   const [phase, setPhase] = useState<'lines' | 'act'>(lines.length ? 'lines' : interactive ? 'act' : 'lines');
-  const [word, setWord] = useState(-1);
   const [picked, setPicked] = useItemPick();
   const [used, setUsed] = useState(false);
+  const [playId, setPlayId] = useState(0);
   const line = phase === 'lines' ? queue[idx] : undefined;
+  const spoken = useSpoken(line?.text, line?.who ?? 'narrator', line?.fr, `${playId}-${idx}-${phase}`);
+  const word = spoken.word;
 
   useEffect(() => { if (!lines.length && !interactive) onDone(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!line) return;
-    setWord(-1);
-    sayLine(line.text, line.who, { fr: line.fr, onWord: setWord });
-  }, [line, idx]);
   useEffect(() => () => stopLine(), []);
 
-  const play = (ls: Line[]) => { if (!ls.length) return; setQueue(ls); setIdx(0); setPhase('lines'); };
+  const play = (ls: Line[]) => { if (!ls.length) return; setQueue(ls); setIdx(0); setPhase('lines'); setPlayId((n) => n + 1); };
   const next = () => {
+    if (!spoken.full) { spoken.showAll(); return; }
     hs('festive-click', 0.5);
     if (idx < queue.length - 1) { setIdx(idx + 1); return; }
     stopLine();
@@ -80,17 +81,18 @@ export default function Story({ lines, bg, props, cast, title, onDone, talk, use
   useEffect(() => { const el = logRef.current; if (el) el.scrollTop = el.scrollHeight; }, [idx, phase, queue]);
   const say = (l: Line, i: number) => {
     const live = phase === 'lines' && i === idx;
+    const show = live ? spoken.shown : Number.MAX_SAFE_INTEGER;
     return (
       <p key={`${i}-${l.text.slice(0, 12)}`} className={`hh-tale-line${live ? ' live' : ''}${l.who === 'narrator' ? '' : ' speech'}`} aria-live={live ? 'polite' : undefined}>
         {l.who !== 'narrator' && <b className="hh-tale-who">{CHARS[l.who].name}:</b>}{' '}
-        {l.text.split(/\s+/).map((w, j) => <span key={j} className={`${live && j === word ? 'hl' : ''}${isKey(w) ? ' key' : ''}`}>{w} </span>)}
+        {l.text.split(/\s+/).filter(Boolean).map((w, j) => <span key={j} className={`${live && j === word ? 'hl' : ''}${isKey(w) ? ' key' : ''}${j < show ? (live ? ' in' : '') : ' wait'}`}>{w} </span>)}
       </p>
     );
   };
   // her inspiration (902): a retro text adventure. A framed panel, the place name on top, the story so far as text,
   // names and items in blue, and a > prompt with what you can do next.
   return (
-    <div className="hh-story" role="dialog" aria-label={title ?? 'Story'}>
+    <div className="hh-story" role="dialog" aria-label={title ?? 'Story'} onClick={() => { if (line && !spoken.full) spoken.showAll(); }}>
       <Scene bg={bg} props={props}>
         <div className="hh-stage">
           {stage.map((c) => {
@@ -116,7 +118,7 @@ export default function Story({ lines, bg, props, cast, title, onDone, talk, use
         <div className="hh-tale-frame">
           <div className="hh-tale-head">
             <h2 className="hh-tale-title">{title ?? 'The Holiday Heist'}</h2>
-            {line && <button type="button" className="hh-tale-listen" aria-label="Read it again" onClick={() => sayLine(line.text, line.who, { fr: line.fr, onWord: setWord, force: true })}>🔊</button>}
+            {line && <button type="button" className="hh-tale-listen" aria-label="Read it again" onClick={(e) => { e.stopPropagation(); spoken.replay(); }}>🔊</button>}
           </div>
           <div className="hh-tale-log" ref={logRef}>
             {log.map(say)}
@@ -129,9 +131,10 @@ export default function Story({ lines, bg, props, cast, title, onDone, talk, use
           <div className="hh-tale-prompt">
             {phase === 'lines' ? (
               <>
-                <button type="button" className="hh-cmd go" onClick={next}><i>&gt;</i> {idx < queue.length - 1 ? 'Next' : interactive && !used ? 'Look around' : 'Go on'}</button>
-                <button type="button" className="hh-cmd" onClick={back} disabled={idx === 0}><i>&gt;</i> Back</button>
-                {!interactive && queue.length > 2 && <button type="button" className="hh-cmd" onClick={() => { stopLine(); onDone(); }}><i>&gt;</i> Skip</button>}
+                {spoken.full
+                  ? <button type="button" className="hh-cmd go" onClick={(e) => { e.stopPropagation(); next(); }}><i>&gt;</i> {idx < queue.length - 1 ? 'Next' : interactive && !used ? 'Look around' : 'Go on'}</button>
+                  : <span className="hh-tale-wait">Listen... or tap to see it all</span>}
+                <button type="button" className="hh-cmd" onClick={(e) => { e.stopPropagation(); back(); }} disabled={idx === 0}><i>&gt;</i> Back</button>
                 <span className="hh-tale-count">{idx + 1} of {queue.length}</span>
               </>
             ) : (

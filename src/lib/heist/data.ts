@@ -22,7 +22,7 @@ export const CHARS: Record<CharId, CharDef> = {
   narrator: { name: 'Narrator', pic: '', voice: 'hh_narrator', rate: 0.95, pitch: 1 },
   yoga: { name: 'Yoga', pic: SPR('yoga'), voice: 'hh_yoga', rate: 1.15, pitch: 1.3 },
   azalea: { name: 'Azalea', pic: SPR('azalea'), voice: 'hh_azalea', rate: 0.9, pitch: 0.92 },
-  chief: { name: 'Security Chief', pic: SPR('chief'), voice: 'hh_chief', rate: 0.95, pitch: 0.8 },
+  chief: { name: 'Head Elf', pic: SPR('elf'), voice: 'hh_chief', rate: 0.95, pitch: 0.8 },
   santa: { name: 'Santa', pic: SPR('santa'), voice: 'hh_santa', rate: 0.9, pitch: 0.75 },
   gingerbread: { name: 'Gingerbread Man', pic: SPR('gingerbread'), voice: 'hh_ginger', rate: 1.15, pitch: 1.1, suspect: true },
   cryptoelf: { name: 'Crypto Elf', pic: SPR('cryptoelf'), voice: 'hh_crypto', rate: 1.15, pitch: 1.2, suspect: true },
@@ -50,14 +50,14 @@ export interface ItemDef { name: string; pic: string; desc: string; use: string 
 export const ITEMS: Record<ItemId, ItemDef> = {
   badge: { name: 'Detective Badge', pic: ITEM_PIC('detective_badge'), desc: 'Azalea printed it for you. Witnesses only talk to real detectives.', use: 'Show it to witnesses in Case 2.' },
   cast: { name: 'Plaster Boot Print', pic: ITEM_PIC('plaster_boot_print'), desc: 'A plaster cast of the frosty print. It is a split hoof.', use: 'Match it to prints in Case 3.' },
-  ring: { name: 'Decoder Ring', pic: ITEM_PIC('decoder_ring'), desc: 'Turn the inner ring to a number, then move each letter back that many places.', use: "Decode the thief's notes in Case 4." },
+  ring: { name: 'Decoder Ring', pic: ITEM_PIC('decoder_ring'), desc: 'Turn the inner ring to a number, then move each letter back that many places.', use: "Decode the boot taker's notes in Case 4." },
   photo: { name: 'Torn Photo', pic: ITEM_PIC('torn_photo'), desc: 'The top half of a photo. Something red is glowing in it.', use: 'Tape it back together in Case 6.' },
   fixedphoto: { name: 'Fixed Photo', pic: ITEM_PIC('fixed_photo'), desc: 'A blurry figure with a bright red nose, wearing big black boots.', use: 'A big clue for the finale.' },
   tape: { name: 'Tape', pic: ITEM_PIC('tape'), desc: 'Sticky and strong.', use: 'Fix the Torn Photo in Case 6.' },
   goggles: { name: 'Snow Goggles', pic: ITEM_PIC('snow_goggles'), desc: 'For seeing in a blizzard.', use: 'Put them on Yoga in Antarctica.' },
   scroll: { name: 'Password Scroll', pic: ITEM_PIC('password_scroll'), desc: 'Every daily challenge adds one letter.', use: 'The Master Password in Case 6.' },
   key: { name: 'Stable Key', pic: ITEM_PIC('stable_key'), desc: 'It opens the Reindeer Stable at the North Pole.', use: 'The finale.' },
-  cane: { name: 'Candy Cane', pic: DECO('trinket_05_candy_cane'), desc: 'From the hooks in Elf Jail.', use: 'Someone in France loves candy canes.' },
+  cane: { name: 'Candy Cane', pic: DECO('trinket_05_candy_cane'), desc: "From the hooks in Santa's sock closet.", use: 'Someone in France loves candy canes.' },
   croissant: { name: 'Croissant', pic: ITEM_PIC('croissant'), desc: 'Warm, flaky, and hidden on the dashboard.', use: 'It opens a secret tunnel from France.' },
   hotsauce: { name: 'Hot Sauce', pic: ITEM_PIC('hot_sauce'), desc: 'From the taco stand in Mexico.', use: 'Yoga offers it to everyone. Nobody wants it.' },
   mappiece: { name: 'Map Pieces', pic: ITEM_PIC('map_piece'), desc: 'One for every continent you land on.', use: 'Four pieces show every route on the map.' },
@@ -136,21 +136,23 @@ export const placeOf = (s: StopId) => (s === 'stable' ? 'np' : s);
 
 // ---------------------------------------------------------------- cases
 export const CASES: CaseDef[] = [
-  { no: 1, title: 'Framed!', clears: [] },
+  { no: 1, title: 'Suspect Number One', clears: [] },
   { no: 2, title: 'The Scene of the Sniff', clears: ['snowman', 'gingerbread'], ending: [
     { who: 'narrator', text: 'Back at the Agency, Azalea pinned the clues to her evidence board.' },
-    { who: 'azalea', text: 'The thief has hooves. The Snowman has no feet. The Gingerbread Man has tiny feet.' },
+    { who: 'azalea', text: 'The boot taker has hooves. The Snowman has no feet. The Gingerbread Man has tiny feet.' },
     { who: 'narrator', text: 'She drew two big red X\'s.' },
     { who: 'azalea', text: 'Two suspects cleared. Four to go.' },
   ] },
   { no: 3, title: 'Elf Encryption', clears: [], ending: [
     { who: 'narrator', text: 'Azalea added the decoded words to the board: WARM. SAFE.' },
-    { who: 'azalea', text: '"The boots are warm and safe." Our thief is taking good care of them.' },
+    { who: 'azalea', text: '"The boots are warm and safe." Our boot taker is taking good care of them.' },
   ] },
   { no: 4, title: 'Christmas Eve Panic', clears: ['cryptoelf', 'influencer'], opening: [
     { who: 'narrator', text: 'It was almost Christmas Eve, and Santa still had no boots.' },
+    { who: 'narrator', text: 'Santa reached for his spare boots, the two loaves of bread. They were gone. Yoga had crumbs on his face.' },
+    { who: 'yoga', text: 'I panicked. They smelled AMAZING.' },
     { who: 'santa', text: "I'll fly in my socks." },
-    { who: 'narrator', text: 'His toes were freezing. Yoga lent Santa his own slippers. They were chewed. And wet.' },
+    { who: 'narrator', text: 'His toes were chilly. Yoga lent Santa his own slippers. They were chewed. And wet.' },
     { who: 'narrator', text: 'Santa wore them anyway.' },
     { who: 'azalea', text: 'We have to hurry.' },
     { who: 'narrator', text: 'She pulled out the Decoder Ring.' },
@@ -163,9 +165,9 @@ export const CASES: CaseDef[] = [
   { no: 5, title: 'Nobody Did It?!', clears: ['roomba', 'cousin'], opening: [
     { who: 'narrator', text: 'Christmas was over. The presents were opened. But the boots were still missing.' },
     { who: 'narrator', text: 'Yoga lay on the floor of the plane.' },
-    { who: 'yoga', text: "We're never going to find them. I'm going on the Naughty List. Goodbye, world." },
+    { who: 'yoga', text: "We're never going to find them. Santa will wear bread on his feet FOREVER. This is the saddest day of my whole life." },
     { who: 'narrator', text: 'Azalea patted his head.' },
-    { who: 'azalea', text: 'Get up, you dramatic dog. We have two suspects left.' },
+    { who: 'azalea', text: 'Get up, you dramatic dog. You said that about bath day too. We have two suspects left.' },
   ], ending: [
     { who: 'narrator', text: 'At the Agency, Azalea crossed out the last two suspects.' },
     { who: 'azalea', text: "Santa's Roomba was cleaning the Great Wall. The Grinch's cousin was baking cookies." },
@@ -183,43 +185,45 @@ const N = (text: string): Line => ({ who: 'narrator', text });
 const Y = (text: string): Line => ({ who: 'yoga', text });
 const Z = (text: string): Line => ({ who: 'azalea', text });
 const L = (who: CharId, text: string): Line => ({ who, text });
-const ring = (stop: StopId): Stop['tasks'][number] => ({ id: `${stop}-ring`, kind: 'puzzle', puzzle: `ring-${stop}`, label: "Decode the thief's note", detail: 'Drag the Decoder Ring onto the note', gives: ['photo'] });
+const ring = (stop: StopId): Stop['tasks'][number] => ({ id: `${stop}-ring`, kind: 'puzzle', puzzle: `ring-${stop}`, label: "Decode the boot taker's note", detail: 'Drag the Decoder Ring onto the note', gives: ['photo'] });
 const tapeGoggles: ItemId[] = ['tape', 'goggles'];
 const toAq = (label: string, pic: string): Choice[] => [{ id: 'aq', label, to: 'aq', pic, points: 'brain' }];
 
 export const STOPS: Record<StopId, Stop> = {
   np: {
-    id: 'np', caseNo: 1, title: 'Elf Jail', bg: 'jail', props: [], cast: ['yoga', 'azalea', 'chief'],
+    id: 'np', caseNo: 1, title: "Santa's Sock Closet", bg: 'closet', props: [], cast: ['yoga', 'azalea', 'chief'],
     intro: [
-      N('It was a quiet night at the North Pole. Too quiet.'),
-      N('Then a scream came from Santa\'s closet.'), L('santa', 'MY BOOTS! MY BOOTS ARE GONE!'),
-      N('Elf Security burst in. They found a dog asleep in a pile of socks.'),
+      N('It was a quiet night at the North Pole. Too quiet. Even the snow was tiptoeing.'),
+      N('Then a very loud "HO HO NOOOO!" came from Santa\'s sock closet.'), L('santa', 'MY BOOTS! MY FAVORITE BOOTS ARE GONE!'),
+      N('The Head Elf ran in with a clipboard. The Head Elf always has a clipboard. He found a dog asleep in a giant pile of socks.'),
       N('The dog was Yoga. He was snoring. He was drooling. He had a sock on his head.'),
-      L('chief', 'Yoga, you are under arrest for stealing Santa\'s boots.'),
-      Y('BORK?! I didn\'t steal them! I only SNIFFED them!'),
-      N('Nobody believed him. They locked Yoga in Elf Jail.'),
-      N('Then a cat climbed through the jail window. It was Azalea, the smartest cat at the North Pole.'),
-      Z('Sniffing boots is gross. But you are not a thief. Let\'s get you out.'),
+      L('chief', 'Aha! Dog fur on the boot box! Yoga, you are Suspect Number One!'),
+      N('He stuck a big gold sticker on Yoga\'s nose. It said SUSPECT NUMBER ONE.'),
+      Y('BORK?! I didn\'t take them! I only SNIFFED them! A little! Okay, a lot!'),
+      N('Then Santa sneezed so hard that the closet door slammed shut. CLICK went the silly sock lock. Yoga was stuck inside with 4,000 socks.'),
+      N('A cat popped her head through the little round window. It was Azalea, the smartest cat at the North Pole.'),
+      Z('Sniffing boots is gross. But you are not a boot taker. Let\'s get you out of there.'),
     ],
     tasks: [
-      { id: 'np-lock', kind: 'puzzle', puzzle: 'np-lock', label: 'Escape the cell', detail: 'Count the pictures on the padlock', gives: ['cane'], after: [N('CLICK. The lock popped open. A candy cane dropped off its hook.'), Y('FREEDOM! I mean... thank you.')] },
-      { id: 'np-chief', kind: 'talk', label: 'Question the Security Chief', detail: 'Tap questions in his bubble', needs: ['np-lock'], talk: { who: 'chief', questions: [
-        { q: 'Why me?', a: [L('chief', 'Your fur was on the boot box.'), Y('My fur is on EVERYTHING.')] },
-        { q: 'When did the boots vanish?', a: [L('chief', 'At 9:00 p.m.')] },
+      { id: 'np-lock', kind: 'puzzle', puzzle: 'np-lock', label: 'Open the sock closet', detail: 'Count the pictures on the sock lock', gives: ['cane'], after: [N('CLICK. The lock popped open. A candy cane dropped off its hook. Yoga tumbled out with 12 socks stuck to his fur.'), Y('FREEDOM! I mean... thank you.')] },
+      { id: 'np-chief', kind: 'talk', label: 'Question the Head Elf', detail: 'Tap questions in his bubble', needs: ['np-lock'], talk: { who: 'chief', questions: [
+        { q: 'Why me?', a: [L('chief', 'Your fur was on the boot box. I wrote it down. On my clipboard.'), Y('My fur is on EVERYTHING. It is on the ceiling. Nobody knows how.')] },
+        { q: 'When did the boots go missing?', a: [L('chief', 'At 9:00 p.m. exactly. I checked my clipboard twice.')] },
         { q: 'Was anything else weird?', key: true, a: [L('chief', "There were frosty hoofprints by the closet. But dogs don't have hooves... do they?"), Y('I have PAWS. Look at my beautiful paws.')] },
       ] } },
       { id: 'np-badge', kind: 'app', app: 'assess', label: 'Get your Detective Badge', detail: 'Add the Assessments app to your dashboard', gives: ['badge'], after: [Z('Detectives need a badge. You added my badge scanner, so here you go.'), N('A shiny Detective Badge printed out.')] },
     ],
     outro: [
-      L('chief', 'Fine. You have until January 4 to find the real thief. If you don\'t, you\'re on the Naughty List forever.'),
-      N('Yoga gulped. Azalea pointed at the hoofprints. They led right off the edge of the map.'),
+      L('chief', 'Fine. You have until January 4 to find the real boot taker. If you don\'t, Santa has to wear his spare boots.'),
+      Y('What are his spare boots?'), L('chief', 'Two loaves of bread.'), Y('...I would eat those.'),
+      N('Azalea pointed at the hoofprints. They led right off the edge of the map.'),
     ],
     choices: [
       { id: 'ca', label: "Follow the smell with Yoga's nose", to: 'ca', pic: SPR('yoga'), points: 'bork' },
       { id: 'us', label: 'Check the security cams with Azalea', to: 'us', pic: SPR('azalea'), points: 'brain' },
     ],
     toy: 'telephone',
-    azaleaTip: 'The lock has 4 pictures. Count each one in this cell.',
+    azaleaTip: 'The lock has 4 pictures. Count each one in this closet.',
   },
   ca: {
     id: 'ca', caseNo: 2, title: 'Canada', bg: 'snow', props: ['lm_maple', 'lm_tree'], cast: ['yoga', 'azalea', 'gingerbread'],
@@ -237,7 +241,7 @@ export const STOPS: Record<StopId, Stop> = {
         { q: 'Did you take the boots?', a: [L('gingerbread', 'ME? Look at these tiny feet, folks! Tiny little nubs!')] },
       ] } },
       { id: 'ca-math', kind: 'questions', count: 20, setByTeacher: true, label: 'Power the Sniff-o-Meter', detail: 'Answer 20 math questions in your math game', after: [Z('My Sniff-o-Meter runs on math. It is fully charged.')] },
-      { id: 'ca-cast', kind: 'puzzle', puzzle: 'bootprint-ca', label: 'Make a boot print cast', detail: 'Which outline matches the frosty print?', gives: ['cast'], after: [Z('Look. A hoof. Not a paw.'), Y('SO IT WASN\'T ME!'), N('He did three happy spins and fell in the pond.')] },
+      { id: 'ca-cast', kind: 'puzzle', puzzle: 'bootprint-ca', label: 'Make a boot print cast', detail: 'Which outline matches the frosty print?', gives: ['cast'], after: [Z('Look. A hoof. Not a paw.'), Y('SO IT WASN\'T ME!'), N('He did three happy spins and slid across the pond on his belly like a furry hockey puck.')] },
     ],
     outro: [], choices: [
       { id: 'gb', label: 'Follow the tea smell', to: 'gb', pic: DECO('trinket_19_cocoa'), points: 'brain' },
@@ -250,7 +254,7 @@ export const STOPS: Record<StopId, Stop> = {
     intro: [
       N('The plane landed on top of the biggest shoe store in the world.'),
       N('Yoga pressed his nose on the window.'), Y('So. Many. Shoes. This is heaven.'),
-      Z('Focus. This store has security cameras. If the thief flew past, the cams saw it.'),
+      Z('Focus. This store has security cameras. If the boot taker flew past, the cameras saw it.'),
       N('But the camera room was locked. A sign said: "Password is hidden in your music."'),
     ],
     tasks: [
@@ -258,10 +262,10 @@ export const STOPS: Record<StopId, Stop> = {
       { id: 'us-cams', kind: 'puzzle', puzzle: 'us-cams', label: 'Watch the footage', detail: 'Find 5 differences between 8:59 and 9:01', needs: ['us-paw'] },
       { id: 'us-snowman', kind: 'talk', label: 'Interview the Snowman', detail: 'Show him your badge first', talk: { who: 'snowman', needs: 'badge', gate: [L('snowman', 'I d-d-don\'t talk to strangers. Are you even detectives?')], questions: [
         { q: 'Did you take the boots?', key: true, a: [L('snowman', 'I couldn\'t take boots. I don\'t even have feet!')] },
-        { q: 'Why are you melting?', a: [L('snowman', 'I\'m n-n-nervous! Detectives make me sweat.')] },
+        { q: 'Why are you melting?', a: [L('snowman', 'I\'m n-n-nervous! Detectives make me drippy.')] },
         { q: 'Did you see anything?', a: [L('snowman', 'A red glow on the roof. Then frost everywhere.')] },
       ] } },
-      { id: 'us-cast', kind: 'puzzle', puzzle: 'bootprint-us', label: 'Make a boot print cast', detail: 'Which outline matches the frosty print?', gives: ['cast'], after: [Z('A hoof. Our thief has hooves.')] },
+      { id: 'us-cast', kind: 'puzzle', puzzle: 'bootprint-us', label: 'Make a boot print cast', detail: 'Which outline matches the frosty print?', gives: ['cast'], after: [Z('A hoof. Our boot taker has hooves.')] },
     ],
     outro: [], choices: [
       { id: 'it', label: 'The pizza box clue', to: 'it', pic: SPR('lm_pizza'), points: 'bork' },
@@ -284,16 +288,16 @@ export const STOPS: Record<StopId, Stop> = {
     intro: [
       N('The plane landed in London, right next to a giant clock called Big Ben.'), N('BONG. BONG. BONG.'),
       N('Yoga covered his ears.'), Y('WHY IS THE CLOCK YELLING?'),
-      N('Azalea spotted frost on the clock\'s face.'), Z('The thief flew right past here.'),
+      N('Azalea spotted frost on the clock\'s face.'), Z('The boot taker flew right past here.'),
       N('A note was frozen to the clock. It said: "Left at 2:15. Flew 3 hours."'),
     ],
     tasks: [
       { id: 'gb-print', kind: 'use', label: 'Match the print', detail: 'Drag the Plaster Boot Print onto the frosty print', use: { item: 'cast', target: 'the frosty print on the clock', prop: SPR('lm_hoofprint'), result: [N('It fits! The clock tower door creaked open.')] } },
-      { id: 'gb-clock', kind: 'puzzle', puzzle: 'gb-clock', label: 'When did the thief land?', detail: 'Move the hands on the clock', needs: ['gb-print'] },
+      { id: 'gb-clock', kind: 'puzzle', puzzle: 'gb-clock', label: 'When did the boot taker land?', detail: 'Move the hands on the clock', needs: ['gb-print'] },
       { id: 'gb-ring', kind: 'puzzle', puzzle: 'gb-ring', label: 'Turn the cipher wheel', detail: 'The landing hour sets the wheel', needs: ['gb-clock'], gives: ['ring'] },
       { id: 'gb-alchemy', kind: 'time', app: '/student/alchemy', minutes: 10, setByTeacher: true, label: "Give Azalea's brain a break", detail: 'Play Alchemy for 10 minutes', after: [Z('My brain needed that.')] },
     ],
-    outro: [Y('Warm? The thief wants to be warm? ME TOO. I love warm.'), Z('Somewhere hot. Pyramids, or a safari?')],
+    outro: [Y('Warm? The boot taker wants to be warm? ME TOO. I love warm.'), Z('Somewhere hot. Pyramids, or a safari?')],
     choices: [
       { id: 'eg', label: 'Pyramids', to: 'eg', pic: SPR('lm_pyramid'), points: 'brain' },
       { id: 'ke', label: 'Safari', to: 'ke', pic: SPR('giraffe'), points: 'bork' },
@@ -333,7 +337,7 @@ export const STOPS: Record<StopId, Stop> = {
     id: 'it', caseNo: 3, title: 'Italy', bg: 'rome', props: ['lm_pizza'], cast: ['yoga', 'azalea', 'influencer'],
     intro: [
       N('The plane landed in Rome, next to a pizza shop.'),
-      N('The Reindeer influencer was there, filming a livestream.'), L('influencer', 'Hey besties! Smash that like button!'),
+      N('The Reindeer influencer was there, filming a livestream.'), L('influencer', 'Hey besties! Tap that like button! Tap it like a happy hoof!'),
       Z('She has hooves. Suspicious.'), Y('She has PIZZA. Also suspicious.'),
     ],
     tasks: [
@@ -341,7 +345,7 @@ export const STOPS: Record<StopId, Stop> = {
       { id: 'it-song', kind: 'song', setByTeacher: true, label: 'Find the new song', detail: 'Open the new song in the Music app', after: [L('influencer', 'My new song has a secret code. Count the toppings!')] },
       { id: 'it-pizza', kind: 'puzzle', puzzle: 'it-pizza', label: 'The pizza code', detail: 'Count the toppings on the slice', needs: ['it-song'], gives: ['ring'], after: [N('Her phone unlocked. A message from a stranger said: WARM SAFE.')] },
     ],
-    outro: [N('The livestream showed the time: 9:00 p.m. on the night of the crime.'), Z('She was live the whole time. Not our thief.')],
+    outro: [N('The livestream showed the time: 9:00 p.m. on the night the boots went missing.'), Z('She was live the whole time. Not our boot taker.')],
     choices: [
       { id: 'cn', label: 'The Great Wall', to: 'cn', pic: SPR('lm_wall'), points: 'brain' },
       { id: 'jp', label: 'Sushi', to: 'jp', pic: SPR('lm_sushi'), points: 'bork' },
@@ -352,11 +356,11 @@ export const STOPS: Record<StopId, Stop> = {
     id: 'no', caseNo: 3, title: 'Norway', bg: 'farm', props: ['lm_barn'], cast: ['yoga', 'azalea', 'reindeer'],
     intro: [
       N('The plane landed at a snowy reindeer farm in Norway. There were reindeer everywhere.'),
-      N("Yoga's eyes went huge."), Y('SO MANY HOOVES. ARREST THEM ALL.'),
-      Z("We can't arrest a whole farm. Let's find out who was where."),
+      N("Yoga's eyes went huge."), Y('SO MANY HOOVES. I MUST SNIFF THEM ALL.'),
+      Z("You can't sniff a whole farm. Let's find out who was where."),
     ],
     tasks: [
-      { id: 'no-logic', kind: 'puzzle', puzzle: 'no-logic', label: 'Who sleeps where?', detail: 'Put each reindeer in a stall', after: [Z('All three were asleep. The thief is not here.')] },
+      { id: 'no-logic', kind: 'puzzle', puzzle: 'no-logic', label: 'Who sleeps where?', detail: 'Put each reindeer in a stall', after: [Z('All three were asleep. The boot taker is not here.')] },
       { id: 'no-plot', kind: 'puzzle', puzzle: 'no-plot', label: 'Plot the hoofprints', detail: 'Put the points on the grid', needs: ['no-logic'], gives: ['ring'] },
       { id: 'no-game', kind: 'game', count: 1, setByTeacher: true, label: 'Play the set game', detail: 'Finish a round of your set Arcade game' },
     ],
@@ -375,7 +379,7 @@ export const STOPS: Record<StopId, Stop> = {
       ring('eg'),
       { id: 'eg-math', kind: 'questions', count: 15, setByTeacher: true, label: 'Math in the pyramid', detail: 'Answer 15 math questions' },
     ],
-    outro: [Y('THE THIEF IS A FROG?!'), Z('No. FROG decodes to COLD. Keep up.')],
+    outro: [Y('THE BOOT TAKER IS A FROG?!'), Z('No. FROG decodes to COLD. Keep up.')],
     choices: [{ id: 'br', label: 'Fly west to Brazil', to: 'br', pic: SPR('lm_palm'), points: 'brain' }],
     azaleaTip: 'Use the key on the wall. Then drag the Decoder Ring onto the note.',
   },
@@ -386,7 +390,7 @@ export const STOPS: Record<StopId, Stop> = {
       { id: 'ke-animals', kind: 'talk', label: 'Interview the animals', detail: 'Ask each animal what they saw', talk: { who: 'giraffe', questions: [
         { q: 'Ask the giraffe', key: true, a: [L('giraffe', 'I saw a red glow fly over the clouds.')] },
         { q: 'Ask the elephant', key: true, a: [L('elephant', 'It went west, over the ocean.')] },
-        { q: 'Ask the lion', a: [N('The lion is asleep. He snores like a motorcycle.')] },
+        { q: 'Ask the lion', a: [N('The lion is asleep. He snores like a motorcycle. A very sleepy motorcycle.')] },
       ] } },
       { id: 'ke-map', kind: 'map', label: 'Map of Africa', detail: 'Tap the 5 countries Azalea names', map: { mode: 'country', targets: ['eg', 'ke', 'za', 'ng', 'ma'], say: 'Tap Egypt, Kenya, South Africa, Nigeria and Morocco.' } },
       ring('ke'),
@@ -422,7 +426,7 @@ export const STOPS: Record<StopId, Stop> = {
       ring('cn'),
       { id: 'cn-game', kind: 'game', count: 1, setByTeacher: true, label: 'Play the set game', detail: 'Finish a round of your set Arcade game' },
     ],
-    outro: [Y('THE THIEF IS A FROG?!'), Z('FROG decodes to COLD, Yoga.')],
+    outro: [Y('THE BOOT TAKER IS A FROG?!'), Z('FROG decodes to COLD, Yoga.')],
     choices: [{ id: 'au', label: 'Fly to Australia', to: 'au', pic: SPR('kangaroo'), points: 'brain' }],
     azaleaTip: 'Start by going down. The Roomba is in the bottom right corner.',
   },
@@ -431,7 +435,7 @@ export const STOPS: Record<StopId, Stop> = {
     intro: [N('The plane landed in Tokyo on Christmas Eve. The city was glowing with lights.'), N("The Grinch's nice cousin was eating sushi."), L('cousin', 'Oh! Hello! Would you like some? I share everything!'), Z('Way too nice. Suspicious.')],
     tasks: [
       { id: 'jp-cousin', kind: 'talk', label: 'Interview the cousin', detail: 'Tap questions in the bubble', talk: { who: 'cousin', questions: [
-        { q: 'Where were you on the night of the crime?', key: true, a: [L('cousin', 'I was baking cookies for my neighbors all night. I saw a red glow zoom past the window!')] },
+        { q: 'Where were you on the night the boots went missing?', key: true, a: [L('cousin', 'I was baking cookies for my neighbors all night. I saw a red glow zoom past the window!')] },
         { q: 'Why are you so nice?', a: [L('cousin', 'Being nice is my favorite thing! Want a cookie?'), Y('YES.')] },
       ] } },
       { id: 'jp-clock', kind: 'puzzle', puzzle: 'jp-clock', label: "What time is it for Santa?", detail: 'Move the hands on the clock' },
@@ -464,7 +468,7 @@ export const STOPS: Record<StopId, Stop> = {
     id: 'br', caseNo: 5, title: 'Brazil', bg: 'jungle', props: ['lm_palm'], cast: ['yoga', 'azalea', 'toucan'],
     intro: [N('The plane landed in the Amazon rainforest. It was hot, wet and very green.'), N("A toucan landed on Yoga's head.")],
     tasks: [
-      { id: 'br-spot', kind: 'puzzle', puzzle: 'br-spot', label: 'Spot the difference', detail: 'Before and after the thief flew over' },
+      { id: 'br-spot', kind: 'puzzle', puzzle: 'br-spot', label: 'Spot the difference', detail: 'Before and after the boot taker flew over' },
       { id: 'br-task', kind: 'questions', count: 15, setByTeacher: true, label: 'Rainforest task', detail: 'Answer 15 questions' },
       { id: 'br-toucan', kind: 'puzzle', puzzle: 'br-toucan', label: "The toucan's snack quiz", detail: 'Any answers work', gives: tapeGoggles, after: [L('toucan', 'Excellent snacking. Take these. I found them in a tree.')] },
     ],
@@ -476,7 +480,7 @@ export const STOPS: Record<StopId, Stop> = {
     intro: [N('The plane landed high in the mountains, at an old stone city called Machu Picchu.'), N('A llama stared at them. The llama did not blink.')],
     tasks: [
       { id: 'pe-llama', kind: 'talk', label: 'Interview the llama', detail: 'Tap questions in the bubble', talk: { who: 'llama', questions: [
-        { q: 'Did you see the thief?', key: true, a: [L('llama', 'Something with a shiny red nose flew by. I spat at it. I missed.')] },
+        { q: 'Did you see the boot taker?', key: true, a: [L('llama', 'Something with a shiny red nose flew by. It made me sneeze. ACHOO. I sneezed my hat off.')] },
         { q: 'Do you like boots?', a: [N('The llama stared. The llama did not blink.')] },
       ] } },
       { id: 'pe-ring', kind: 'puzzle', puzzle: 'ring-pe', label: "Decode the llama's note", detail: 'Drag the Decoder Ring onto the note', gives: tapeGoggles },
@@ -486,14 +490,14 @@ export const STOPS: Record<StopId, Stop> = {
   },
   au: {
     id: 'au', caseNo: 5, title: 'Australia', bg: 'outback', props: ['lm_rock'], cast: ['yoga', 'azalea', 'kangaroo'],
-    intro: [N('The plane landed in the outback. A kangaroo hopped by. It was wearing big black boots.'), Y('THE BOOTS! GET HIM!')],
+    intro: [N('The plane landed in the outback. A kangaroo hopped by. It was wearing big black boots.'), Y('THE BOOTS! EXCUSE ME, MISTER KANGAROO! CAN I SNIFF YOUR FEET?')],
     tasks: [
       { id: 'au-logic', kind: 'puzzle', puzzle: 'au-logic', label: 'Whose boots are whose?', detail: 'Match each pair of boots to its owner', after: [Z("The kangaroo's boots are brown with no buckle. Santa's are black with gold buckles. Not Santa's.")] },
-      { id: 'au-rank', kind: 'puzzle', puzzle: 'au-rank', label: 'Say sorry to the kangaroo', detail: 'Rank 5 treats from best to worst', needs: ['au-logic'], gives: tapeGoggles, after: [L('kangaroo', 'Apology accepted, mate. Take these, I found them in my pouch.')] },
+      { id: 'au-rank', kind: 'puzzle', puzzle: 'au-rank', label: 'Say sorry to the kangaroo', detail: 'Rank 5 treats from best to worst', needs: ['au-logic'], gives: tapeGoggles, after: [L('kangaroo', 'No worries, mate. Nobody has ever asked to sniff my feet before. I am flattered. Take these, I found them in my pouch.')] },
     ],
     outro: [], choices: [
       ...toAq('Follow the frost south', SPR('lm_iceberg')),
-      { id: 'in', label: 'Accuse the kangaroo anyway', to: 'in', pic: SPR('kangaroo'), points: 'bork', detour: 'dartboard', say: [L('kangaroo', 'These are MY boots! How rude!'), N('The kangaroo was very offended. The plane flew all the way back to India.')] },
+      { id: 'in', label: 'Ask the kangaroo for a boot try-on', to: 'in', pic: SPR('kangaroo'), points: 'bork', detour: 'dartboard', say: [L('kangaroo', 'Try on MY boots? Only if you can out-hop me!'), N('Yoga tried to out-hop the kangaroo. He hopped so hard he bounced right into the plane. The plane flew all the way back to India.')] },
     ],
     azaleaTip: 'Start with Santa. Bells jingle.',
   },
@@ -526,12 +530,12 @@ export const STOPS: Record<StopId, Stop> = {
     id: 'aq', caseNo: 6, title: 'Antarctica', bg: 'ice', props: ['lm_iceberg'], cast: ['yoga', 'azalea', 'penguin'],
     intro: [N('The plane flew south until the whole world was white. Antarctica.'), N('A blizzard hit. Snow was everywhere.'), N("Yoga couldn't see his own paws.")],
     tasks: [
-      { id: 'aq-goggles', kind: 'use', label: 'Land in the blizzard', detail: 'Drag the Snow Goggles onto Yoga', use: { item: 'goggles', target: 'Yoga', who: 'yoga', result: [Y('I CAN SEE! I can see... so much snow.'), N('The plane landed softly.')] } },
+      { id: 'aq-goggles', kind: 'use', label: 'Land in the blizzard', detail: 'Drag the Snow Goggles onto Yoga', use: { item: 'goggles', target: 'Yoga', who: 'yoga', result: [Y('I CAN SEE! I can see... so much snow. And a penguin. Hi, penguin.'), N('The plane landed softly.')] } },
       { id: 'aq-penguins', kind: 'talk', label: 'Interview the penguins', detail: 'Tap questions in the bubble', needs: ['aq-goggles'], talk: { who: 'penguin', questions: [
         { q: 'Did anyone come here?', key: true, a: [L('penguin', 'A reindeer with a glowing nose came here. He said his feet were cold. Then he flew home to warm up.')] },
         { q: 'Are you cold?', a: [L('penguin', 'We are penguins. We are always fine.')] },
       ] } },
-      { id: 'aq-photo', kind: 'use', label: 'Fix the photo', detail: 'Drag the Tape onto the Torn Photo', needs: ['aq-goggles'], use: { item: 'tape', target: 'the Torn Photo', prop: ITEM_PIC('torn_photo'), turnsInto: 'fixedphoto', result: [N('The full photo showed a blurry figure with a bright red nose, wearing big black boots.'), Y('...is that a clown?')] } },
+      { id: 'aq-photo', kind: 'use', label: 'Fix the photo', detail: 'Drag the Tape onto the Torn Photo', needs: ['aq-goggles'], use: { item: 'tape', target: 'the Torn Photo', prop: ITEM_PIC('torn_photo'), turnsInto: 'fixedphoto', result: [N('The full photo showed a blurry figure with a bright red nose, wearing big black boots.'), Y('...is that a clown? A clown with a night light?')] } },
       { id: 'aq-ecard', kind: 'ecard', label: 'Send some Christmas cheer', detail: 'Make a card in the E-Cards app and save it as a photo or a video for your family or friends', needs: ['aq-penguins'], after: [L('penguin', 'You made a card? For your family? We are not crying. It is just very windy.'), Z('A good detective never forgets the people they love.')] },
       { id: 'aq-master', kind: 'puzzle', puzzle: 'aq-master', label: 'The Master Password', detail: 'The Password Scroll fills in your letters', needs: ['aq-penguins', 'aq-photo'], gives: ['key'] },
     ],
@@ -542,14 +546,14 @@ export const STOPS: Record<StopId, Stop> = {
   },
   stable: {
     id: 'stable', caseNo: 7, title: 'The Reindeer Stable', bg: 'stable', props: ['lm_hay'], cast: ['yoga', 'azalea'],
-    intro: [N('The Reindeer Stable was dark and warm. Somebody was snoring in the last stall.')],
+    intro: [N('The Reindeer Stable was cozy and warm, with twinkle lights on every stall. Somebody was snoring in the last stall. Very loudly. Like a tuba.')],
     tasks: [
       { id: 'st-key', kind: 'use', label: 'Open the stable', detail: 'Drag the Stable Key onto the door', use: { item: 'key', target: 'the stable door', prop: SPR('lm_barn'), result: [N('Yoga used the Stable Key. The door creaked open.')] } },
       { id: 'st-guess', kind: 'puzzle', puzzle: 'st-guess', label: 'Who did it?', detail: 'Make your guess before the reveal', needs: ['st-key'] },
-      { id: 'st-rudolph', kind: 'talk', label: 'Talk to the thief', detail: 'Ask the questions', needs: ['st-guess'], talk: { who: 'rudolph', questions: [
+      { id: 'st-rudolph', kind: 'talk', label: 'Talk to the boot borrower', detail: 'Ask the questions', needs: ['st-guess'], talk: { who: 'rudolph', questions: [
         { q: 'Why did you take them?', a: [L('rudolph', 'My hooves were SO cold. The boots were SO warm.')] },
         { q: 'Where did you go?', a: [L('rudolph', 'All over the world. I left frosty hoofprints everywhere. Sorry.')] },
-        { q: "Why didn't you tell anyone?", key: true, a: [L('rudolph', 'I was too embarrassed. And then everyone blamed Yoga, and I felt even worse.')] },
+        { q: "Why didn't you tell anyone?", key: true, a: [L('rudolph', 'I was too embarrassed. And then everyone thought it was Yoga, and I felt even worse.')] },
       ] } },
     ],
     outro: [], choices: [], toy: 'castle',
@@ -568,14 +572,14 @@ export const ENDING: Line[] = [
   N('Santa arrived. He looked at Rudolph. He looked at his boots. Then he laughed a big "HO HO HO!"'),
   L('santa', 'Rudolph, you just had to ask!'),
   N('Santa gave Rudolph four tiny, fuzzy hoof boots of his own.'),
-  N('Elf Security said sorry to Yoga. Yoga\'s name came off the Naughty List.'),
+  N('The Head Elf said sorry to Yoga. He peeled the SUSPECT NUMBER ONE sticker off Yoga\'s nose and gave him a new one. It said BEST DETECTIVE DOG.'),
   N('Santa got his boots back. Yoga gave them one last sniff.'), Y('Worth it.'),
   N('Azalea rolled her eyes. Then she smiled.'), Z('Case closed, partner.'),
 ];
-export const ENDING_BORK: Line[] = [N('Then Yoga started a victory dance party. Everyone joined in. Even Santa. Even the Security Chief.'), Y('BORK BORK BORK!')];
+export const ENDING_BORK: Line[] = [N('Then Yoga started a victory dance party. Everyone joined in. Even Santa. Even the Head Elf, who danced with his clipboard.'), Y('BORK BORK BORK!')];
 export const ENDING_BRAIN: Line[] = [N('Then Azalea gave a long speech about clues and logic.'), Z('...and that is how deduction works.'), N('Yoga fell asleep during it. He was snoring. He had a sock on his head.')];
 export const WRONG_GUESS: Partial<Record<CharId, Line[]>> = {
-  gingerbread: [L('gingerbread', 'ME?! THE CROWD BOOS, FOLKS! Look at these tiny feet!')],
+  gingerbread: [L('gingerbread', 'ME?! THE CROWD GASPS, FOLKS! Look at these tiny feet!')],
   cryptoelf: [L('cryptoelf', 'I told you! I never had any boots! Just BootCoin!')],
   influencer: [L('influencer', 'Bestie, I was LIVE. Ten thousand people saw me.')],
   snowman: [L('snowman', 'I d-d-don\'t have feet! Why does everyone forget?')],
@@ -585,14 +589,14 @@ export const WRONG_GUESS: Partial<Record<CharId, Line[]>> = {
 
 // ---------------------------------------------------------------- puzzles
 const PZ: PuzzleDef[] = [
-  { id: 'np-lock', type: 'code', title: 'Escape the cell', prompt: 'The padlock shows a candy cane, a window, a snowflake and a sock. Count each one in the cell.', ans: 'yc5yjmaihvge', data: { scene: 'cell', slots: 4, labels: [DECO('trinket_05_candy_cane'), 'window', DECO('trinket_15_snowflake'), DECO('trinket_08_stocking')] },
+  { id: 'np-lock', type: 'code', title: 'Open the sock closet', prompt: 'The sock lock shows a candy cane, a window, a snowflake and a sock. Count each one in the closet.', ans: 'yc5yjmaihvge', data: { scene: 'cell', slots: 4, labels: [DECO('trinket_05_candy_cane'), 'window', DECO('trinket_15_snowflake'), DECO('trinket_08_stocking')] },
     hints: ['Count each picture on the lock.', 'There are 3 candy canes.', '3, 1, 5, then count the socks.'] },
   { id: 'bootprint-ca', type: 'choice', title: 'Make a boot print cast', prompt: 'Which outline matches the frosty print? It has two halves.', ans: 'q9alrzbyoonj', data: { shapes: true, options: [{ id: 'dog', label: 'Dog paw' }, { id: 'cat', label: 'Cat paw' }, { id: 'boot', label: 'Boot sole' }, { id: 'hoof', label: 'Split hoof' }] },
     hints: ['Look at the shape, not the size.', 'The print has 2 halves.', 'Reindeer have hooves.'] },
   { id: 'bootprint-us', type: 'choice', title: 'Make a boot print cast', prompt: 'Which outline matches the frosty print? It has two halves.', ans: 'mcsowf1h5wm7j', data: { shapes: true, options: [{ id: 'dog', label: 'Dog paw' }, { id: 'cat', label: 'Cat paw' }, { id: 'boot', label: 'Boot sole' }, { id: 'hoof', label: 'Split hoof' }] },
     hints: ['Look at the shape, not the size.', 'The print has 2 halves.', 'Reindeer have hooves.'] },
   { id: 'us-cams', type: 'spot', title: 'Watch the footage', prompt: 'Two frames from 8:59 and 9:01. Find 5 differences.', data: { scene: 'cams', a: '8:59 p.m.', b: '9:01 p.m.' }, hints: ['Look at the window.', 'Look at the sky.', 'Look at the roof.'] },
-  { id: 'gb-clock', type: 'clock', title: 'When did they land?', prompt: 'The thief left at 2:15 and flew for 3 hours. When did they land? Move the hands.', ans: '1nop3bia82pxw', data: { start: [2, 15] },
+  { id: 'gb-clock', type: 'clock', title: 'When did they land?', prompt: 'The boot taker left at 2:15 and flew for 3 hours. When did they land? Move the hands.', ans: '1nop3bia82pxw', data: { start: [2, 15] },
     hints: ['Count one hour at a time.', '3:15, 4:15...', 'One more hour.'] },
   { id: 'gb-ring', type: 'ring', title: 'The cipher wheel', prompt: 'The landing hour sets the wheel to 5. Move each letter of the note back 5 places.', ans: '15we6hg5fw5ck', data: { shift: 5, note: 'BFWR' },
     hints: ['Turn the ring to the landing hour.', 'B goes back 5 to W.', 'The word is about temperature.'] },
@@ -614,12 +618,12 @@ const PZ: PuzzleDef[] = [
     hints: ['x goes across first.', 'Join the dots.', 'Which way does the line point?'] },
   { id: 'eg-hiero', type: 'cipher', title: 'Hieroglyphs', prompt: 'The wall shows 8 symbols and their letters. Four symbols are carved fresh. What do they say?', ans: '1efihe9rgwe8p', data: { key: 'hiero', code: ['eye', 'owl', 'owl', 'snake'] },
     hints: ['Use the key.', 'Eye = H.', 'Two owls in the middle.'] },
-  { id: 'ring-eg', type: 'ring', title: "The thief's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: 'cmj7o2a6gyem', needsItem: 'ring', data: { shift: 3, note: 'FROG' }, hints: ['Drag the ring onto the note, then use the wheel.', 'F goes back 3 to C.', 'It is the opposite of hot.'] },
-  { id: 'ring-ke', type: 'ring', title: "The thief's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: 'w1j3bt16z40d9', needsItem: 'ring', data: { shift: 3, note: 'ZDUP' }, hints: ['Drag the ring onto the note, then use the wheel.', 'Z goes back 3 to W.', 'It is the opposite of cold.'] },
-  { id: 'ring-in', type: 'ring', title: "The thief's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: '15i0x1c91o6w', needsItem: 'ring', data: { shift: 3, note: 'VDIH' }, hints: ['Drag the ring onto the note, then use the wheel.', 'V goes back 3 to S.', 'It means not in danger.'] },
-  { id: 'ring-cn', type: 'ring', title: "The thief's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: 'dg9h4p1y0a9sx', needsItem: 'ring', data: { shift: 3, note: 'FROG' }, hints: ['Drag the ring onto the note, then use the wheel.', 'F goes back 3 to C.', 'It is the opposite of hot.'] },
-  { id: 'ring-jp', type: 'ring', title: "The thief's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: 'xlrunv1d45wkb', needsItem: 'ring', data: { shift: 3, note: 'ZDUP' }, hints: ['Drag the ring onto the note, then use the wheel.', 'Z goes back 3 to W.', 'It is the opposite of cold.'] },
-  { id: 'ring-za', type: 'ring', title: "The thief's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: 'twnzlm1hjg2ni', needsItem: 'ring', data: { shift: 3, note: 'VDIH' }, hints: ['Drag the ring onto the note, then use the wheel.', 'V goes back 3 to S.', 'It means not in danger.'] },
+  { id: 'ring-eg', type: 'ring', title: "The boot taker's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: 'cmj7o2a6gyem', needsItem: 'ring', data: { shift: 3, note: 'FROG' }, hints: ['Drag the ring onto the note, then use the wheel.', 'F goes back 3 to C.', 'It is the opposite of hot.'] },
+  { id: 'ring-ke', type: 'ring', title: "The boot taker's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: 'w1j3bt16z40d9', needsItem: 'ring', data: { shift: 3, note: 'ZDUP' }, hints: ['Drag the ring onto the note, then use the wheel.', 'Z goes back 3 to W.', 'It is the opposite of cold.'] },
+  { id: 'ring-in', type: 'ring', title: "The boot taker's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: '15i0x1c91o6w', needsItem: 'ring', data: { shift: 3, note: 'VDIH' }, hints: ['Drag the ring onto the note, then use the wheel.', 'V goes back 3 to S.', 'It means not in danger.'] },
+  { id: 'ring-cn', type: 'ring', title: "The boot taker's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: 'dg9h4p1y0a9sx', needsItem: 'ring', data: { shift: 3, note: 'FROG' }, hints: ['Drag the ring onto the note, then use the wheel.', 'F goes back 3 to C.', 'It is the opposite of hot.'] },
+  { id: 'ring-jp', type: 'ring', title: "The boot taker's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: 'xlrunv1d45wkb', needsItem: 'ring', data: { shift: 3, note: 'ZDUP' }, hints: ['Drag the ring onto the note, then use the wheel.', 'Z goes back 3 to W.', 'It is the opposite of cold.'] },
+  { id: 'ring-za', type: 'ring', title: "The boot taker's note", prompt: 'Set the Decoder Ring to 3 and move each letter back 3 places.', ans: 'twnzlm1hjg2ni', needsItem: 'ring', data: { shift: 3, note: 'VDIH' }, hints: ['Drag the ring onto the note, then use the wheel.', 'V goes back 3 to S.', 'It means not in danger.'] },
   { id: 'ring-pe', type: 'ring', title: "The llama's note", prompt: 'This note needs the Decoder Ring set to 4. Move each letter back 4 places.', ans: '6yjybb4vuqpz', needsItem: 'ring', data: { shift: 4, note: 'GSPH' }, hints: ['Set the ring to 4.', 'G goes back to C.', "It's the opposite of hot."] },
   { id: 'in-backward', type: 'backward', title: 'The backward message', prompt: 'A voice message plays as gibberish. Try the buttons, then pick the matching picture.', ans: '1608m27syhc9j', data: { phrase: 'Follow the red light.', options: [{ id: 'redlight', label: 'A red light', pic: SPR('lm_lantern') }, { id: 'snowman', label: 'A snowman', pic: SPR('snowman') }, { id: 'boot', label: 'A boot', pic: SPR('lm_boots') }] },
     hints: ['Try the buttons under the message.', 'Play it backward.', "It's a color and a light."] },
@@ -629,7 +633,7 @@ const PZ: PuzzleDef[] = [
     hints: ['Count 4 hours.', '8:30, 9:30...', "It's almost midnight."] },
   { id: 'za-penguins', type: 'code', title: 'The penguin padlock', prompt: 'Three groups of penguins. Count each group, left to right.', ans: '1dr318yx8t7s8', data: { scene: 'penguins', slots: 3, groups: [3, 5, 2] },
     hints: ['Count each group.', 'Start on the left.', '3 and 5...'] },
-  { id: 'br-spot', type: 'spot', title: 'Jungle spot the difference', prompt: 'Before and after the thief flew over. Find 5 differences.', data: { scene: 'jungle', a: 'Before', b: 'After' }, hints: ['Look up high.', 'Check the fruit.', 'Check the ground.'] },
+  { id: 'br-spot', type: 'spot', title: 'Jungle spot the difference', prompt: 'Before and after the boot taker flew over. Find 5 differences.', data: { scene: 'jungle', a: 'Before', b: 'After' }, hints: ['Look up high.', 'Check the fruit.', 'Check the ground.'] },
   { id: 'br-toucan', type: 'silly', title: "The toucan's snack quiz", prompt: "The toucan won't move until Yoga answers 5 snack questions. Any answers work.", data: { mode: 'thisorthat', questions: [['Mango', 'Banana'], ['Pancake', 'Waffle'], ['Cocoa', 'Juice'], ['Cookie', 'Cake'], ['Pizza', 'Tacos']] }, hints: ['Any answer works.', 'Pick your favorite.', 'Yoga would pick both.'] },
   { id: 'au-logic', type: 'logic', title: 'Whose boots are whose?', prompt: "Santa's boots are black. The kangaroo's boots have no buckles. The elf's boots jingle.", ans: '1sjavqyoxybr0', data: { items: [{ id: 'red', label: 'Red with bells' }, { id: 'black', label: 'Black with gold buckles' }, { id: 'brown', label: 'Brown, no buckles' }], slots: [{ id: 'kangaroo', label: 'Kangaroo', pic: SPR('kangaroo') }, { id: 'elf', label: 'Elf', pic: SPR('elf') }, { id: 'santa', label: 'Santa', pic: SPR('santa') }], clues: ["Santa's boots are black.", "The kangaroo's boots have no buckles.", "The elf's boots jingle."] },
     hints: ['Start with Santa.', 'Which boots have no buckles?', 'Bells jingle.'] },
@@ -673,8 +677,8 @@ const PZ: PuzzleDef[] = [
     hints: ['How much does it grow each time?', 'Add 2.', '6 + 2.'] },
   { id: 'd1227', type: 'wordsearch', title: 'The word search', prompt: 'Find BOOT, HOOF, RED and COLD. Tap the first letter, then the last letter.', data: { grid: ['BCRAW', 'OOESN', 'OLDYP', 'TDMIG', 'HOOFK'], words: [{ w: 'BOOT', pic: SPR('lm_boots') }, { w: 'HOOF', pic: SPR('lm_hoofprint') }, { w: 'RED', pic: DECO('trinket_01_red_bauble') }, { w: 'COLD', pic: DECO('trinket_15_snowflake') }] },
     hints: ['Some words go down.', 'BOOT starts at the top left.', 'HOOF is on the bottom row.'] },
-  { id: 'd1228', type: 'match3', title: 'Snowball fight', prompt: 'Swap two pieces next to each other to make a row of 3. Clear 10 snowballs.', warmup: 'tot1228', data: { goal: 10 }, hints: ['Look for two snowballs in a row.', 'Swap one next to them.', 'Combos count extra.'] },
-  { id: 'd1229', type: 'ice', title: 'The ice maze', prompt: 'Yoga slides until he hits a wall. Get him to the exit.', data: { grid: ['S.....', '......', '.....#', '..#...', '.....#', '...#.E'] },
+  { id: 'd1228', type: 'match3', title: 'Snowball party', prompt: 'Swap two pieces next to each other to make a row of 3. Clear 10 snowballs.', warmup: 'tot1228', data: { goal: 10 }, hints: ['Look for two snowballs in a row.', 'Swap one next to them.', 'Combos count extra.'] },
+  { id: 'd1229', type: 'ice', title: 'The ice maze', prompt: 'Yoga slides on his belly until he bonks into a wall. Boing! Get him to the exit.', data: { grid: ['S.....', '......', '.....#', '..#...', '.....#', '...#.E'] },
     hints: ['Sliding stops at walls.', 'Go down first.', 'Use the wall in the bottom row.'] },
   { id: 'd1230', type: 'tiles', title: 'Thank you tiles', prompt: 'Build a thank you for Azalea from the word tiles. Tap a tile to hear it.', ans: '1oki8wei3gd42', data: { tiles: ['snow', 'Azalea!', 'Thank', 'dog', 'you,'] },
     hints: ['Start with Thank.', 'Who helped Yoga?', 'Three tiles.'] },
@@ -704,7 +708,7 @@ export const WARMUPS: Record<string, { title: string; mode: 'personality' | 'thi
     ['Pick a sound', 'Ho ho ho', 'Bork', 'Purr', 'Jingle', 'Crunch'],
     ['Pick a color', 'Red', 'Brown', 'Gray', 'Green', 'White'],
   ] },
-  tot1217: { title: 'This or that', mode: 'thisorthat', questions: [['Snowball fight', 'Snow angels'], ['Cocoa', 'Cider'], ['Sled', 'Skates']] },
+  tot1217: { title: 'This or that', mode: 'thisorthat', questions: [['Snowball party', 'Snow angels'], ['Cocoa', 'Cider'], ['Sled', 'Skates']] },
   rank1221: { title: 'Rank the treats', mode: 'rank', items: ['Candy cane', 'Gingerbread', 'Hot cocoa', 'Cookies', 'Fruitcake'], yoga: 'Yoga always puts fruitcake last.' },
   tot1228: { title: 'This or that', mode: 'thisorthat', questions: [['Yoga', 'Azalea'], ['Candy cane', 'Cookie'], ['Snow', 'Sun']] },
   rank0101: { title: "Yoga's New Year's resolutions", mode: 'rank', items: ['Sniff fewer boots', 'Eat more snacks', 'Nap less', 'Learn French', 'Be a detective forever'], yoga: 'Yoga ranked "Eat more snacks" first. Obviously.' },
@@ -740,12 +744,12 @@ export const DAILIES: Daily[] = [
   D('2026-12-20', 'The workshop photos', ["Somebody snuck into Santa's workshop. The before and after photos don't match."], 'd1220', 13, 'hints2'),
   D('2026-12-21', 'The gift scale', ['The gift scale in the workshop needed balancing.'], 'd1221', 14, 'clue'),
   D('2026-12-22', "Yoga's nap", ['Yoga took a nap on the job. Azalea timed him.'], 'd1222', 15, 'pass'),
-  D('2026-12-23', 'The mystery envelope', ['Azalea ripped open a mystery envelope. A puzzle fell out in pieces.'], 'd1223', 11, 'freeze'),
+  D('2026-12-23', 'The mystery envelope', ['Azalea opened a mystery envelope. A puzzle fell out in pieces.'], 'd1223', 11, 'freeze'),
   D('2026-12-24', "Santa's radar", ["It's Christmas Eve! Santa's radar needs help tracking his route."], 'd1224', 15, 'hints2'),
   { date: '2026-12-25', title: 'Merry Christmas!', story: [N('Merry Christmas! Even detectives take a day off.')], free: true },
   D('2026-12-26', 'Boxing Day', ["It's Boxing Day, and the Agency is full of boxes. They must be opened in order."], 'd1226', 20, 'clue'),
   D('2026-12-27', 'The word search', ['Azalea hid clue words in a grid to keep Yoga busy.'], 'd1227', 11, 'pass'),
-  D('2026-12-28', 'Snowball fight', ['A snowball fight broke out at the Agency.'], 'd1228', 15, 'freeze'),
+  D('2026-12-28', 'Snowball party', ['It snowed inside the Agency. Nobody knows how. Yoga says it was not him. Help stack the snowballs into rows.'], 'd1228', 15, 'freeze'),
   D('2026-12-29', 'The ice maze', ['The Agency floor froze into ice. Yoga keeps sliding.'], 'd1229', 13, 'hints2'),
   D('2026-12-30', 'Thank you tiles', ['The case is almost closed, and Yoga wants to say thank you.'], 'd1230', undefined, 'clue', 'spin'),
   D('2026-12-31', "New Year's Eve", ["It's New Year's Eve, and the whole North Pole is counting down."], 'd1231', undefined, 'pass', 'spin'),
@@ -790,7 +794,7 @@ export const SIDE_NARRATION = {
   slots: [N('In the corner of the Agency stood an old slot machine. Yoga found it at a yard sale.'), N('It only takes one kind of coin: a finished daily challenge.'), Y('It gives prizes. And sometimes SNACKS.')],
   errands: [N('Azalea has a list. Azalea always has a list.'), Z("A good detective keeps their brain sharp. Do my errands, and I'll pay you in hint tokens.")],
   gym: [Z('Yoga, point to France.'), N('Yoga pointed at his own tail.'), Z('We need practice.')],
-  toys: [N('When the thief bumped Santa\'s sleigh, 15 toys fell out of his sack. They landed all over the world.'), Z('Santa will want those back.')],
+  toys: [N('When the boot taker zoomed past Santa\'s sleigh, the wind blew 15 toys right out of his sack. They landed all over the world.'), Z('Santa will want those back.')],
   secret: [N('One morning, a sealed envelope appeared on the Agency doorstep. It said: "TOP SECRET. From an anonymous tipster."')],
 };
 

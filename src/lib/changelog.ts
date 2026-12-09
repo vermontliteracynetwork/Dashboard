@@ -27,7 +27,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     date: "2026-12-09",
     icon: "🎄",
     title: "The Holiday Heist",
-    body: "Someone stole Santa's boots, and everyone thinks Yoga did it! When your teacher starts the case, open the Holiday Heist on your Computer to fly around the world with Yoga and Azalea, solve puzzles, talk to suspects and find the real thief. Play a daily challenge each day to earn a letter for the Master Lock.",
+    body: "Santa's boots are missing, and the Head Elf thinks Yoga took them! Open the Holiday Heist on your Computer to fly around the world with Yoga and Azalea, solve silly puzzles, talk to suspects and find the real boot taker. The story reads itself to you, and the words pop up as they are said. Tap the screen to see the whole line. Play a daily challenge each day to earn a letter for the Master Lock.",
   },
   {
     id: "2026-12-09-gb-move-buttons",

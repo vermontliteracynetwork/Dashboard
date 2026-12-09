@@ -30,7 +30,7 @@ const VOICES: Record<string, { voice: string; instructions: string }> = {
   hh_narrator: { voice: 'fable', instructions: 'You are the narrator of a cozy, funny Christmas mystery for kids. Read like a warm storyteller by a fireplace: clear, gentle, a little dramatic at the twists, at a calm pace.' },
   hh_yoga: { voice: 'echo', instructions: 'You are Yoga, a goofy, lovable dog detective who was framed for stealing Christmas. Bouncy, excitable, a little silly and always hungry for snacks, but never loud or harsh.' },
   hh_azalea: { voice: 'nova', instructions: 'You are Azalea, a clever, kind and slightly bossy detective partner. Crisp, confident and encouraging, like a smart big sister explaining a clue.' },
-  hh_chief: { voice: 'onyx', instructions: 'You are the gruff but fair police chief of the North Pole. Deep, slow and serious, with a hint of a smile underneath.' },
+  hh_chief: { voice: 'onyx', instructions: 'You are the Head Elf of the North Pole: very serious about clipboards and paperwork, a little fussy, and secretly very silly. Clear, bouncy and warm, never scary.' },
   hh_santa: { voice: 'ash', instructions: 'You are Santa Claus. Warm, jolly and grandfatherly, a deep friendly chuckle in your voice, never scary.' },
   hh_ginger: { voice: 'ballad', instructions: 'You are a nervous, quick-talking gingerbread cookie. Fast, a little squeaky and jumpy, but friendly.' },
   hh_crypto: { voice: 'verse', instructions: 'You are a sneaky, techy elf who loves secret codes. Quick, clever and a little mysterious, like you are sharing a secret.' },

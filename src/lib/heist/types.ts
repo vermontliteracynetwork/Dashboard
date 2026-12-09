@@ -24,7 +24,7 @@ export type ContinentId = 'na' | 'sa' | 'eu' | 'af' | 'as' | 'oc' | 'an';
 
 export type HiddenId = 'paw' | 'croissant' | 'elephant' | 'sheep';
 
-export type BgId = 'jail' | 'snow' | 'city' | 'desert' | 'savanna' | 'market' | 'wall' | 'tokyo' | 'beach' | 'jungle' | 'mountain'
+export type BgId = 'closet' | 'snow' | 'city' | 'desert' | 'savanna' | 'market' | 'wall' | 'tokyo' | 'beach' | 'jungle' | 'mountain'
   | 'outback' | 'hills' | 'wind' | 'ice' | 'stable' | 'agency' | 'farm' | 'paris' | 'london' | 'rome' | 'shoe' | 'taco';
 
 export interface Talk {
