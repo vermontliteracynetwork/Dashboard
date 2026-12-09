@@ -1,0 +1,33 @@
+/* Holiday Heist teacher page: laptop first, compact, full width. */
+.hht { max-width: none; }
+.hht-h2 { margin: 0; font-size: 1.15rem; }
+.hht-h3 { margin: 0; font-size: 1rem; }
+.hht-h2 i, .hht-field i { font-style: normal; cursor: help; opacity: 0.6; font-size: 0.85em; }
+.hht-tip, .hht-muted { margin: 0; opacity: 0.7; font-size: 0.9rem; }
+.hht-tabs { display: flex; gap: 4px; border-bottom: 2px solid rgba(0,0,0,0.12); }
+.hht-tab { border: 0; background: transparent; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; color: inherit; opacity: 0.7; }
+.hht-tab:hover { opacity: 1; }
+.hht-tab.on { opacity: 1; border-bottom-color: #c8102e; color: #8a0f20; }
+.hht-status { padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,0.08); font-weight: 700; font-size: 0.9rem; }
+.hht-status.on { background: #d8f0de; color: #14532d; }
+.hht-status.closed { background: #f1e3c6; color: #5b3b0a; }
+.hht-students { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; }
+.hht-check { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.12); cursor: pointer; }
+.hht-check.on { background: #eef7f0; border-color: #2e9e4f; }
+.hht-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .hht-grid2 { grid-template-columns: 1fr; } }
+.hht-field { display: flex; flex-direction: column; gap: 4px; }
+.hht-field > span { font-weight: 700; font-size: 0.9rem; }
+.hht-field input { padding: 6px 8px; font: inherit; max-width: 220px; }
+.hht-text { width: 100%; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.2); box-sizing: border-box; }
+.hht-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.hht-table th { text-align: left; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.7; padding: 6px 8px; border-bottom: 2px solid rgba(0,0,0,0.12); }
+.hht-table td { padding: 6px 8px; border-bottom: 1px solid rgba(0,0,0,0.07); vertical-align: middle; }
+.hht-table.hover tbody tr { cursor: pointer; }
+.hht-table.hover tbody tr:hover, .hht-table tr.on { background: #fbf1e4; }
+.hht-in { font: inherit; font-size: 0.9rem; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.2); max-width: 220px; }
+.hht-in.num { width: 64px; }
+.hht-target { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.hht-line { gap: 10px; padding: 4px 0; border-bottom: 1px dashed rgba(0,0,0,0.1); }
+.hht-note { margin: 0; padding: 6px 10px; border-radius: 8px; background: #eef7f0; color: #14532d; font-weight: 600; }
+.hht-danger { color: #a3122a; border-color: #a3122a; }

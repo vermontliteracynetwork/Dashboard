@@ -53,13 +53,14 @@ function sections(studentId: string | null, studentName: string): Section[] {
     { id: 'inbox', label: 'Inbox', icon: 'inbox', to: '/teacher/inbox', on: starts('/teacher/inbox'), subs: [] },
     {
       id: 'settings', label: 'Settings', icon: 'lock', to: '/teacher/game',
-      on: (p) => starts('/teacher/game', '/teacher/marketplace', '/teacher/supernature', '/teacher/style', '/teacher/world-editor', '/teacher/settings', '/teacher/credits')(p),
+      on: (p) => starts('/teacher/game', '/teacher/marketplace', '/teacher/supernature', '/teacher/style', '/teacher/world-editor', '/teacher/settings', '/teacher/credits', '/teacher/holiday-heist')(p),
       subs: [
         { label: 'Game play', to: '/teacher/game', icon: 'gamepad', on: starts('/teacher/game') },
         { label: 'Marketplace', to: '/teacher/marketplace', icon: 'bag', on: starts('/teacher/marketplace') },
         { label: 'Supernature', to: '/teacher/supernature', icon: 'sparkles', on: starts('/teacher/supernature') },
         { label: 'Characters', to: '/teacher/style', icon: 'shirt', on: starts('/teacher/style') },
         { label: 'World', to: '/teacher/world-editor', icon: 'map', on: starts('/teacher/world-editor') },
+        { label: 'Holiday Heist', to: '/teacher/holiday-heist', icon: 'sparkles', on: starts('/teacher/holiday-heist') },
         { label: 'Student settings', to: '/teacher/settings/students', icon: 'user', on: starts('/teacher/settings/students') },
         { label: 'Access', to: '/teacher/settings/access', icon: 'key', on: starts('/teacher/settings/access') },
         { label: 'Credits', to: '/teacher/credits', icon: 'file', on: starts('/teacher/credits') },

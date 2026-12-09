@@ -21,6 +21,10 @@ import DayPlanner, { nowNext } from './DayPlanner';
 import DeskPets from './DeskPets';
 import { Snowfall, DogRow, DogChooser, SnowWidget } from './Winter';
 import type { Student } from '../../types';
+import { HeistWidget, HiddenFind, heistGlow, heistStatusText, heistWidgetVisible, useHeistForStudent } from '../heist/Widget';
+import { heistEvent } from '../../lib/heist/events';
+import { questEnd } from '../../lib/heist/state';
+import '../heist/widget.css';
 import './desktop.css';
 
 function GamesCycle({ still }: { still: boolean }) {
@@ -64,6 +68,17 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
 
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { setLayoutState(loadLayout(student.id)); setDayItems(loadDay(student.id, date)); }, [student.id, date]);
+
+  // Build Queue 888: the Holiday Heist widget appears by itself once when the teacher launches the quest (in a free
+  // spot at the front), and comes off again a week after the quest closes or when the teacher removes it.
+  const heist = useHeistForStudent(student.id);
+  const heistShown = heistWidgetVisible(heist.on, questEnd(heist.cfg), now);
+  useEffect(() => {
+    const flag = `heist-widget-added-${student.id}`;
+    if (!heistShown) return;
+    try { if (localStorage.getItem(flag)) return; localStorage.setItem(flag, '1'); } catch { return; }
+    setLayout((l) => (l.widgets.some((w) => w.key === 'heist') ? l : { ...l, widgets: [{ key: 'heist', size: 'm' }, ...l.widgets] }));
+  }, [heistShown, student.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bankTotals = useMemo(() => {
     const byDay = new Map<string, number>();
@@ -114,7 +129,7 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
     if (r && !r.acted) { resize(w.key, w.size === 'l' ? 's' : nextSize(w.size, 1)); sfx.tick(); }
   };
 
-  const add = (def: WidgetDef) => { setLayout((l) => ({ ...l, widgets: [...l.widgets, { key: def.key, size: addSize === 'auto' ? def.size : addSize }] })); sfx.pop(); };
+  const add = (def: WidgetDef) => { setLayout((l) => ({ ...l, widgets: [...l.widgets, { key: def.key, size: addSize === 'auto' ? def.size : addSize }] })); sfx.pop(); heistEvent({ type: 'app', app: def.key }); };
   const remove = (key: string) => { setLayout((l) => ({ ...l, widgets: l.widgets.filter((w) => w.key !== key) })); sfx.whoosh(); };
 
   const openWidget = (def: WidgetDef) => {
@@ -123,6 +138,7 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
     if (def.kind === 'clock') return setOpen('clock');
     if (def.kind === 'day') return setOpen('day');
     if (def.kind === 'dogs') return setOpen('dogs');
+    if (def.kind === 'heist') return speak(heistStatusText(heist.p, heist.cfg), student.ttsSettings);
     if (def.kind === 'countdown') { const n = daysToChristmas(now); return speak(n === 0 ? 'Merry Christmas!' : `${n} day${n === 1 ? '' : 's'} until Christmas.`, student.ttsSettings); }
     if (def.action === 'music') return onMusic();
     if (def.action === 'whatsnew') return onWhatsNew();
@@ -168,6 +184,7 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
         return <div className="dk-count">{n === 0 ? <b className="dk-big">Merry Christmas!</b> : <><b className="dk-huge">{n}</b><span>day{n === 1 ? '' : 's'} until Christmas</span></>}</div>;
       }
       case 'snow': return <SnowWidget />;
+      case 'heist': return <HeistWidget sid={student.id} size={size} />;
       case 'dogs': return <div className="dk-dogs-w"><span className="dk-w-title">My dogs</span><DogRow ids={layout.dogs} still={still} /></div>;
       default:
         return (
@@ -192,7 +209,8 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
       {winter && <Snowfall still={still} />}
       {winter && <div className="dk-hills" aria-hidden="true" />}
       <div className="dk-main">
-        <header className="dk-head">
+        <header className="dk-head" style={{ position: 'relative' }}>
+          {!edit && <HiddenFind id="croissant" />}
           <div className="dk-hi">
             <h1>{edit ? 'Editing my dashboard' : `Hi, ${student.name}!`}</h1>
             {!edit && !student.streakHidden && <span className="dk-pill">{student.streak}-day streak</span>}
@@ -205,10 +223,11 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
           <div className="dk-grid">
             {layout.widgets.map((w) => {
               const def = widgetDef(w.key); if (!def) return null;
+              if (def.kind === 'heist' && !heistShown) return null;
               return (
                 <div key={w.key} data-dk-card={w.key} role={edit ? undefined : 'button'} tabIndex={edit ? -1 : 0}
                   aria-label={edit ? `${def.name}, ${SIZE_NAME[w.size]}` : def.name}
-                  className={`dk-card dk-${w.size} dk-k-${def.kind}${lifted === w.key ? ' lifted' : ''}`}
+                  className={`dk-card dk-${w.size} dk-k-${def.kind}${lifted === w.key ? ' lifted' : ''}${def.kind === 'heist' && heistGlow(student.id, heist.p, heist.cfg) ? ' hh-glow' : ''}`}
                   onClick={() => openWidget(def)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openWidget(def); } }}
                   onPointerDown={(e) => onCardDown(w, e)} onPointerMove={onCardMove} onPointerUp={onCardUp} onPointerCancel={onCardUp}>
                   {winter && <span className="dk-cap" aria-hidden="true" />}
@@ -227,6 +246,7 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
             {!layout.widgets.length && <p className="dk-empty">Tap Edit, then add widgets from the shelf.</p>}
           </div>
           {!edit && <DeskPets pets={deskPets} grid={wrap} still={still} />}
+          {!edit && <><HiddenFind id="elephant" /><HiddenFind id="sheep" /></>}
         </div>
       </div>
 
@@ -239,7 +259,7 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
             ))}
           </div>
           {groups.map((g) => {
-            const list = WIDGETS.filter((w) => w.group === g && !have.has(w.key));
+            const list = WIDGETS.filter((w) => w.group === g && !have.has(w.key) && (w.kind !== 'heist' || heistShown));
             if (!list.length) return null;
             return (
               <section key={g}>

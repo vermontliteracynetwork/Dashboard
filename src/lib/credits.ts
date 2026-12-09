@@ -18,4 +18,5 @@ export const CREDITS: Credit[] = [
   { what: 'Shape Dash', credit: 'Shape Dash: "Shape Characters" and Construct platformer art by Kenney (CC0).' },
   { what: 'Space Bowling', credit: 'Space Bowling: "Alien cat bowling pins" by gloomrockcreates (CC BY 4.0); Asteroid, Comet, Flying Saucer and Space Shuttle by Poly by Google (CC BY); bowling strike sounds by juskiddink via qubodup (CC BY-SA 3.0); voice clips by Aimee Smith (CC BY 4.0); planets, skyboxes and sci-fi sounds by Kenney (CC0)' },
   { what: 'Town Square', credit: 'Town Square: car bump jump sound "cfork jump" by qubodup (CC BY 3.0)' },
+  { what: 'Holiday Heist', credit: 'Holiday Heist: Pixel Sleigh font by Mirz (Michelle Lehmann); Fredoka font (SIL Open Font License) and Winter and Holiday Kit Lite by Rasterloom; Double C\'s Pixel World Map; pixel flags by DaFluffyPotato; Cozy Christmas SFX by Spaceyyy; Christmas Slot Machine Kit by Mulato; Raw Signal Casino Slots Lite; Snoblin Slot Machine; RPG Christmas Pack by DecoyPixel; Winter Textures by Kelano Studio; Cozy Desk UI: Christmas Edition; XmasFree; Free Christmas Pixel Effects; toy icons demo pack; Christmas memes pack' },
 ];

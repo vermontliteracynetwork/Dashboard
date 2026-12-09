@@ -6,6 +6,8 @@ import { useMusicTracks } from '../lib/musicLibrary';
 // The shared music picker (car radio, Concert Hall, Boom Box, and since Build Queue 348 the Music app on the
 // student computer). Audio only: tapping a song starts the app-wide player (GlobalMusicPlayer), which keeps
 // playing across screens with its own small Now Playing bar.
+import { HiddenFind } from './heist/Widget';
+
 export default function MusicPicker({ onClose }: { onClose: () => void }) {
   const musicTracks = useMusicTracks();
   const playingTrackId = useStore((s) => s.playingTrackId);
@@ -18,7 +20,7 @@ export default function MusicPicker({ onClose }: { onClose: () => void }) {
       <div className="overlay-panel chrome-frame" style={{ padding: 24, maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
         <div className="content-well stack">
           <div className="space-between">
-            <h2 style={{ margin: 0 }}><Icon name="music" size={20} fallback="🎵" /> Music</h2>
+            <h2 style={{ margin: 0, position: 'relative' }}><Icon name="music" size={20} fallback="🎵" /> Music<HiddenFind id="paw" /></h2>
             <button className="btn btn-sm" style={{ minHeight: 44, minWidth: 44 }} onClick={onClose} aria-label="Close"><Icon name="close" size={16} fallback="✕" /></button>
           </div>
           {musicTracks.length === 0 ? (

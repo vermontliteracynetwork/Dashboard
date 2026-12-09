@@ -26,6 +26,21 @@ const VOICES: Record<string, { voice: string; instructions: string }> = {
   cheerful: { voice: 'coral', instructions: 'Light and cheerful.' },
   playful: { voice: 'ballad', instructions: 'Playful and quick, full of energy.' },
   pet: { voice: 'coral', instructions: 'You are a tiny, cute pet. Say this in a small, squeaky, happy voice.' },
+  // Holiday Heist (Build Queue 888): one voice per character. Every voice stays warm and kid friendly, even the suspects.
+  hh_narrator: { voice: 'fable', instructions: 'You are the narrator of a cozy, funny Christmas mystery for kids. Read like a warm storyteller by a fireplace: clear, gentle, a little dramatic at the twists, at a calm pace.' },
+  hh_yoga: { voice: 'echo', instructions: 'You are Yoga, a goofy, lovable dog detective who was framed for stealing Christmas. Bouncy, excitable, a little silly and always hungry for snacks, but never loud or harsh.' },
+  hh_azalea: { voice: 'nova', instructions: 'You are Azalea, a clever, kind and slightly bossy detective partner. Crisp, confident and encouraging, like a smart big sister explaining a clue.' },
+  hh_chief: { voice: 'onyx', instructions: 'You are the gruff but fair police chief of the North Pole. Deep, slow and serious, with a hint of a smile underneath.' },
+  hh_santa: { voice: 'ash', instructions: 'You are Santa Claus. Warm, jolly and grandfatherly, a deep friendly chuckle in your voice, never scary.' },
+  hh_ginger: { voice: 'ballad', instructions: 'You are a nervous, quick-talking gingerbread cookie. Fast, a little squeaky and jumpy, but friendly.' },
+  hh_crypto: { voice: 'verse', instructions: 'You are a sneaky, techy elf who loves secret codes. Quick, clever and a little mysterious, like you are sharing a secret.' },
+  hh_influencer: { voice: 'shimmer', instructions: 'You are a reindeer social media influencer. Bright, bubbly and dramatic, talking like you are filming a video for your fans.' },
+  hh_snowman: { voice: 'sage', instructions: 'You are a slow, sleepy, gentle snowman. Calm, soft and a little dreamy.' },
+  hh_cousin: { voice: 'coral', instructions: 'You are a friendly, laid-back reindeer cousin with a relaxed country drawl. Easygoing and warm.' },
+  hh_roomba: { voice: 'alloy', instructions: 'You are a cheerful little cleaning robot. Light, bright and precise, a friendly helper. Natural and human sounding, not robotic.' },
+  hh_rudolph: { voice: 'echo', instructions: 'You are a sly, smooth-talking reindeer who is secretly the thief. Playful and a little smug, like a cartoon villain kids find funny, never scary.' },
+  hh_animal: { voice: 'coral', instructions: 'You are a friendly zoo animal helping detectives. Warm, playful and a little silly.' },
+  hh_french: { voice: 'fable', instructions: 'You are a friendly French cafe owner. Speak with a light, warm French accent, slowly and clearly so kids can follow.' },
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

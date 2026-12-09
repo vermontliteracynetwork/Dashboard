@@ -113,6 +113,9 @@ const StudentStyle = lazyFresh(() => import('./routes/student/StudentStyle'));
 import CoinDropOverlay from './components/CoinDropOverlay';
 import SyncTroubleAlert from './components/SyncTroubleAlert';
 import { TrailTracker } from './lib/navTrail';
+import { HeistWatcher } from './components/heist/Widget';
+const HeistApp = lazyFresh(() => import('./components/heist/HeistApp'));
+const HolidayHeistTeacher = lazyFresh(() => import('./routes/teacher/HolidayHeist'));
 
 export default function App() {
   const hydrated = useStore((s) => s.hydrated);
@@ -202,6 +205,7 @@ export default function App() {
         <AssessmentPresence />
         <GameMusicStopper />
         <TrailTracker />
+        <HeistWatcher />
         <Routes>
           <Route path="/" element={<RoleSelect />} />
           <Route
@@ -293,6 +297,7 @@ export default function App() {
           <Route path="/student/rescue-shelter" element={<Suspense fallback={<div className="app-shell center-screen"><p>Loading the game…</p></div>}><RescueShelter /></Suspense>} />
           <Route path="/student/pet-journal" element={<PetJournal />} />
           <Route path="/student/cinema" element={<Cinema />} />
+          <Route path="/student/holiday-heist" element={<Suspense fallback={<div className="app-shell center-screen"><p>Opening the case file…</p></div>}><HeistApp /></Suspense>} />
           <Route path="/student/arcade" element={<GamesHub />} />
           <Route path="/student/grammar" element={<LiteracyManipulativesEmbed />} />
           {/* Build Queue 849: the Service Provider View folded into the teacher view (Reports > Provider reports). */}
@@ -328,6 +333,7 @@ export default function App() {
             <Route path="/teacher/badges" element={<Navigate to="/teacher/game" replace />} />
             <Route path="/teacher/marketplace" element={<MarketplaceManager />} />
             <Route path="/teacher/supernature" element={<SupernatureLocks />} />
+            <Route path="/teacher/holiday-heist" element={<Suspense fallback={<div className="center-screen"><p>Loading Holiday Heist…</p></div>}><HolidayHeistTeacher /></Suspense>} />
             <Route path="/teacher/game/themes" element={<GameThemes />} />
             <Route path="/teacher/game/themes/plinko" element={<PlinkoThemeBuilder />} />
             <Route

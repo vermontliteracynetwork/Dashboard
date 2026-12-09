@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../store/store';
 import { extractYouTubeId, youtubeThumbnailUrl } from '../../lib/youtube';
 import WebpageFrame from '../../components/WebpageFrame';
+import { heistPing } from '../../lib/heist/bus';
 
 // The in-world Cinema — direct teacher request: a themed video-viewing
 // screen (the uploaded curtain photos) showing whatever the teacher's added
@@ -31,6 +32,20 @@ export default function Cinema() {
   const student = students.find((s) => s.id === currentStudentId);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const rowRef = useRef<HTMLDivElement>(null);
+  // Holiday Heist: a YouTube video counts once it plays to the end (the player tells us through postMessage).
+  useEffect(() => {
+    if (!playingId) return;
+    const onMsg = (e: MessageEvent) => {
+      if (typeof e.origin !== 'string' || !/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) return;
+      try {
+        const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        const state = d?.event === 'onStateChange' ? d.info : d?.event === 'infoDelivery' ? d.info?.playerState : undefined;
+        if (state === 0) heistPing({ type: 'video', id: playingId });
+      } catch { /* not ours */ }
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [playingId]);
   // Direct teacher request: categories/tags so kids can search the Cinema
   // shelf — a plain text search plus one-tap category chips, same idea as
   // the teacher's own Question Sets library search.
@@ -135,7 +150,8 @@ export default function Cinema() {
               <iframe
                 width="100%"
                 height="100%"
-                src={`https://www.youtube-nocookie.com/embed/${ytId}?playsinline=1`}
+                src={`https://www.youtube-nocookie.com/embed/${ytId}?playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
+                onLoad={(e) => { try { e.currentTarget.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*'); } catch { /* blocked */ } }}
                 title={playing.title}
                 style={{ border: 'none', display: 'block' }}
                 allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
@@ -143,7 +159,7 @@ export default function Cinema() {
               />
             ) : (
               // eslint-disable-next-line jsx-a11y/media-has-caption
-              <video src={playing.url} controls playsInline style={{ width: '100%', height: '100%', display: 'block', background: '#000' }} />
+              <video src={playing.url} controls playsInline onEnded={() => heistPing({ type: 'video', id: playing.id })} style={{ width: '100%', height: '100%', display: 'block', background: '#000' }} />
             )}
           </div>
           <div className="row" style={{ position: 'absolute', left: '24.53%', top: 'calc(24.54% + 50.83% + 14px)', width: '50.89%', alignItems: 'center', justifyContent: 'center', gap: 10, background: '#fff', borderRadius: 10, padding: '8px 16px' }}>

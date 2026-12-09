@@ -1,4 +1,5 @@
 import { useStore } from '../store/store';
+import { heistPing } from './heist/bus';
 
 // A short report to the teacher's Inbox for every native game session (NATIVE_GAME_STANDARD.md:
 // "every completed session generates a full report to the teacher's inbox"). Started with Shape
@@ -23,6 +24,7 @@ export function recordGameReport(studentId: string, r: Omit<GameReport, 'id' | '
   if (!studentId) return;
   const item: GameReport = { ...r, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString() };
   useStore.getState().mergeStyleRow(owner(studentId), { items: [item, ...itemsFor(studentId)].slice(0, KEEP) });
+  if (r.ended === 'finished') heistPing({ type: 'game', game: r.game });
 }
 
 // How long a session ran: a game notes when it opens, and the report reads it when it pays out.

@@ -6,7 +6,7 @@ export type WSize = 's' | 'm' | 'l'; // s = 1 tile, m = 2 tiles wide, l = 2 by 2
 export const SIZES: WSize[] = ['s', 'm', 'l'];
 export const SIZE_NAME: Record<WSize, string> = { s: 'Small', m: 'Wide', l: 'Big' };
 
-export type WKind = 'clock' | 'day' | 'diary' | 'bank' | 'arcade' | 'app' | 'game' | 'countdown' | 'snow' | 'dogs';
+export type WKind = 'clock' | 'day' | 'diary' | 'bank' | 'arcade' | 'app' | 'game' | 'countdown' | 'snow' | 'dogs' | 'heist';
 
 export interface WidgetDef {
   key: string;
@@ -54,6 +54,8 @@ export const WIDGETS: WidgetDef[] = [
   { key: 'countdown', kind: 'countdown', name: 'Christmas countdown', note: 'Days until Christmas', group: 'Winter', size: 's' },
   { key: 'snow', kind: 'snow', name: 'Next snow', note: 'When snow is coming', group: 'Winter', size: 's' },
   { key: 'dogs', kind: 'dogs', name: 'My dogs', note: 'Christmas dogs in a row', group: 'Winter', size: 'm' },
+  // Build Queue 888: only on the shelf while the teacher has launched the Holiday Heist for this student.
+  { key: 'heist', kind: 'heist', name: 'Holiday Heist', note: 'The Christmas mystery', group: 'Winter', size: 'm' },
 ];
 export const widgetDef = (key: string) => WIDGETS.find((w) => w.key === key);
 

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useStore } from '../store/store';
 import { NATIVE_GAME_CARDS, QUIZ_MODE_CARD } from './nativeGames';
 import { keyOfQuestion, recordAnswer } from './questionMastery';
+import { heistPing } from './heist/bus';
 
 // Every question a student sees, in every game (teacher 2026-10-14: "ensure full reports can be pulled
 // by game (all questions prompted to student in a game, their answers, time take to complete, attempts
@@ -38,6 +39,7 @@ export function logQuestion(e: QLogEntry) {
   const owner = `qlog:${id}:${dayOf(e.at)}`;
   const items = ((st.styleLooks.find((r) => r.ownerId === owner)?.look as Row | undefined)?.items) ?? [];
   st.mergeStyleRow(owner, { items: [...items, e].slice(-MAX_A_DAY) });
+  heistPing({ type: 'question', game: e.game, right: e.outcome === 'right' });
 }
 
 // Every logged question, for the teacher's reports.
