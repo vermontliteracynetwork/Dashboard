@@ -267,7 +267,7 @@ export default function PlacementLive({ bank, studentId, code, onClose, startSet
     const nextId = i + 1 < n ? answers[i + 1].id : session?.currentId;
     const nextItem = nextId ? byId.get(nextId) : null;
     const lead = a.skipped ? 'Said "I don\'t know yet", so the next question is easier' : a.correct ? 'Correct, so the next question is harder' : 'Not yet, so the next question is easier';
-    if (!nextItem) return session?.finishedAt && i === n - 1 ? `${a.correct ? 'Correct' : 'Not yet'}. The assessment has settled and ended here.` : `${lead}.`;
+    if (!nextItem) return session?.finishedAt && i === n - 1 ? `${a.correct ? 'Correct' : 'Not yet'}. That was the last question, so the assessment ended.` : `${lead}.`;
     const t = topicById.get(nextItem.topic);
     const thetaAfter = i + 1 < n ? answers[i + 1].thetaBefore : session!.theta;
     const edge = thetaAfter >= MAX_THETA - 0.001 ? ' (at the top of the scale)' : thetaAfter <= MIN_THETA + 0.001 ? ' (at the bottom of the scale)' : '';

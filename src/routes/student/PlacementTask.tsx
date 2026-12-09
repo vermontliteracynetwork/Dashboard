@@ -368,8 +368,12 @@ export function PlacementRunner({ student, bank, saved, onSave, onFinish, onExit
   const shell = (body: React.ReactNode, top?: React.ReactNode) => (
     <div className="mp-screen" onClick={(e) => e.stopPropagation()}>
       <div className="mp-topbar">
-        <button type="button" className="mp-close" aria-label={session && !done ? 'Take a break' : 'Close'} title={session && !done ? 'Take a break' : 'Close'}
-          onClick={() => (session && !done ? setPaused(true) : (onExit ?? onFinish)())}>✕</button>
+        {/* Build Queue 904 (her words: "under no circomstances should students be able to end their assessment independently
+            (no exit, leave, close, end, etc.)"): no ✕ at all while a real test is going; it comes back when it is finished */}
+        {!mustStay && (
+          <button type="button" className="mp-close" aria-label={session && !done ? 'Take a break' : 'Close'} title={session && !done ? 'Take a break' : 'Close'}
+            onClick={() => (session && !done ? setPaused(true) : (onExit ?? onFinish)())}>✕</button>
+        )}
         {top}
         {breakMeter}
         <span className="mp-who">Math assessment</span>

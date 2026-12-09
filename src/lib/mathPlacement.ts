@@ -219,7 +219,6 @@ export const MAX_THETA = 5.95;
 const FIRST_STEP = 0.6;
 const MIN_STEP = 0.15;
 export const MAX_ITEMS = 30;
-const MIN_ITEMS = 26;
 
 export function newSession(id: string, maxItems = MAX_ITEMS, startTheta?: number): PlacementSession {
   // Build Queue 824: a new assessment starts at the level the last one ended on, with a smaller first step
@@ -363,14 +362,10 @@ export function isFinished(bank: PlacementBank, s: PlacementSession): boolean {
   const n = s.answers.length;
   const max = maxOf(s);
   if (n >= max) return true;
+  // Build Queue 905 (her words: "i did it button must not appear until the total number of questions was completed"):
+  // the test always runs to the number of questions she set. It no longer settles early near the end or stops after
+  // misses at the bottom of the scale; it ends sooner only if the bank has no question left to give.
   if (!nextItem(bank, s, () => 0)) return true;
-  const last5 = s.answers.slice(-5);
-  if (n >= Math.min(12, max) && last5.every((a) => !a.correct) && s.theta <= MIN_THETA + 0.01) return true;
-  // settles early only near the end: never before max minus 4 (26 of 30)
-  if (n >= Math.max(MIN_ITEMS - MAX_ITEMS + max, Math.ceil(max * 0.85)) && s.step <= MIN_STEP + 1e-9) {
-    const trail = [...s.answers.slice(-6).map((a) => a.thetaBefore), s.theta];
-    if (Math.max(...trail) - Math.min(...trail) < 0.4) return true;
-  }
   return false;
 }
 
