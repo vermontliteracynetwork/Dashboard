@@ -1,4 +1,4 @@
-// Holiday Heist (Build Queue 888): the shapes of the quest data file and of a student's saved progress.
+// Holiday Heist (Build Queue 897): the shapes of the quest data file and of a student's saved progress.
 // Design brief: docs/holiday-heist/HOLIDAY_HEIST_PLAN.md (her plan, Dec 8 2026). Only types live here.
 
 export type CharId =

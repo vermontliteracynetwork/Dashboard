@@ -1,4 +1,4 @@
-// Holiday Heist (Build Queue 888): the quest's one home, the Case File, with its 5 tabs (Case, Map, Calendar,
+// Holiday Heist (Build Queue 897): the quest's one home, the Case File, with its 5 tabs (Case, Map, Calendar,
 // Inventory, Side Quests), plus the story screen and the pop-ups. `preview` is the teacher's test run (local only).
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';

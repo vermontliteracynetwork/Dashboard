@@ -6,7 +6,7 @@ import { SHAPE, mazeFind, pipesFlow, rotN, slide, STEP, type Dir } from '../heis
 import ANSWER_KEY from '../../../docs/holiday-heist/answer-key.json';
 import type { HeistConfig, ItemId, StopId, ToyId } from '../heist/types';
 
-// Build Queue 888: the Holiday Heist. These prove the quest can always be finished and the hidden answers are right.
+// Build Queue 897: the Holiday Heist. These prove the quest can always be finished and the hidden answers are right.
 const KEY = ANSWER_KEY as Record<string, string>;
 const ANSWERS = Object.entries(KEY).filter(([id]) => !id.startsWith('_'));
 

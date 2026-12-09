@@ -1,4 +1,4 @@
-// Holiday Heist (Build Queue 888): the quest engine. Pure functions only (no React, no store), so the tests can play
+// Holiday Heist (Build Queue 897): the quest engine. Pure functions only (no React, no store), so the tests can play
 // every path. A student's progress is one HeistProgress object; every change returns a new copy.
 // The auto-check (plan: "The auto-check function") is applyEvent(): dashboard events tick off the open tasks.
 import {

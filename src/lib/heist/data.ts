@@ -1,4 +1,4 @@
-// Holiday Heist (Build Queue 888): the one quest data file. Story, every stop, task, puzzle, daily, errand and toy,
+// Holiday Heist (Build Queue 897): the one quest data file. Story, every stop, task, puzzle, daily, errand and toy,
 // entered from her plan (docs/holiday-heist/HOLIDAY_HEIST_PLAN.md). Answers are hashes only (see hash.ts); the
 // teacher's task builder changes assignment targets on top of this file without a code change.
 import type {

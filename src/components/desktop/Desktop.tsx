@@ -69,7 +69,7 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { setLayoutState(loadLayout(student.id)); setDayItems(loadDay(student.id, date)); }, [student.id, date]);
 
-  // Build Queue 888: the Holiday Heist widget appears by itself once when the teacher launches the quest (in a free
+  // Build Queue 897: the Holiday Heist widget appears by itself once when the teacher launches the quest (in a free
   // spot at the front), and comes off again a week after the quest closes or when the teacher removes it.
   const heist = useHeistForStudent(student.id);
   const heistShown = heistWidgetVisible(heist.on, questEnd(heist.cfg), now);

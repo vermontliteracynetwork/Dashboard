@@ -14,7 +14,7 @@ import { PREVIEW_KEY, progressFrom, readProgress, resetProgress, saveConfig, sav
 import type { HeistConfig, HeistProgress, StopId, Task } from '../../lib/heist/types';
 import './holidayHeist.css';
 
-// Holiday Heist setup (Build Queue 888, her plan: docs/holiday-heist/HOLIDAY_HEIST_PLAN.md). Laptop first, one tab at a
+// Holiday Heist setup (Build Queue 897, her plan: docs/holiday-heist/HOLIDAY_HEIST_PLAN.md). Laptop first, one tab at a
 // time: Launch (who plays, when it ends, the reward), Tasks (the targets she sets), Progress (where each student is,
 // with fixes) and Preview (play it yourself; nothing is saved to a student).
 type Tab = 'launch' | 'tasks' | 'progress' | 'preview';

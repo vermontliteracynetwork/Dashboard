@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-09-holiday-heist",
+    date: "2026-12-09",
+    icon: "🎄",
+    title: "The Holiday Heist",
+    body: "Someone stole Santa's boots, and everyone thinks Yoga did it! When your teacher starts the case, open the Holiday Heist on your Computer to fly around the world with Yoga and Azalea, solve puzzles, talk to suspects and find the real thief. Play a daily challenge each day to earn a letter for the Master Lock.",
+  },
+  {
     id: "2026-12-09-gb-move-buttons",
     date: "2026-12-09",
     icon: "🎮",

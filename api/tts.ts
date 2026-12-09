@@ -26,7 +26,7 @@ const VOICES: Record<string, { voice: string; instructions: string }> = {
   cheerful: { voice: 'coral', instructions: 'Light and cheerful.' },
   playful: { voice: 'ballad', instructions: 'Playful and quick, full of energy.' },
   pet: { voice: 'coral', instructions: 'You are a tiny, cute pet. Say this in a small, squeaky, happy voice.' },
-  // Holiday Heist (Build Queue 888): one voice per character. Every voice stays warm and kid friendly, even the suspects.
+  // Holiday Heist (Build Queue 897): one voice per character. Every voice stays warm and kid friendly, even the suspects.
   hh_narrator: { voice: 'fable', instructions: 'You are the narrator of a cozy, funny Christmas mystery for kids. Read like a warm storyteller by a fireplace: clear, gentle, a little dramatic at the twists, at a calm pace.' },
   hh_yoga: { voice: 'echo', instructions: 'You are Yoga, a goofy, lovable dog detective who was framed for stealing Christmas. Bouncy, excitable, a little silly and always hungry for snacks, but never loud or harsh.' },
   hh_azalea: { voice: 'nova', instructions: 'You are Azalea, a clever, kind and slightly bossy detective partner. Crisp, confident and encouraging, like a smart big sister explaining a clue.' },

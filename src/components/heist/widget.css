@@ -1,4 +1,4 @@
-/* Holiday Heist dashboard widget and hidden finds (Build Queue 888). Loaded with the dashboard, not only the quest. */
+/* Holiday Heist dashboard widget and hidden finds (Build Queue 897). Loaded with the dashboard, not only the quest. */
 @font-face { font-family: 'PixelSleigh'; src: url('/heist/fonts/PixelSleigh.ttf') format('truetype'); font-display: swap; }
 .dk-k-heist { background: #b30d26 url('/heist/knit/knit_red.png') repeat !important; background-size: 24px 24px !important; image-rendering: pixelated; color: #fff; }
 .dk-k-heist > * { image-rendering: auto; }
