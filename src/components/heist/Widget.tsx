@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../../store/store';
-import { ITEM_PIC, SPR, WEEKS } from '../../lib/heist/data';
-import { addDays, dayOf, dayState, hiddenWanted, isClosed, isPlayer, questEnd, statusLine, streakOf, canPlayDaily } from '../../lib/heist/state';
+import { CASES, ITEM_PIC, LETTER_DAYS, SPR, STOPS, TOY_ORDER, WEEKS } from '../../lib/heist/data';
+import { addDays, dayOf, dayState, hiddenWanted, isClosed, isPlayer, lettersEarned, questEnd, statusLine, streakOf, canPlayDaily } from '../../lib/heist/state';
 import { heistEvent, useHeistConfig, useHeistProgress } from '../../lib/heist/events';
 import type { HiddenId } from '../../lib/heist/types';
 import { speak } from '../ReadAloud';
@@ -21,6 +21,33 @@ export function useHeistForStudent(sid: string | null | undefined) {
 // The widget stays on the dashboard for a week after the quest closes ("Case closed!").
 export function heistWidgetVisible(on: boolean, cfgEnd: Date, now = new Date()) { return on && now.getTime() < cfgEnd.getTime() + 7 * 86400000; }
 
+// The big widget is the quest tracker (her words 2026-12-09: "the widget should be the tracker and a button to the main
+// app"): the case, the stop, tasks here, Password Scroll letters, toys found and today's challenge, then OPEN QUEST.
+function Tracker({ p, today }: { p: ReturnType<typeof useHeistProgress>; today: string }) {
+  const stop = p ? STOPS[p.stop] : STOPS.np;
+  const tasks = stop.tasks.filter((t) => !t.optional);
+  const done = p ? tasks.filter((t) => p.tasks[t.id]?.done).length : 0;
+  const caseNo = p?.finished ? 7 : stop.caseNo;
+  const daily = p ? dayState(p, today, today) : 'today';
+  const rows: [string, string, number, number][] = [
+    ['Case', p?.finished ? 'Solved!' : `${caseNo} of 7: ${CASES[caseNo - 1]?.title ?? ''}`, caseNo - (p?.finished ? 0 : 1), 7],
+    ['Here', p?.started ? `${stop.title}: ${done} of ${tasks.length} tasks` : 'Not started yet', done, tasks.length || 1],
+    ['Letters', `${p ? lettersEarned(p) : 0} of ${LETTER_DAYS.length}`, p ? lettersEarned(p) : 0, LETTER_DAYS.length],
+    ['Toys', `${p?.toys.length ?? 0} of ${TOY_ORDER.length}`, p?.toys.length ?? 0, TOY_ORDER.length],
+  ];
+  return (
+    <div className="hh-tracker">
+      {rows.map(([k, v, n, of]) => (
+        <div key={k} className="hh-track-row">
+          <b>{k}</b><span>{v}</span>
+          <i className="hh-track-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.round((n / of) * 100))}%` }} /></i>
+        </div>
+      ))}
+      <div className={`hh-track-daily ${daily}`}>{daily === 'done' || daily === 'free' ? "Today's challenge: done" : daily === 'today' ? "Today's challenge is ready" : 'No challenge today'}</div>
+    </div>
+  );
+}
+
 export function HeistWidget({ sid, size }: { sid: string; size: 's' | 'm' | 'l' }) {
   const navigate = useNavigate();
   const { cfg, p } = useHeistForStudent(sid);
@@ -31,8 +58,9 @@ export function HeistWidget({ sid, size }: { sid: string; size: 's' | 'm' | 'l' 
   const streak = p ? streakOf(p, cfg, today) : 0;
   const closed = isClosed(cfg, now);
   return (
-    <div className="hh-widget" aria-label={`Holiday Heist. ${status}`}>
+    <div className={`hh-widget ${size}`} aria-label={`Holiday Heist. ${status}`}>
       <span className="hh-widget-title">HOLIDAY HEIST</span>
+      {size === 'l' && <Tracker p={p} today={today} />}
       {size !== 's' && (
         <div className="hh-stockings" aria-label={`Quest streak: ${streak} days`}>
           {days.map((d) => {
@@ -51,7 +79,7 @@ export function HeistWidget({ sid, size }: { sid: string; size: 's' | 'm' | 'l' 
   );
 }
 export function heistGlow(sid: string, p: ReturnType<typeof useHeistProgress>, cfg: ReturnType<typeof useHeistConfig>) {
-  if (!p || isClosed(cfg)) return !p && !!cfg.launched && cfg.students.includes(sid);
+  if (!p || isClosed(cfg)) return !p && isPlayer(cfg, sid);
   return canPlayDaily(p, dayOf(new Date()), dayOf(new Date()));
 }
 export const heistStatusText = (p: ReturnType<typeof useHeistProgress>, cfg: ReturnType<typeof useHeistConfig>) => `Holiday Heist. ${p ? statusLine(p, cfg) : 'New case! Tap Open Quest to start.'}`;

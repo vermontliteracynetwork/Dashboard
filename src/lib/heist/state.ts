@@ -33,7 +33,7 @@ export function normalize(raw: unknown): HeistProgress {
   return { ...base, ...r, gym: { ...base.gym, ...(r.gym ?? {}) } };
 }
 export function defaultConfig(): HeistConfig {
-  return { launched: false, students: [], endsAt: DEFAULT_END, tasks: {}, errands: {}, reward: '' };
+  return { students: [], endsAt: DEFAULT_END, tasks: {}, errands: {}, reward: '' };
 }
 export function normalizeConfig(raw: unknown): HeistConfig {
   const base = defaultConfig();
@@ -45,9 +45,13 @@ const clone = (p: HeistProgress): HeistProgress => JSON.parse(JSON.stringify(p))
 
 // ---------------------------------------------------------------- quest window
 export const questEnd = (cfg: HeistConfig) => new Date(cfg.endsAt || DEFAULT_END);
-export const isClosed = (cfg: HeistConfig, now = new Date()) => !!cfg.launched && now >= questEnd(cfg);
-export const isOpen = (cfg: HeistConfig, now = new Date()) => !!cfg.launched && now < questEnd(cfg);
-export const isPlayer = (cfg: HeistConfig, sid: string | null | undefined) => !!sid && !!cfg.launched && cfg.students.includes(sid);
+// The quest is on for everyone by default (her rule, 2026-12-09: the widget "needs to be automatically added"). The
+// teacher can pause it (launched: false) or pick only some students; an empty student list means everyone.
+export const isLive = (cfg: HeistConfig) => cfg.launched !== false;
+export const playsFor = (cfg: HeistConfig, sid: string) => cfg.students.length === 0 || cfg.students.includes(sid);
+export const isClosed = (cfg: HeistConfig, now = new Date()) => isLive(cfg) && now >= questEnd(cfg);
+export const isOpen = (cfg: HeistConfig, now = new Date()) => isLive(cfg) && now < questEnd(cfg);
+export const isPlayer = (cfg: HeistConfig, sid: string | null | undefined) => !!sid && isLive(cfg) && playsFor(cfg, sid);
 export const launchDay = (cfg: HeistConfig) => (cfg.launchedAt ? cfg.launchedAt.slice(0, 10) : QUEST_START);
 // The calendar always starts on Dec 8: days before Launch are catch-up days.
 export const streakStart = (cfg: HeistConfig) => (launchDay(cfg) > QUEST_START ? launchDay(cfg) : QUEST_START);
@@ -307,7 +311,7 @@ export function openChest(p0: HeistProgress, at: number): HeistProgress {
 export const SLOT_SYMBOLS = ['cane', 'holly', 'bell', 'cookie', 'gift'] as const;
 export type SlotSymbol = (typeof SLOT_SYMBOLS)[number];
 export function spinsLeft(p: HeistProgress, cfg: HeistConfig, now = new Date()): number {
-  if (!isOpen(cfg, now) && cfg.launched) return 0;
+  if (!isOpen(cfg, now) && isLive(cfg)) return 0;
   const gift = dayOf(now) >= CHRISTMAS ? 1 : 0;
   return Math.max(0, dailiesDone(p) + gift - p.spinsUsed);
 }

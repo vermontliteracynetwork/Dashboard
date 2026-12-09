@@ -69,15 +69,21 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { setLayoutState(loadLayout(student.id)); setDayItems(loadDay(student.id, date)); }, [student.id, date]);
 
-  // Build Queue 897: the Holiday Heist widget appears by itself once when the teacher launches the quest (in a free
-  // spot at the front), and comes off again a week after the quest closes or when the teacher removes it.
+  // Build Queue 897: the Holiday Heist widget appears by itself once (her rule 2026-12-09: "automatically added", the
+  // size of the calendar widget, in the calendar's spot with the calendar moved to its right). It comes off again a
+  // week after the quest closes or when the teacher hides it.
   const heist = useHeistForStudent(student.id);
   const heistShown = heistWidgetVisible(heist.on, questEnd(heist.cfg), now);
   useEffect(() => {
-    const flag = `heist-widget-added-${student.id}`;
+    const flag = `heist-widget-placed-${student.id}`;
     if (!heistShown) return;
     try { if (localStorage.getItem(flag)) return; localStorage.setItem(flag, '1'); } catch { return; }
-    setLayout((l) => (l.widgets.some((w) => w.key === 'heist') ? l : { ...l, widgets: [{ key: 'heist', size: 'm' }, ...l.widgets] }));
+    setLayout((l) => {
+      const rest = l.widgets.filter((w) => w.key !== 'heist');
+      const at = rest.findIndex((w) => w.key === 'day');
+      const i = at >= 0 ? at : Math.min(1, rest.length);
+      return { ...l, widgets: [...rest.slice(0, i), { key: 'heist', size: 'l' }, ...rest.slice(i)] };
+    });
   }, [heistShown, student.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bankTotals = useMemo(() => {

@@ -13,7 +13,7 @@ import {
 } from '../../lib/heist/data';
 import {
   ALL_TASKS, appOf, begin, buyLetter, canPlayDaily, choicesOf, choose, chestReady, completeTask, continentsVisited, dayState,
-  dailiesDone, detailOf, finish, gateDone, hasLetter, hear, heardOf, isClosed, isDone, isExternal, labelOf, land, letterOf, lettersEarned,
+  dailiesDone, detailOf, finish, gateDone, hasLetter, hear, heardOf, isClosed, isPlayer, isDone, isExternal, labelOf, land, letterOf, lettersEarned,
   makeGuess, missedDays, newProgress, openChest, settle, shownItem, solveDaily, solvePuzzle, spin, spinsLeft, statusLine, streakOf,
   suspectsCleared, syncDashboard, takeHint, targetOf, taskReady, teamOf, titleOf, usePass, wrongTry,
 } from '../../lib/heist/state';
@@ -530,7 +530,7 @@ export default function HeistApp({ preview = false, onExit }: { preview?: boolea
   };
 
   // ---------------------------------------------------------------- not launched, or not this student's quest
-  if (!preview && (!cfg.launched || !cfg.students.includes(S.sid))) {
+  if (!preview && !isPlayer(cfg, S.sid)) {
     return (
       <div className="hh-root hh-empty">
         <p className="hh-big-say">No case right now. Check back soon!</p>

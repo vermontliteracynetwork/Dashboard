@@ -8,7 +8,7 @@ import { WIDGETS } from '../../lib/desktop';
 import { CASES, ERRANDS, PUZZLES, STOPS, STOP_ORDER, WEEKS, LETTER_DAYS, COUNTRIES, placeOf } from '../../lib/heist/data';
 import {
   ALL_TASKS, caseNoOf, completeTask, dayOf, detailOf, isDone, labelOf, lettersEarned, openTasks, questEnd,
-  restoreStreak, streakOf, targetOf, isClosed,
+  restoreStreak, streakOf, targetOf, isClosed, isLive,
 } from '../../lib/heist/state';
 import { PREVIEW_KEY, progressFrom, readProgress, resetProgress, saveConfig, saveProgress, useHeistConfig } from '../../lib/heist/events';
 import type { HeistConfig, HeistProgress, StopId, Task } from '../../lib/heist/types';
@@ -19,7 +19,7 @@ import './holidayHeist.css';
 // with fixes) and Preview (play it yourself; nothing is saved to a student).
 type Tab = 'launch' | 'tasks' | 'progress' | 'preview';
 const TABS: { id: Tab; label: string; tip: string }[] = [
-  { id: 'launch', label: 'Launch', tip: 'Pick the students, the last day and the reward, then launch.' },
+  { id: 'launch', label: 'Launch', tip: 'The quest is on for every student by default. Pick students to limit it, set the last day and the reward, or pause it.' },
   { id: 'tasks', label: 'Tasks', tip: 'Set the targets for the tasks that use other apps, and the weekly errands.' },
   { id: 'progress', label: 'Progress', tip: 'See where each student is and fix anything that went wrong.' },
   { id: 'preview', label: 'Preview', tip: 'Play the quest yourself. Your test run is saved on this laptop only.' },
@@ -47,8 +47,8 @@ export default function HolidayHeist() {
         <div className="content-well stack" style={{ gap: 6 }}>
           <div className="space-between">
             <h1 style={{ margin: 0 }}>Holiday Heist</h1>
-            <span className={`hht-status ${cfg.launched ? (isClosed(cfg) ? 'closed' : 'on') : ''}`}>
-              {cfg.launched ? (isClosed(cfg) ? 'Case closed' : `Live for ${cfg.students.length} student${cfg.students.length === 1 ? '' : 's'}`) : 'Not launched'}
+            <span className={`hht-status ${isLive(cfg) ? (isClosed(cfg) ? 'closed' : 'on') : ''}`}>
+              {isLive(cfg) ? (isClosed(cfg) ? 'Case closed' : cfg.students.length ? `Live for ${cfg.students.length} student${cfg.students.length === 1 ? '' : 's'}` : 'Live for everyone') : 'Paused'}
             </span>
           </div>
           <div className="hht-tabs" role="tablist">
@@ -73,13 +73,15 @@ function LaunchTab({ cfg }: { cfg: HeistConfig }) {
   const [reward, setReward] = useState(cfg.reward);
   const toggle = (id: string) => saveConfig({ students: cfg.students.includes(id) ? cfg.students.filter((x) => x !== id) : [...cfg.students, id] });
   const launch = () => saveConfig({ launched: true, launchedAt: cfg.launchedAt ?? new Date().toISOString() });
+  const live = isLive(cfg);
   return (
     <>
       <div className="content-well stack">
         <h2 className="hht-h2">Who plays</h2>
+        <p className="hht-muted" style={{ margin: 0 }}>{cfg.students.length ? 'Only the checked students play.' : 'Everyone plays. Check students to limit it to them.'}</p>
         <div className="row-wrap" style={{ gap: 8 }}>
           <button type="button" className="btn btn-sm" onClick={() => saveConfig({ students: students.map((s) => s.id) })}>Everyone</button>
-          <button type="button" className="btn btn-sm" onClick={() => saveConfig({ students: [] })}>No one</button>
+          <button type="button" className="btn btn-sm" onClick={() => saveConfig({ students: [] })} title="An empty list means everyone plays">Clear (everyone plays)</button>
         </div>
         <div className="hht-students">
           {students.map((s) => (
@@ -98,8 +100,8 @@ function LaunchTab({ cfg }: { cfg: HeistConfig }) {
             <input type="date" value={endDateOf(cfg)} min="2026-12-08" onChange={(e) => e.target.value && saveConfig({ endsAt: new Date(`${e.target.value}T23:59:00`).toISOString() })} />
           </label>
           <div className="hht-field">
-            <span>Launched</span>
-            <b>{cfg.launchedAt ? whenText(cfg.launchedAt) : 'Not yet'}</b>
+            <span>Started</span>
+            <b>{cfg.launchedAt ? whenText(cfg.launchedAt) : 'Dec 8 (on for everyone by default)'}</b>
           </div>
         </div>
         <label className="hht-check" title="Takes the Holiday Heist widget off every student's Computer. Their progress is kept.">
@@ -112,10 +114,10 @@ function LaunchTab({ cfg }: { cfg: HeistConfig }) {
         <textarea className="hht-text" rows={2} value={reward} placeholder="For example: a pajama movie day with hot chocolate" onChange={(e) => setReward(e.target.value)} onBlur={() => reward !== cfg.reward && saveConfig({ reward })} />
       </div>
       <div className="content-well row-wrap" style={{ gap: 10, alignItems: 'center' }}>
-        {!cfg.launched
-          ? <button type="button" className="btn btn-primary" disabled={cfg.students.length === 0} onClick={launch}>Launch the quest</button>
+        {!live
+          ? <button type="button" className="btn btn-primary" onClick={launch}>Start the quest again</button>
           : <button type="button" className="btn" onClick={() => saveConfig({ launched: false })} title="Hides the quest from students until you launch again. Progress is kept.">Pause the quest</button>}
-        <span className="hht-muted">{cfg.students.length === 0 ? 'Pick at least one student first.' : cfg.launched ? 'Students see the widget on their Computer.' : 'Nothing shows to students until you launch.'}</span>
+        <span className="hht-muted">{live ? 'Students see the widget on their Computer.' : 'Paused: nothing shows to students. Their progress is kept.'}</span>
       </div>
     </>
   );
@@ -225,9 +227,9 @@ function ProgressTab({ cfg }: { cfg: HeistConfig }) {
   const looks = useStore((s) => s.styleLooks);
   const [pick, setPick] = useState<string | null>(null);
   const today = dayOf(new Date());
-  const rows = useMemo(() => students.filter((s) => cfg.students.includes(s.id)).map((s) => ({ s, p: progressFrom(looks, s.id) })), [students, cfg.students, looks]);
+  const rows = useMemo(() => students.filter((s) => !cfg.students.length || cfg.students.includes(s.id)).map((s) => ({ s, p: progressFrom(looks, s.id) })), [students, cfg.students, looks]);
   const picked = rows.find((r) => r.s.id === pick);
-  if (rows.length === 0) return <div className="content-well"><p className="hht-muted" style={{ margin: 0 }}>Pick students on the Launch tab first.</p></div>;
+  if (rows.length === 0) return <div className="content-well"><p className="hht-muted" style={{ margin: 0 }}>No students yet.</p></div>;
   return (
     <>
       <div className="content-well stack">
