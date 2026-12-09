@@ -509,3 +509,15 @@ button.gbx-card:disabled { opacity: 0.55; cursor: default; }
 .gbpw-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .gbpw-row .gbpw-emoji { font-size: 1.8rem; min-width: 48px; min-height: 48px; border-radius: 12px; border: 2px solid #c4b5fd; background: #f5f3ff; cursor: pointer; }
 .gbs-quick { display: flex; flex-wrap: wrap; gap: 6px; } .gbs-quick .gbx-btn { min-height: 44px; }
+
+/* 896: game buttons the student can move anywhere over the game */
+.gbc-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.gbc-layer.arranging { background: rgba(20, 18, 44, 0.35); outline: 3px dashed rgba(255, 255, 255, 0.8); outline-offset: -6px; }
+.gbc-key { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; min-width: 56px; min-height: 48px; padding: 0 10px; border-radius: 12px; border: 0; background: rgba(255, 255, 255, 0.85); color: #1b1838; font: inherit; font-weight: 800; font-size: 1.1rem; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+.gbc-layer.big .gbc-key { min-width: 84px; min-height: 84px; border-radius: 22px; font-size: 2rem; }
+.gbc-layer.big .gbc-key.jump { min-width: 140px; font: 900 1.4rem 'Nunito', sans-serif; background: #ffcc33; }
+.gbc-layer.arranging .gbc-key { cursor: grab; outline: 3px solid #ffcc33; background: #fff; }
+.gbc-note { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 16px); padding: 6px 10px; border-radius: 12px; background: #fff; color: #1b1838; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); white-space: normal; }
+.gbc-note button { min-height: 44px; padding: 0 12px; border-radius: 10px; font: inherit; font-weight: 800; cursor: pointer; }
+.gbc-text { border: 0; background: none; color: #4f46b8; text-decoration: underline; }
+.gbc-done { border: 0; background: #4f46b8; color: #fff; }

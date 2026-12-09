@@ -136,6 +136,9 @@ export interface Design {
   anim?: Record<string, string>;      // a preset move for a sprite: bounce, spin, pulse, wiggle, float
   paths?: Record<string, { pts: number[][]; secs: number }>; // a path they drew for a thing to follow (Canva style)
   music?: { kind: 'none' | 'tune' | 'song'; notes?: string[]; tempo?: number; wave?: string; songUrl?: string; songTitle?: string };
+  // Build Queue 896: where the student moved the on-screen Left/Right/Up/Down/Jump buttons, as parts of the game
+  // screen (0 to 1 across, 0 to 1 down). Not set: the buttons sit in their usual row under the game.
+  controls?: Record<string, { x: number; y: number }>;
 }
 
 export interface Settings {

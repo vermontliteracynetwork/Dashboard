@@ -368,7 +368,7 @@ export function Editor({ initial, studentId, tts, onClose, teacher = false }: { 
           <img className="gbx-az-win" src={AZ_IMG} alt="Azalea the cat" />
         </Win>
       </div>
-      {playing && <Player p={p} onClose={(result) => {
+      {playing && <Player p={p} update={update} onClose={(result) => {
         setPlaying(false);
         if (!result && Date.now() - playOpened.current < 5000) return;
         update((q) => withLog({ ...q, plays: q.plays + 1,

@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-09-gb-move-buttons",
+    date: "2026-12-09",
+    icon: "🎮",
+    title: "Game Builder: put your game buttons anywhere",
+    body: "In Game Builder, tap Move buttons on your game. Then drag Left, Right, Up, Down or Jump to the spot you like. Your game remembers where you put them. Tap Put them back to go back to the usual row.",
+  },
+  {
     id: "2026-12-08-assessment-finish",
     date: "2026-12-08",
     icon: "🧮",
