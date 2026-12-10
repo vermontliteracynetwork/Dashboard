@@ -252,3 +252,20 @@ describe('Holiday Heist: the whole quest can be played', () => {
 });
 
 function addDay(iso: string, n: number) { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+
+describe('Suspect Board pins', () => {
+  it('always pins every clue to the suspects it is about (Build Queue 914)', async () => {
+    const { pinsOf, togglePin } = await import('../heist/state');
+    const { CLUES } = await import('../heist/data');
+    const p0 = newProgress();
+    for (const c of Object.values(CLUES)) {
+      expect(pinsOf(p0, c.id)).toEqual(expect.arrayContaining(c.about));
+      for (const s of c.about) expect(pinsOf(togglePin(p0, c.id, s), c.id)).toContain(s);
+    }
+    const old = { ...p0, pins: { 'c-crumbs': [] } };
+    expect(pinsOf(old, 'c-crumbs')).toContain('gingerbread');
+    const extra = togglePin(p0, 'c-crumbs', 'rudolph');
+    expect(pinsOf(extra, 'c-crumbs')).toEqual(expect.arrayContaining(['gingerbread', 'rudolph']));
+    expect(pinsOf(togglePin(extra, 'c-crumbs', 'rudolph'), 'c-crumbs')).not.toContain('rudolph');
+  });
+});

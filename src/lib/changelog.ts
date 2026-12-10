@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-10-string-board",
+    date: "2026-12-10",
+    icon: "🧵",
+    title: "A real detective board",
+    body: "The Holiday Heist Suspect Board is now a cork board with red pins and red string. Drag from one pin to another to tie a string, and drag the cards anywhere you like. A string from a clue to a suspect pins that clue on them. Tap a string to cut it, and tap a photo to see the whole card.",
+  },
+  {
     id: "2026-12-09-ecards",
     date: "2026-12-09",
     icon: "💌",

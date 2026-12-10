@@ -228,13 +228,19 @@ export function moveTo(x: HeistProgress, to: StopId, now = new Date().toISOStrin
 }
 
 // ---------------------------------------------------------------- the Suspect Board and the accusation
+// Build Queue 914 (her words: "make sure all clues found by students are always auto added to their respective
+// suspect"): a clue is always pinned to the suspects it is about, and those pins cannot be taken off. The student can
+// add more pins of their own (kept in p.pins) and take those off again.
+export const autoPins = (clue: ClueId): SuspectId[] => CLUES[clue]?.about ?? [];
+export const isAutoPin = (clue: ClueId, sid: SuspectId) => autoPins(clue).includes(sid);
 export function togglePin(p0: HeistProgress, clue: ClueId, sid: SuspectId): HeistProgress {
+  if (isAutoPin(clue, sid)) return p0;
   const p = clone(p0);
-  const cur = p.pins[clue] ?? CLUES[clue]?.about ?? [];
+  const cur = (p.pins[clue] ?? []).filter((s) => !isAutoPin(clue, s));
   p.pins[clue] = cur.includes(sid) ? cur.filter((s) => s !== sid) : [...cur, sid];
   return p;
 }
-export const pinsOf = (p: HeistProgress, clue: ClueId): SuspectId[] => p.pins[clue] ?? CLUES[clue]?.about ?? [];
+export const pinsOf = (p: HeistProgress, clue: ClueId): SuspectId[] => [...new Set([...autoPins(clue), ...(p.pins[clue] ?? [])])];
 export const cluesFor = (p: HeistProgress, sid: SuspectId) => p.clues.filter((c) => pinsOf(p, c).includes(sid));
 export function toggleCross(p0: HeistProgress, sid: SuspectId): HeistProgress {
   const p = clone(p0);

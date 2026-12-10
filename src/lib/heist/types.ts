@@ -160,6 +160,9 @@ export interface HeistProgress {
   pins: Record<ClueId, SuspectId[]>; // extra pins the student added
   crossed: SuspectId[]; // suspects the student crossed out
   notes?: Partial<Record<SuspectId, string>>; // the student's own notes on each suspect card
+  // Build Queue 912: the string board. Where each card sits (board units, 1200 by 800) and the red strings that are not
+  // clue-to-suspect pins (those strings are the pins themselves).
+  board?: { pos?: Record<string, [number, number]>; strings?: [string, string][] };
   ecard?: string; // when the student sent the Grinch an e-card
   hints: number;
   fog: number; // Fog Clearers: the next hint is free

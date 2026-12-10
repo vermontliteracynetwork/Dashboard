@@ -611,3 +611,61 @@
 /* Ethiopia's 13-month calendar: month names inside the boxes */
 .hh-pz-show.boxes { flex-wrap: wrap; justify-content: center; gap: 6px; }
 .hh-pz-show.boxes .hh-box { width: auto; min-width: 72px; height: auto; min-height: 56px; padding: 4px 8px; font-size: 15px; line-height: 1.15; text-align: center; white-space: normal; }
+
+/* Build Queue 912: the string board. Cork, red pins, red string. Board units are 1200 by 800; sizes scale with it. */
+.hh-stringboard {
+  position: relative; width: 100%; aspect-ratio: 3 / 2; container-type: inline-size; touch-action: none; user-select: none; -webkit-user-select: none;
+  border: 10px solid #6e3b16; border-radius: 12px; margin-bottom: 12px; overflow: hidden;
+  box-shadow: inset 0 0 0 3px #8a5a2a, inset 0 0 60px rgba(60, 30, 5, 0.55), 0 6px 0 rgba(42, 15, 15, 0.6);
+  background-color: #c4935c;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(120, 70, 25, 0.35) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 70% 60%, rgba(90, 50, 15, 0.3) 0 1px, transparent 2px),
+    radial-gradient(circle at 40% 80%, rgba(240, 200, 150, 0.35) 0 1px, transparent 2px),
+    radial-gradient(circle at 85% 15%, rgba(100, 55, 20, 0.3) 0 2px, transparent 3px);
+  background-size: 13px 11px, 17px 19px, 11px 13px, 23px 21px;
+}
+.hh-sb-photo, .hh-sb-note { position: absolute; box-sizing: border-box; cursor: grab; transition: box-shadow 0.15s, transform 0.15s; }
+.hh-sb-photo { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.3cqw; padding: 2cqw 0.6cqw 0.6cqw; background: #fffdf4; color: var(--ink); border: 1px solid #d8cfb8; box-shadow: 0.3cqw 0.5cqw 0.9cqw rgba(30, 12, 0, 0.45); text-align: center; }
+.hh-sb-photo:nth-of-type(odd) { transform: rotate(-2deg); }
+.hh-sb-photo:nth-of-type(even) { transform: rotate(1.6deg); }
+.hh-sb-pic { height: 7cqw; width: auto; image-rendering: pixelated; pointer-events: none; }
+.hh-sb-photo b { font-size: 1.3cqw; line-height: 1.1; }
+.hh-sb-photo.crossed { background: #e9e2d2; }
+.hh-sb-photo .hh-sus-x { font-size: 7cqw; top: 1.4cqw; }
+.hh-sb-call { font: inherit; font-size: 1.05cqw; padding: 0.3cqw 0.8cqw; border-radius: 0.6cqw; border: 2px solid var(--ink); background: var(--ever); color: #fff; cursor: pointer; min-height: 28px; }
+.hh-sb-call.new { background: var(--gold); color: var(--ink); }
+.hh-sb-note { display: flex; align-items: center; justify-content: center; padding: 1.6cqw 0.5cqw 0.4cqw; background: #fff6a8; color: var(--ink); text-align: center; box-shadow: 0.2cqw 0.4cqw 0.6cqw rgba(30, 12, 0, 0.4); background-image: repeating-linear-gradient(transparent 0 1.3cqw, rgba(80, 120, 200, 0.25) 1.3cqw 1.4cqw); }
+.hh-sb-note:nth-of-type(3n) { transform: rotate(2.5deg); }
+.hh-sb-note:nth-of-type(3n+1) { transform: rotate(-1.8deg); }
+.hh-sb-note b { font-size: 1.05cqw; line-height: 1.15; pointer-events: none; }
+.hh-sb-note.new { background-color: #ffe27a; outline: 2px dashed var(--red); }
+.hh-sb-photo.lifted, .hh-sb-note.lifted { z-index: 3; cursor: grabbing; transform: rotate(0deg) scale(1.06); box-shadow: 0.8cqw 1.4cqw 2cqw rgba(30, 12, 0, 0.5); }
+.hh-sb-strings { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
+.hh-sb-string { fill: none; stroke: #c8102e; stroke-width: 3.2; stroke-linecap: round; }
+.hh-sb-string.live { stroke-dasharray: 10 6; animation: hh-sb-march 0.6s linear infinite; }
+@keyframes hh-sb-march { to { stroke-dashoffset: -16; } }
+.hh-sb-shadow { fill: none; stroke: rgba(40, 10, 0, 0.35); stroke-width: 4; transform: translate(3px, 5px); }
+.hh-sb-hit { fill: none; stroke: transparent; stroke-width: 26; pointer-events: stroke; cursor: pointer; }
+.hh-sb-pin .pin { fill: #d01530; stroke: #6b0716; stroke-width: 2.5; filter: drop-shadow(2px 4px 2px rgba(30, 10, 0, 0.5)); }
+.hh-sb-pin .shine { fill: rgba(255, 255, 255, 0.7); }
+.hh-sb-cut { font: inherit; font-size: 15px; width: 100%; height: 100%; border-radius: 10px; border: 3px solid var(--ink); background: #fffdf4; color: var(--red); cursor: pointer; pointer-events: auto; }
+.hh-sb-strings foreignObject { pointer-events: auto; overflow: visible; }
+
+/* the full-screen "about them" card */
+.hh-fullcard { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; overflow: auto; background-color: #c4935c; background-image: radial-gradient(circle at 20% 30%, rgba(120, 70, 25, 0.35) 0 1.5px, transparent 2.5px), radial-gradient(circle at 70% 60%, rgba(90, 50, 15, 0.3) 0 1px, transparent 2px); background-size: 13px 11px, 17px 19px; animation: hh-fullcard-in 0.3s ease both; }
+@keyframes hh-fullcard-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+.hh-fullcard-bar { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: rgba(42, 15, 15, 0.35); }
+.hh-fullcard-bar .hh-btn { min-height: 48px; font-size: 18px; }
+.hh-fullcard-body { flex: 1; display: grid; grid-template-columns: minmax(240px, 2fr) 3fr; gap: 28px; align-items: start; padding: 28px; max-width: 1100px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+@media (max-width: 760px), (orientation: portrait) { .hh-fullcard-body { grid-template-columns: 1fr; } }
+.hh-fullcard-photo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 34px 18px 18px; background: #fffdf4; color: var(--ink); box-shadow: 6px 10px 18px rgba(30, 12, 0, 0.45); transform: rotate(-1.5deg); }
+.hh-fullcard-photo h2 { margin: 0; font-size: 28px; }
+.hh-fullcard-photo.crossed { background: #e9e2d2; }
+.hh-fullcard-pic { width: min(100%, 260px); height: auto; image-rendering: pixelated; }
+.hh-fullcard-pin { position: absolute; top: 10px; left: 50%; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: #d01530; border: 3px solid #6b0716; box-shadow: 2px 4px 4px rgba(30, 10, 0, 0.5); }
+.hh-fullcard-info { background: #fffdf4; color: var(--ink); padding: 22px 24px; border-radius: 6px; box-shadow: 6px 10px 18px rgba(30, 12, 0, 0.45); font-size: 18px; }
+.hh-fullcard-info p { margin: 0 0 12px; }
+@media (prefers-reduced-motion: reduce) { .hh-fullcard { animation: none; } .hh-sb-string.live { animation: none; } }
+.hh-sb-cut.stays { display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 2px 6px; font-size: 12px; text-align: center; color: var(--ink); background: #fffdf4; border: 3px solid var(--ink); border-radius: 10px; }
+.hh-pinbtn:disabled { opacity: 1; cursor: default; }

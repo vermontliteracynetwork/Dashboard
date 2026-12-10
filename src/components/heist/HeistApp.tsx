@@ -507,7 +507,8 @@ export default function HeistApp({ preview = false, onExit }: { preview?: boolea
       <main className="hh-main">
         {tab === 'story' && storyTab()}
         {tab === 'board' && <SuspectBoard p={p} closed={closed} canAccuse={canAccuse(p, cfg, now)} onPhone={call}
-          onCross={(s) => update((x) => toggleCross(x, s))} onNote={(s, t) => { if ((pRef.current.notes?.[s] ?? '') !== t) update((x) => setNote(x, s, t)); }} onAccuse={() => setPop({ k: 'accuse' })} />}
+          onCross={(s) => update((x) => toggleCross(x, s))} onNote={(s, t) => { if ((pRef.current.notes?.[s] ?? '') !== t) update((x) => setNote(x, s, t)); }} onAccuse={() => setPop({ k: 'accuse' })}
+          onPin={(c, s) => update((x) => togglePin(x, c, s))} onBoard={(b) => update((x) => ({ ...x, board: b }))} />}
         {tab === 'notebook' && <NotebookTab p={p} onPin={(c, s) => update((x) => togglePin(x, c, s))} onItem={(i) => { hs('festive-click', 0.6); setPop({ k: 'item', id: i }); }} />}
         {tab === 'atlas' && atlasTab()}
         {tab === 'calendar' && calendarTab()}
