@@ -68,6 +68,6 @@ export function useHeistSession(preview: boolean): HeistSession {
     if (preview) { setLocal(null); try { localStorage.removeItem(PREVIEW_KEY); } catch { /* fine */ } }
   }, [preview]);
   // The preview always plays as if the quest were launched today, whatever the real setup says.
-  const cfg = preview ? { ...realCfg, launched: true, launchedAt: realCfg.launchedAt ?? new Date().toISOString(), endsAt: realCfg.endsAt } : realCfg;
+  const cfg = preview ? { ...realCfg, launched: true, initiatedAt: realCfg.initiatedAt ?? new Date().toISOString(), launchedAt: realCfg.launchedAt ?? new Date().toISOString(), endsAt: realCfg.endsAt } : realCfg;
   return { sid: preview ? 'preview' : sid, preview, cfg, p: preview ? local : real, save, reset };
 }

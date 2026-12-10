@@ -187,6 +187,7 @@ export interface HeistProgress {
 
 export interface HeistConfig {
   launched?: boolean;
+  initiatedAt?: string; // Build Queue 910: set only by Initiate Quest at the end of her launch slide show
   launchedAt?: string;
   students: string[];
   endsAt: string; // ISO, 11:59 p.m. Jan 4 2027 by default

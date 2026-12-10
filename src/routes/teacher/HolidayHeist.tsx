@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import TeacherNav from '../../components/TeacherNav';
 import HeistApp from '../../components/heist/HeistApp';
 import { CHARS, CLUES, CLUE_COUNT, PUZZLES, STOPS, STOP_ORDER, SUSPECTS, TOY_ORDER } from '../../lib/heist/data';
 import {
-  completeTask, dailiesDone, dayOf, isDone, moveTo, openTasks, questEnd, restoreStreak, streakOf, isClosed, isLive,
+  completeTask, dailiesDone, dayOf, isDone, moveTo, openTasks, questEnd, restoreStreak, streakOf, isClosed, isLive, isInitiated,
 } from '../../lib/heist/state';
 import { PREVIEW_KEY, progressFrom, readProgress, resetProgress, saveConfig, saveProgress, useHeistConfig } from '../../lib/heist/events';
 import type { HeistConfig, HeistProgress, StopId, SuspectId } from '../../lib/heist/types';
@@ -15,7 +16,7 @@ import './holidayHeist.css';
 // accused and their 3 clue cards, then the Grand Reveal) and Preview (play it yourself; nothing is saved to a student).
 type Tab = 'launch' | 'progress' | 'accuse' | 'preview';
 const TABS: { id: Tab; label: string; tip: string }[] = [
-  { id: 'launch', label: 'Launch', tip: 'The quest is on for every student by default. Pick students to limit it, set the last day and the reward, or pause it.' },
+  { id: 'launch', label: 'Launch', tip: 'Nothing shows to students until you press Initiate Quest at the end of the launch show. Pick students to limit it, set the last day and the reward, or pause it.' },
   { id: 'progress', label: 'Progress', tip: 'See where each student is and fix anything that went wrong.' },
   { id: 'accuse', label: 'Accusations', tip: 'Read each accusation (one suspect and 3 clue cards), then start the Grand Reveal for everyone.' },
   { id: 'preview', label: 'Preview', tip: 'Play the quest yourself, with every chapter and daily open. Your test run is saved on this laptop only.' },
@@ -36,7 +37,7 @@ export default function HolidayHeist() {
           <div className="space-between">
             <h1 style={{ margin: 0 }}>Holiday Heist</h1>
             <span className={`hht-status ${isLive(cfg) ? (isClosed(cfg) ? 'closed' : 'on') : ''}`}>
-              {isLive(cfg) ? (isClosed(cfg) ? 'Case closed' : cfg.students.length ? `Live for ${cfg.students.length} student${cfg.students.length === 1 ? '' : 's'}` : 'Live for everyone') : 'Paused'}
+              {isLive(cfg) ? (isClosed(cfg) ? 'Case closed' : cfg.students.length ? `Live for ${cfg.students.length} student${cfg.students.length === 1 ? '' : 's'}` : 'Live for everyone') : isInitiated(cfg) ? 'Paused' : 'Not started yet'}
             </span>
           </div>
           <div className="hht-tabs" role="tablist">
@@ -62,8 +63,23 @@ function LaunchTab({ cfg }: { cfg: HeistConfig }) {
   const toggle = (id: string) => saveConfig({ students: cfg.students.includes(id) ? cfg.students.filter((x) => x !== id) : [...cfg.students, id] });
   const launch = () => saveConfig({ launched: true, launchedAt: cfg.launchedAt ?? new Date().toISOString() });
   const live = isLive(cfg);
+  const started = isInitiated(cfg);
+  const [sure, setSure] = useState(false);
+  const initiate = () => { const now = new Date().toISOString(); saveConfig({ initiatedAt: now, launchedAt: now, launched: true, hideWidget: false }); setSure(false); };
   return (
     <>
+      {!started && (
+        <div className="content-well stack hht-start">
+          <h2 className="hht-h2">Not started yet</h2>
+          <p className="hht-muted" style={{ margin: 0 }}>Students see nothing until you start it. Present the launch show to the class, then press Initiate Quest on its last slide. The widget then appears on every student's dashboard by itself (open dashboards within half a minute).</p>
+          <div className="row-wrap" style={{ gap: 10, alignItems: 'center' }}>
+            <Link to="/teacher/holiday-heist/show" className="btn btn-primary">Present the launch show</Link>
+            {!sure
+              ? <button type="button" className="btn" onClick={() => setSure(true)} title="Starts the quest without the slide show">Start without the show</button>
+              : <><button type="button" className="btn btn-primary" onClick={initiate}>Yes, start the quest now</button><button type="button" className="btn" onClick={() => setSure(false)}>Cancel</button></>}
+          </div>
+        </div>
+      )}
       <div className="content-well stack">
         <h2 className="hht-h2">Who plays</h2>
         <p className="hht-muted" style={{ margin: 0 }}>{cfg.students.length ? 'Only the checked students play.' : 'Everyone plays. Check students to limit it to them.'}</p>
@@ -89,7 +105,7 @@ function LaunchTab({ cfg }: { cfg: HeistConfig }) {
           </label>
           <div className="hht-field">
             <span>Started</span>
-            <b>{cfg.launchedAt ? whenText(cfg.launchedAt) : 'Dec 8 (on for everyone by default)'}</b>
+            <b>{started ? whenText(cfg.initiatedAt) : 'Not yet (press Initiate Quest)'}</b>
           </div>
         </div>
         <label className="hht-check" title="Every chapter unlocks today instead of on its own day. Daily challenges still open one a day.">
@@ -104,12 +120,13 @@ function LaunchTab({ cfg }: { cfg: HeistConfig }) {
         <p className="hht-muted" style={{ margin: 0 }}>Shown on the result screen after the Grand Reveal and in the 27 dailies chest. Leave it empty to say "Your teacher will tell you your reward!"</p>
         <textarea className="hht-text" rows={2} value={reward} placeholder="For example: a pajama movie day with hot chocolate" onChange={(e) => setReward(e.target.value)} onBlur={() => reward !== cfg.reward && saveConfig({ reward })} />
       </div>
-      <div className="content-well row-wrap" style={{ gap: 10, alignItems: 'center' }}>
+      {started && <div className="content-well row-wrap" style={{ gap: 10, alignItems: 'center' }}>
         {!live
           ? <button type="button" className="btn btn-primary" onClick={launch}>Start the quest again</button>
           : <button type="button" className="btn" onClick={() => saveConfig({ launched: false })} title="Hides the quest from students until you launch again. Progress is kept.">Pause the quest</button>}
         <span className="hht-muted">{live ? 'Students see the widget on their Computer.' : 'Paused: nothing shows to students. Their progress is kept.'}</span>
-      </div>
+        <Link to="/teacher/holiday-heist/show" className="btn">Present the launch show again</Link>
+      </div>}
     </>
   );
 }

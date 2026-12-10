@@ -15,7 +15,7 @@ import type { HeistConfig, HeistProgress } from '../heist/types';
 const KEY = ANSWER_KEY as unknown as Record<string, string | string[]>;
 const ANSWERS = Object.entries(KEY).filter(([id]) => !id.startsWith('_'));
 const list = (a: string | string[]) => (Array.isArray(a) ? a : [a]);
-const cfg: HeistConfig = { ...defaultConfig(), launched: true };
+const cfg: HeistConfig = { ...defaultConfig(), launched: true, initiatedAt: '2026-12-08T14:00:00.000Z' };
 const openCfg: HeistConfig = { ...cfg, openAll: true };
 
 describe('Holiday Heist answers', () => {
@@ -239,9 +239,15 @@ describe('Holiday Heist: the whole quest can be played', () => {
     expect(normalize({ v: 1, stop: 'aq', caseEnds: [1, 2] }).stop).toBe('np');
   });
   it('the quest is on for everyone by default', () => {
-    expect(isPlayer(defaultConfig(), 'kid1')).toBe(true);
-    expect(isPlayer({ ...defaultConfig(), launched: false }, 'kid1')).toBe(false);
-    expect(isPlayer({ ...defaultConfig(), students: ['kid2'] }, 'kid1')).toBe(false);
+    // Build Queue 910: nobody plays until she presses Initiate Quest, even if an older setup said launched.
+    expect(isPlayer(defaultConfig(), 'kid1')).toBe(false);
+    expect(isPlayer({ ...defaultConfig(), launched: true }, 'kid1')).toBe(false);
+    const on = { ...defaultConfig(), initiatedAt: '2026-12-10T14:30:00.000Z' };
+    expect(isPlayer(on, 'kid1')).toBe(true);
+    expect(isPlayer({ ...on, launched: false }, 'kid1')).toBe(false);
+    expect(isPlayer({ ...on, students: ['kid2'] }, 'kid1')).toBe(false);
+    expect(isPlayer({ ...on, students: ['kid1'] }, 'kid1')).toBe(true);
+    expect(isPlayer(on, null)).toBe(false);
   });
 });
 

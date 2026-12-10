@@ -48,9 +48,12 @@ const clone = (p: HeistProgress): HeistProgress => JSON.parse(JSON.stringify(p))
 
 // ---------------------------------------------------------------- quest window
 export const questEnd = (cfg: HeistConfig) => new Date(cfg.endsAt || DEFAULT_END);
-// The quest is on for everyone by default (her rule, 2026-12-09: the widget "needs to be automatically added"). The
-// teacher can pause it (launched: false) or pick only some students; an empty student list means everyone.
-export const isLive = (cfg: HeistConfig) => cfg.launched !== false;
+// Nothing shows to any student until she presses Initiate Quest at the end of her launch slide show (Build Queue 910:
+// "until i press "Initiate Quest" ... it should launch on their dashboards"). Then the widget is added automatically
+// for everyone (her rule 2026-12-09). She can still pause it (launched: false) or pick only some students; an empty
+// student list means everyone.
+export const isInitiated = (cfg: HeistConfig) => !!cfg.initiatedAt;
+export const isLive = (cfg: HeistConfig) => isInitiated(cfg) && cfg.launched !== false;
 export const playsFor = (cfg: HeistConfig, sid: string) => cfg.students.length === 0 || cfg.students.includes(sid);
 export const isClosed = (cfg: HeistConfig, now = new Date()) => isLive(cfg) && now >= questEnd(cfg);
 export const isOpen = (cfg: HeistConfig, now = new Date()) => isLive(cfg) && now < questEnd(cfg);

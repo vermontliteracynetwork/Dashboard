@@ -117,6 +117,7 @@ import { HeistWatcher } from './components/heist/Widget';
 const HeistApp = lazyFresh(() => import('./components/heist/HeistApp'));
 const ECards = lazyFresh(() => import('./routes/student/ECards'));
 const HolidayHeistTeacher = lazyFresh(() => import('./routes/teacher/HolidayHeist'));
+const HeistLaunchShow = lazyFresh(() => import('./routes/teacher/HeistLaunchShow'));
 
 export default function App() {
   const hydrated = useStore((s) => s.hydrated);
@@ -336,6 +337,7 @@ export default function App() {
             <Route path="/teacher/marketplace" element={<MarketplaceManager />} />
             <Route path="/teacher/supernature" element={<SupernatureLocks />} />
             <Route path="/teacher/holiday-heist" element={<Suspense fallback={<div className="center-screen"><p>Loading Holiday Heist…</p></div>}><HolidayHeistTeacher /></Suspense>} />
+            <Route path="/teacher/holiday-heist/show" element={<Suspense fallback={<div className="center-screen"><p>Loading the launch show…</p></div>}><HeistLaunchShow /></Suspense>} />
             <Route path="/teacher/game/themes" element={<GameThemes />} />
             <Route path="/teacher/game/themes/plinko" element={<PlinkoThemeBuilder />} />
             <Route

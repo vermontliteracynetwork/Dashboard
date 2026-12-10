@@ -8,6 +8,8 @@ import { canPlayDaily, dayOf, dayState, isClosed, isPlayer, questEnd, statusLine
 import { heistEvent, useHeistConfig, useHeistProgress } from '../../lib/heist/events';
 import type { HiddenId } from '../../lib/heist/types';
 import { HEIST_BUS } from '../../lib/heist/bus';
+import { CONFIG_OWNER } from '../../lib/heist/events';
+import { fetchStyleLook } from '../../lib/sync';
 import type { HeistEvent } from '../../lib/heist/types';
 
 export function useHeistForStudent(sid: string | null | undefined) {
@@ -79,5 +81,21 @@ export function HeistWatcher() {
     window.addEventListener(HEIST_BUS, hear);
     return () => window.removeEventListener(HEIST_BUS, hear);
   }, [live]);
+  // Build Queue 910: a signed-in student checks the teacher's quest setup every 30 seconds, so the widget lands on an
+  // open dashboard soon after she presses Initiate Quest (and leaves it if she pauses or hides it).
+  useEffect(() => {
+    if (role !== 'student') return;
+    let stop = false;
+    const pull = async () => {
+      const row = await fetchStyleLook(CONFIG_OWNER).catch(() => null);
+      if (stop || !row) return;
+      const cur = useStore.getState().styleLooks.find((r) => r.ownerId === CONFIG_OWNER);
+      if (cur && JSON.stringify(cur.look) === JSON.stringify(row.look)) return;
+      useStore.setState((s) => ({ styleLooks: [row, ...s.styleLooks.filter((r) => r.ownerId !== CONFIG_OWNER)] }));
+    };
+    void pull();
+    const t = window.setInterval(() => { void pull(); }, 30000);
+    return () => { stop = true; window.clearInterval(t); };
+  }, [role]);
   return null;
 }

@@ -6,6 +6,8 @@ import TeacherIcon from '../../components/TeacherIcon';
 import { StudentCards } from './StudentsHub';
 import { useSettingsOpen } from '../../lib/settingsLock';
 import { SEL_ZONE_LABELS } from '../../lib/selZones';
+import { useHeistConfig } from '../../lib/heist/events';
+import { isInitiated, isLive } from '../../lib/heist/state';
 
 // Build Queue 850 (her words: "on the overview make it a full card based dahsboard directory where i can acess other
 // things i need in cards and buttons"). Row 1: today's students. Row 2: the daily cards she named (create and assign
@@ -32,6 +34,8 @@ export default function TeacherHome() {
   const selCheckIns = useStore((s) => s.selCheckIns);
   const students = useStore((s) => s.students);
   const open = useSettingsOpen();
+  const heistCfg = useHeistConfig();
+  const heistText = !isInitiated(heistCfg) ? 'Present the launch show to the class, then press Initiate Quest. Students see nothing until then.' : isLive(heistCfg) ? 'Live for students. Present the show again, or see progress and accusations.' : 'Paused. Turn it back on from the Holiday Heist page.';
 
   useEffect(() => { if (role !== 'teacher') setRole('teacher'); }, [role, setRole]);
 
@@ -54,6 +58,12 @@ export default function TeacherHome() {
 
         <h2 className="th-section-title">Today</h2>
         <StudentCards compact />
+
+        <h2 className="th-section-title">Holiday Heist</h2>
+        <div className="th-grid big">
+          <Card to="/teacher/holiday-heist/show" icon="play" title={isInitiated(heistCfg) ? 'Launch show' : 'Launch show and Initiate Quest'} text={heistText} />
+          <Card to="/teacher/holiday-heist" icon="clipboard" title="Holiday Heist setup" text="Who plays, progress, accusations and the Grand Reveal." />
+        </div>
 
         <h2 className="th-section-title">Daily</h2>
         <div className="th-grid big">

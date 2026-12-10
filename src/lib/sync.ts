@@ -1353,6 +1353,13 @@ export const pushChessGame = (g: ChessGameRecord) => upsert('chess_games', chess
 // Writes for the same row go out one after another (Build Queue 227): a quick rename followed by Save changes used
 // to send two writes at once, and if the older one landed last it wiped the title and facts.
 const styleChains = new Map<string, Promise<unknown>>();
+// Build Queue 910: one row read fresh from the database (style_looks has no live updates), so a student's open
+// dashboard sees Initiate Quest within half a minute.
+export async function fetchStyleLook(ownerId: string): Promise<StyleLookRow | null> {
+  if (!isSupabaseConfigured) return null;
+  const { data, error } = await supabase.from('style_looks').select('*').eq('owner_id', ownerId).maybeSingle();
+  return error || !data ? null : rowToStyleLook(data as Row);
+}
 export const pushStyleLook = (ownerId: string, look: unknown) => {
   if (!isSupabaseConfigured) return;
   const row = { owner_id: ownerId, look, updated_at: new Date().toISOString() };
