@@ -36,6 +36,7 @@ import { usePetOverhaulRefunds } from './lib/petOverhaul';
 import CastleDefense from './routes/student/CastleDefense';
 import YogasRevenge from './routes/student/YogasRevenge';
 import LiteracyManipulativesEmbed from './routes/student/LiteracyManipulativesEmbed';
+import JoinEmbed from './routes/student/JoinEmbed';
 import TeacherLogin from './routes/teacher/TeacherLogin';
 import TeacherHome from './routes/teacher/TeacherHome';
 import StudentManager from './routes/teacher/StudentManager';
@@ -303,6 +304,7 @@ export default function App() {
           <Route path="/student/holiday-heist" element={<Suspense fallback={<div className="app-shell center-screen"><p>Opening the case file…</p></div>}><HeistApp /></Suspense>} />
           <Route path="/student/arcade" element={<GamesHub />} />
           <Route path="/student/grammar" element={<LiteracyManipulativesEmbed />} />
+          <Route path="/student/join" element={<JoinEmbed />} />
           {/* Build Queue 849: the Service Provider View folded into the teacher view (Reports > Provider reports). */}
           <Route path="/provider" element={<Navigate to="/teacher/reports/provider" replace />} />
           <Route path="/teacher/login" element={<TeacherLogin />} />

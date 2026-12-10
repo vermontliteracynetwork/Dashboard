@@ -48,6 +48,8 @@ export const WIDGETS: WidgetDef[] = [
   app('supernature', 'Supernature', 'Explore', { route: '/student/supernature', img: '/games/supernature/theme/kitty-curiousIdleBreaker.gif' }),
   app('science', 'Science Lab', 'Experiments', { route: '/student/science-lab', icon: '🔬' }),
   app('cinema', 'Cinema', 'Watch videos', { route: '/student/cinema', icon: '🎬' }),
+  // Build Queue 913: LearnGamify's Join page, opened inside the dashboard, added for every student.
+  app('join', 'Join', 'Join a class game', { route: '/student/join', icon: '🎯' }),
   app('music', 'Music', 'Play songs', { action: 'music', icon: '🎵' }),
   app('spin', 'Daily Spin', 'Spin the wheel', { action: 'spin', icon: '🎡' }),
   app('whatsnew', "What's New", 'New things to try', { action: 'whatsnew', icon: '📖' }),
@@ -93,7 +95,7 @@ export interface DeskLayout {
 export const isChristmasSeason = (d = new Date()) => d.getMonth() === 11;
 export const winterOn = (l: DeskLayout, d = new Date()) => (l.winter === 'auto' ? isChristmasSeason(d) : l.winter === 'on');
 
-const BASE: DeskWidget[] = ['clock', 'day', 'town', 'market', 'bank', 'arcade', 'diary', 'builder'].map((key) => ({ key, size: widgetDef(key)!.size }));
+const BASE: DeskWidget[] = ['clock', 'day', 'town', 'market', 'bank', 'arcade', 'diary', 'builder', 'join'].map((key) => ({ key, size: widgetDef(key)!.size }));
 const WINTER: DeskWidget[] = [{ key: 'countdown', size: 's' }, { key: 'snow', size: 's' }, { key: 'dogs', size: 'm' }];
 
 export function defaultLayout(d = new Date()): DeskLayout {

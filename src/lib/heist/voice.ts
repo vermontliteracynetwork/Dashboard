@@ -3,7 +3,6 @@
 // device voice as the backup). sayLine() also lights up the word being read.
 import { speak } from '../../components/ReadAloud';
 import type { NpcVoiceProfile } from '../npcVoices';
-import { CHARS } from './data';
 import type { CharId } from './types';
 import { heistSettings } from './sounds';
 
@@ -14,10 +13,12 @@ const HINTS: Partial<Record<string, string[]>> = {
   hh_rudolph: ['male', 'alex'], hh_animal: ['female', 'karen'], hh_holly: ['female', 'victoria', 'karen'], hh_dasher: ['male', 'alex'],
   hh_gracie: ['female', 'samantha'], hh_grinch: ['male', 'daniel', 'fred'], hh_walnut: ['male', 'fred'], hh_mrsclaus: ['female', 'karen', 'moira'], hh_french: ['amelie', 'thomas', 'french'],
 };
-export function profileFor(who: CharId, fr = false): NpcVoiceProfile {
-  if (fr) return { label: 'French', pitch: 1, rate: 0.85, hints: HINTS.hh_french ?? [], cloud: 'hh_french', lang: 'fr-FR' };
-  const c = CHARS[who];
-  return { label: c.name, pitch: c.pitch, rate: c.rate, hints: HINTS[c.voice] ?? [], cloud: c.voice, human: true };
+// Build Queue 915 (her words: "make sure all tts on the holiday quest is the same normal voice -- no variiation in
+// voices"): every line, whoever says it, is read in the app's one normal reading voice at normal speed. Only a line
+// written in French is read by a French speaker, so the French words are said correctly.
+export function profileFor(_who: CharId, fr = false): NpcVoiceProfile {
+  if (fr) return { label: 'French', pitch: 1, rate: 0.9, hints: HINTS.hh_french ?? [], cloud: 'hh_french', lang: 'fr-FR' };
+  return { label: 'Reader', pitch: 1, rate: 1, hints: HINTS.hh_narrator ?? [], cloud: 'reader', human: true };
 }
 
 type Spoken = { onstart: (() => void) | null; onend: (() => void) | null; onboundary?: ((e: SpeechSynthesisEvent) => void) | null };

@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-10-join-app",
+    date: "2026-12-10",
+    icon: "🎯",
+    title: "The Join app",
+    body: "There is a new Join app on your Computer. Tap it to join a class game right inside your dashboard.",
+  },
+  {
     id: "2026-12-10-string-board",
     date: "2026-12-10",
     icon: "🧵",

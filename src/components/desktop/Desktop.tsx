@@ -86,6 +86,14 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
     });
   }, [heistShown, student.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Build Queue 913 (her words: "add this link as an app called "Join" (should be auto added at 1:1 scale onto student
+  // dashboards)"): the Join app goes on every dashboard once, as one tile. A student can still move or remove it.
+  useEffect(() => {
+    const flag = `join-app-placed-${student.id}`;
+    try { if (localStorage.getItem(flag)) return; localStorage.setItem(flag, '1'); } catch { return; }
+    setLayout((l) => (l.widgets.some((w) => w.key === 'join') ? l : { ...l, widgets: [...l.widgets, { key: 'join', size: 's' }] }));
+  }, [student.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const bankTotals = useMemo(() => {
     const byDay = new Map<string, number>();
     transactions.filter((t) => t.studentId === student.id && !t.voided).forEach((t) => byDay.set(t.createdAt.slice(0, 10), (byDay.get(t.createdAt.slice(0, 10)) ?? 0) + t.amountCents));
