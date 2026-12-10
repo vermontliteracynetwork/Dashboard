@@ -5,6 +5,12 @@ import type { Curriculum, McData, McGrade, McLesson, McLink } from './mathCurric
 import { driveUrl, fileLabel, pagesLabel } from './mathCurriculumTypes';
 import './mathCurriculum.css';
 import AdaptiveReports from './AdaptiveReports';
+import { useStore } from '../../../store/store';
+import { MATH_STANDARDS } from '../../../lib/commonCoreStandards';
+import { MAIN_CONCEPTS, SKILL_CONCEPT, gradeName, gradeShort, standardGrade, type ConceptId } from '../../../lib/mathConcepts';
+import { adaptiveReady, assessmentEvidence, levelFromSetting, loadAdaptiveBank, skillStatus, skills, stateFor } from '../../../lib/adaptivePractice';
+import { STEP_LABEL, STEP_SHORT, pathway, type StepWhy } from '../../../lib/adaptivePathway';
+import './adaptiveScores.css';
 
 // Academics > Math Curriculum (Build Queue 778/779, teacher only).
 // Home: her Math At A Glance as a progression bar (each month opens its
@@ -92,12 +98,13 @@ function LessonRow({ data, id }: { data: McData; id: string }) {
   );
 }
 
-function Disclosure({ title, meta, level, children, defaultOpen = false }: { title: string; meta?: string; level: 'header' | 'topic' | 'strategy'; children: React.ReactNode; defaultOpen?: boolean }) {
+function Disclosure({ title, meta, level, children, defaultOpen = false, extra }: { title: string; meta?: string; level: 'header' | 'topic' | 'strategy'; children: React.ReactNode; defaultOpen?: boolean; extra?: React.ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className={`mc-disc mc-${level} ${open ? 'open' : ''}`}>
       <button className="mc-row" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <span className="mc-disc-title">{title}</span>
+        {extra}
         {meta && <span className="mc-meta">{meta}</span>}
         <Caret open={open} />
       </button>
@@ -114,35 +121,162 @@ function lessonsLabel(n: number) {
   return `${n} lesson${n === 1 ? '' : 's'}`;
 }
 
+// Build Queue 916 (her words: "further refine the Concept directory so it continues to be narrowed down to the main
+// concepts, and then scaffolded by complexity (typically grade level) of the skils and subskils so we can really see the
+// progression of the skills ranked by grade as determined by common core and the two curriculum"): 10 main concepts
+// (src/lib/mathConcepts.ts), inside each the skills grouped by Common Core grade (K to 6), each skill tagged with the
+// Bridges and IM grades that teach it, and inside a skill its subskills (the Common Core standards, lowest grade first)
+// and the lessons. Pick a student to see their own learning pathway on the same map.
+
+/** "3.NF.2" -> its Common Core text ("3.NF.2a" falls back to "3.NF.2") */
+const STD_TEXT = new Map(MATH_STANDARDS.map((x) => { const p = x.code.replace('CCSS.MATH.CONTENT.', '').split('.'); return [`${p[0]}.${p[1]}.${p[3]}` as string, x.description] as const; }));
+const stdText = (code: string) => STD_TEXT.get(code) ?? STD_TEXT.get(code.replace(/[a-z]$/, ''));
+
+type DirTopic = McData['directory'][number]['topics'][number];
+interface DirSkill { t: DirTopic; grade: number; order: number; lessons: number; cur: string[] }
+
+/** The Bridges and IM grades that teach a skill, e.g. ["B 3", "B INT", "IM 4"]. */
+function curriculaOf(data: McData, t: DirTopic): string[] {
+  const set = new Set<string>();
+  for (const id of [...t.lessons, ...t.strategies.flatMap((x) => x.lessons)]) {
+    const l = data.lessons[id]; if (!l) continue;
+    set.add(`${l.c === 'B' ? 'B' : 'IM'} ${l.grade}`);
+  }
+  const rank = (x: string) => (x.startsWith('B INT') ? 0 : x.startsWith('B') ? 1 : 2) * 10 + (parseInt(x.split(' ')[1], 10) || 0);
+  return [...set].sort((a, b) => rank(a) - rank(b));
+}
+
+function CurTag({ tag }: { tag: string }) {
+  const [c, g] = tag.split(' ');
+  const full = c === 'B' ? (g === 'INT' ? 'Bridges Intervention' : `Bridges Grade ${g}`) : `Illustrative Mathematics Grade ${g}`;
+  return <span className={`mc-cur ${c === 'B' ? 'mc-cur-b' : 'mc-cur-im'}`} title={`Taught in ${full}`}>{c === 'B' ? 'B' : 'IM'} {g === 'INT' ? 'Int' : g}</span>;
+}
+
+interface PathView { name: string; why: Map<string, StepWhy>; inEngine: Set<string>; status: (id: string) => { label: string; cls: string; tip: string } | null; steps: { id: string; why: StepWhy }[]; title: (id: string) => string }
+
+/** One student's pathway on the directory: the same engine state, assessment evidence and pathway as Adaptive Reports. */
+function usePathView(studentId: string): PathView | null {
+  const looks = useStore((s) => s.styleLooks);
+  const students = useStore((s) => s.students);
+  const [ready, setReady] = useState(adaptiveReady());
+  useEffect(() => { if (studentId && !ready) void loadAdaptiveBank().then(() => setReady(adaptiveReady())); }, [studentId, ready]);
+  return useMemo(() => {
+    if (!studentId || !ready) return null;
+    const s = stateFor(studentId), ev = assessmentEvidence(studentId), level = levelFromSetting(studentId, { mode: 'combined' });
+    const map = skills();
+    const steps = pathway(map, s, ev, level, 12);
+    const why = new Map(steps.map((p) => [p.id, p.why]));
+    const inEngine = new Set(map.map((k) => k.id));
+    const titles = new Map(map.map((k) => [k.id, k.title]));
+    const status = (id: string) => {
+      if (!inEngine.has(id)) return null;
+      const w = why.get(id);
+      if (w) return { label: STEP_SHORT[w], cls: `as-why-${w}`, tip: STEP_LABEL[w] };
+      if (s.ctrl?.skip?.includes(id)) return { label: 'Skipped', cls: 'mc-st-skip', tip: 'Skipped in this student\'s practice settings' };
+      const st = skillStatus(s.skills?.[id]);
+      if (st === 'mastered') return { label: 'Mastered', cls: 'mc-st-done', tip: 'Mastered in practice' };
+      if (st === 'learning') return { label: 'Learning', cls: 'as-why-learning', tip: 'Practiced, not mastered yet' };
+      const [r, w2] = ev[id] ?? [0, 0];
+      if (r >= 2 && r > w2) return { label: 'Secure', cls: 'mc-st-done', tip: `Assessments: ${r} right, ${w2} missed` };
+      return null;
+    };
+    return { name: students.find((x) => x.id === studentId)?.name ?? '', why, inEngine, status, steps, title: (id) => titles.get(id) ?? id };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studentId, ready, looks, students]);
+}
+
 function ConceptDirectory({ data }: { data: McData }) {
+  const students = useStore((s) => s.students);
+  const [studentId, setStudentId] = useState('');
+  const pv = usePathView(studentId);
+  const concepts = useMemo(() => {
+    const by = new Map<ConceptId, DirSkill[]>();
+    let order = 0;
+    for (const h of data.directory) for (const t of h.topics) {
+      order++;
+      const m = SKILL_CONCEPT[t.id]; if (!m) continue;
+      const lessons = countTopic(t);
+      if (!lessons) continue;
+      (by.get(m[0]) ?? by.set(m[0], []).get(m[0])!).push({ t, grade: m[1], order, lessons, cur: curriculaOf(data, t) });
+    }
+    return MAIN_CONCEPTS.map((c) => {
+      const list = (by.get(c.id) ?? []).sort((a, b) => a.grade - b.grade || a.order - b.order);
+      const grades = [...new Set(list.map((x) => x.grade))];
+      return { c, list, grades };
+    }).filter((x) => x.list.length);
+  }, [data]);
   return (
     <section className="mc-card">
-      <div className="mc-card-head">
-        <h2>Concept directory</h2>
-        <p className="mc-sub">Easiest to hardest. Open a concept, then a topic, then a lesson to see its pages.</p>
+      <div className="mc-card-head mc-dir-head">
+        <div>
+          <h2>Concept directory</h2>
+          <p className="mc-sub">10 main concepts. Inside each, the skills go from the lowest Common Core grade to the highest, with the Bridges (B) and Illustrative (IM) grades that teach them. Open a skill for its subskills and lessons.</p>
+        </div>
+        <label className="mc-dir-student" title="Show one student's learning pathway on the directory: what practice is working on, gaps, mastered skills and what comes next">
+          <span className="mc-meta">Pathway for</span>
+          <select value={studentId} onChange={(e) => setStudentId(e.target.value)}>
+            <option value="">No student</option>
+            {students.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </label>
       </div>
+      {studentId && !pv && <p className="mc-sub">Loading the pathway...</p>}
+      {pv && (
+        <div className="mc-dir-path">
+          <strong>{pv.name}'s pathway, in order:</strong>
+          {pv.steps.length ? pv.steps.map((p, i) => (
+            <span key={p.id} className={`ar-key ${`as-why-${p.why}`}`} title={STEP_LABEL[p.why]}>{i + 1}. {pv.title(p.id)}</span>
+          )) : <span className="mc-meta">No steps yet: every skill near the level is mastered, set aside or skipped.</span>}
+          <p className="mc-sub">It changes with every practice answer, adaptive assignment and assessment. Lower grade gaps in a concept come before its higher grade skills.</p>
+        </div>
+      )}
       <div className="mc-list">
-        {data.directory.map((h, hi) => {
-          const topics = h.topics.filter((t) => countTopic(t) > 0);
-          if (!topics.length) return null;
-          const total = topics.reduce((n, t) => n + countTopic(t), 0);
-          const newBand = !!h.band && h.band !== data.directory[hi - 1]?.band;
+        {concepts.map(({ c, list, grades }, ci) => {
+          const total = list.reduce((n, x) => n + x.lessons, 0);
+          const span = grades.length > 1 ? `${gradeShort(grades[0])} to ${gradeShort(grades[grades.length - 1])}` : gradeShort(grades[0]);
+          const practiced = pv ? list.filter((x) => pv.inEngine.has(x.t.id)) : [];
+          const done = pv ? practiced.filter((x) => { const st = pv.status(x.t.id); return st?.label === 'Mastered' || st?.label === 'Secure'; }).length : 0;
           return (
-            <div key={h.id}>
-            {newBand && <div className="mc-band">{h.band}</div>}
-            <Disclosure level="header" title={`${hi + 1}. ${h.title}`} meta={`${topics.length} topics · ${lessonsLabel(total)}`}>
-              {topics.map((t) => (
-                <Disclosure key={t.id} level="topic" title={t.title} meta={lessonsLabel(countTopic(t))}>
-                  {t.strategies.map((s) => (
-                    <Disclosure key={s.id} level="strategy" title={`Strategy: ${s.title}`} meta={lessonsLabel(s.lessons.length)}>
-                      {s.lessons.map((id) => <LessonRow key={id} data={data} id={id} />)}
-                    </Disclosure>
-                  ))}
-                  {t.lessons.map((id) => <LessonRow key={id} data={data} id={id} />)}
-                </Disclosure>
+            <Disclosure key={c.id} level="header" title={`${ci + 1}. ${c.title}`}
+              meta={`Grades ${span} · ${list.length} skills · ${lessonsLabel(total)}${pv && practiced.length ? ` · ${done} of ${practiced.length} secure` : ''}`}>
+              <p className="mc-domains">Common Core: {c.domains}</p>
+              <div className="mc-ladder" aria-label="Grades in this concept">
+                {grades.map((g) => <span key={g} className="mc-ladder-step">{gradeName(g)}<em>{list.filter((x) => x.grade === g).length}</em></span>)}
+              </div>
+              {grades.map((g) => (
+                <div key={g} className="mc-grade-sec">
+                  <div className="mc-grade-head">{gradeName(g)}</div>
+                  {list.filter((x) => x.grade === g).map(({ t, lessons, cur }) => {
+                    const st = pv?.status(t.id);
+                    const subs = [...t.std].sort((a, b) => standardGrade(a) - standardGrade(b) || a.localeCompare(b, undefined, { numeric: true }));
+                    return (
+                      <Disclosure key={t.id} level="topic" title={t.title} meta={lessonsLabel(lessons)}
+                        extra={<span className="mc-tags">
+                          <span className="mc-cc" title={`Common Core ${gradeName(g)}`}>CC {gradeShort(g)}</span>
+                          {cur.map((x) => <CurTag key={x} tag={x} />)}
+                          {st && <span className={`ar-key mc-st ${st.cls}`} title={st.tip}>{st.label}</span>}
+                          {pv && !pv.inEngine.has(t.id) && <span className="mc-st-none" title="No adaptive practice questions for this skill yet; it is taught from the lessons">Lessons only</span>}
+                        </span>}>
+                        <div className="mc-subskills">
+                          <div className="mc-subskills-head">Subskills (Common Core standards, lowest grade first)</div>
+                          <ul>
+                            {subs.map((code) => (
+                              <li key={code}><span className="mc-cc">{code}</span> <span className="mc-meta">{gradeName(standardGrade(code))}</span>{stdText(code) && <span className="mc-std-text">{stdText(code)}</span>}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        {t.strategies.map((x) => (
+                          <Disclosure key={x.id} level="strategy" title={`Strategy: ${x.title}`} meta={lessonsLabel(x.lessons.length)}>
+                            {x.lessons.map((id) => <LessonRow key={id} data={data} id={id} />)}
+                          </Disclosure>
+                        ))}
+                        {t.lessons.map((id) => <LessonRow key={id} data={data} id={id} />)}
+                      </Disclosure>
+                    );
+                  })}
+                </div>
               ))}
             </Disclosure>
-            </div>
           );
         })}
       </div>

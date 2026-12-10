@@ -338,3 +338,31 @@
 /* Build Queue 892: a note on the frozen screen */
 .pl-freeze-note { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
 .pl-freeze-note input { flex: 1 1 180px; min-width: 0; padding: 5px 8px; border: 1px solid #cfc9ea; border-radius: 8px; font: inherit; font-size: 0.9rem; }
+
+/* Build Queue 916: Concept directory by main concept, then Common Core grade */
+.mc-dir-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.mc-dir-student { display: flex; align-items: center; gap: 8px; flex: none; }
+.mc-dir-student select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #d6d2ea; min-width: 180px; }
+.mc-dir-path { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f7f5ff; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mc-dir-path .mc-sub { flex-basis: 100%; margin: 2px 0 0; font-size: 0.85rem; }
+.mc-domains { margin: 2px 0 6px; color: #6b6785; font-size: 0.85rem; }
+.mc-ladder { display: flex; flex-wrap: wrap; gap: 0; margin: 0 0 8px; }
+.mc-ladder-step { position: relative; padding: 4px 14px 4px 10px; background: #efecfb; color: #3b3360; font: 600 0.8rem 'Lexend', sans-serif; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%); margin-right: -4px; }
+.mc-ladder-step:first-child { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); }
+.mc-ladder-step em { font-style: normal; margin-left: 6px; color: #6d5bd0; }
+.mc-grade-sec { margin-top: 6px; }
+.mc-grade-head { font: 700 0.78rem 'Lexend', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; color: #6d5bd0; padding: 8px 10px 2px; border-top: 2px solid #ebe8fb; }
+.mc-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: 6px; }
+.mc-cc { font: 600 0.72rem 'Lexend', sans-serif; padding: 1px 6px; border-radius: 6px; background: #eef2f7; color: #334155; white-space: nowrap; }
+.mc-cur { font: 600 0.72rem 'Lexend', sans-serif; padding: 1px 6px; border-radius: 6px; color: #fff; white-space: nowrap; }
+.mc-cur-b { background: #1d6fd8; }
+.mc-cur-im { background: #7c3aed; }
+.mc-st { font-weight: 600; }
+.mc-st-done { border-color: #1f8a55; background: #e3f4ea; }
+.mc-st-skip { border-color: #9a96ad; color: #6b6785; }
+.mc-st-none { font-size: 0.72rem; color: #8a86a0; white-space: nowrap; }
+.mc-subskills { margin: 2px 0 8px 10px; padding: 8px 12px; border-left: 3px solid #ebe8fb; }
+.mc-subskills-head { font-weight: 600; font-size: 0.85rem; color: #3b3360; margin-bottom: 4px; }
+.mc-subskills ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; }
+.mc-subskills li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.mc-std-text { flex-basis: 100%; color: #4a4663; padding-left: 2px; }

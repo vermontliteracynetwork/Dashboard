@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-10-math-pathway",
+    date: "2026-12-10",
+    icon: "🧭",
+    title: "Math practice that follows your path",
+    body: "Your math practice now learns from your practice questions and your math checks together. If a check shows a skill needs more work, practice goes back to it, and it fills in the easier skills of a topic before the harder ones.",
+  },
+  {
     id: "2026-12-10-join-app",
     date: "2026-12-10",
     icon: "🎯",

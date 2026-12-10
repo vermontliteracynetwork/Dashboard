@@ -3,7 +3,7 @@ import { supabase, isSupabaseConfigured } from '../../../lib/supabaseClient';
 import { useStore } from '../../../store/store';
 import { PlacementRunner, usePlacementBank, type SavedPlacement } from '../../student/PlacementTask';
 import { LEVEL_HELP, conceptEvidence, levelLabel, minutesText, placementOwner, result, sessionTiming, startLevelFor, type PlacementBank, type PlacementSession } from '../../../lib/mathPlacement';
-import { MASTERY_RULE, combinedLevel, loadAdaptiveBank, skills, itemById, type AdaptState, type AdaptiveRun, type SkillInfo } from '../../../lib/adaptivePractice';
+import { MASTERY_RULE, combinedLevel, loadAdaptiveBank, skills, itemById, stateFor, type AdaptState, type AdaptiveRun, type SkillInfo } from '../../../lib/adaptivePractice';
 import { STEP_LABEL, STEP_SHORT, pathway, skillScores, type PathStep, type SkillScore } from '../../../lib/adaptivePathway';
 import { driveUrl, fileLabel, pagesLabel, type McData, type McLesson } from './mathCurriculumTypes';
 import { SKILL_LABEL, SkillCard, pct, type Show } from './AdaptiveScores';
@@ -61,7 +61,9 @@ function useCtx(data: McData, bank: PlacementBank, studentId: string, name: stri
   const runs = useMemo(() => looks.filter((r) => r.ownerId.startsWith(`adaptrun:${studentId}:`)).map((r) => r.look as unknown as AdaptiveRun).filter((r) => r && r.log), [looks, studentId]);
   const scores = useMemo(() => skillScores(map, look, assessed, (id) => itemById(id)?.topic, runs), [map, look, assessed, runs]);
   const ml = monthsLeft();
-  const path = useMemo(() => pathway(map, look, assessed, level, ml.length * PER_MONTH), [map, look, assessed, level, ml.length]);
+  // Build Queue 916: the pathway reads the engine's live state (newer assessments folded in, assessment seeds), the same as practice
+  const live = useMemo(() => stateFor(studentId), [studentId, looks]);
+  const path = useMemo(() => pathway(map, live, assessed, level, ml.length * PER_MONTH), [map, live, assessed, level, ml.length]);
   const months = ml.map((month, i) => ({ month, steps: path.slice(i * PER_MONTH, (i + 1) * PER_MONTH) })).filter((m) => m.steps.length);
   const dirTopic = useMemo(() => new Map(data.directory.flatMap((h) => h.topics.map((t) => [t.id, t] as const))), [data]);
   const lessonsOf = (tid: string) => { const t = dirTopic.get(tid); return t ? [...new Set([...t.strategies.flatMap((x) => x.lessons), ...t.lessons])].map((i) => data.lessons[i]).filter(Boolean) : []; };

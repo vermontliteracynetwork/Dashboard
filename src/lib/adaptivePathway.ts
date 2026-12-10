@@ -39,7 +39,8 @@ export interface SkillScore {
 export function readyFor(s: AdaptState | undefined, k: SkillInfo, byId: Map<string, SkillInfo>): boolean {
   if (!k.before) return true;
   const b = s?.skills?.[k.before];
-  return !!b?.m || (!!b && b.r >= (byId.get(k.before)?.diff ?? 0) + 0.35) || k.diff <= (s?.theta ?? 4.5);
+  const r = b?.r ?? s?.seeds?.[k.before]; // Build Queue 916: an assessment that showed it secure counts too
+  return !!b?.m || (r !== undefined && r >= (byId.get(k.before)?.diff ?? 0) + 0.35) || k.diff <= (s?.theta ?? 4.5);
 }
 
 /** The recommended order of skills for this student, at most `max` steps. */
@@ -52,11 +53,15 @@ export function pathway(map: SkillInfo[], s: AdaptState | undefined, assessed: R
   const add = (id: string | undefined, why: StepWhy) => { if (id && ok(id) && !out.some((x) => x.id === id)) out.push({ id, why }); };
   const status = (id: string) => skillStatus(s?.skills?.[id]);
   const easy = (a: string, b: string) => (byId.get(a)!.diff - byId.get(b)!.diff);
+  // Build Queue 916: inside a main concept, lower Common Core grades first (the Concept directory's progression)
+  const byGrade = (a: string, b: string) => ((byId.get(a)!.grade ?? 9) - (byId.get(b)!.grade ?? 9)) || easy(a, b);
+  // recent practice outweighs an older assessment miss: 80% or more right over 5 or more practice answers is not a gap
+  const practicedWell = (id: string) => { const h = s?.skills?.[id]?.h ?? []; return h.length >= 5 && h.reduce((a, [x]) => a + x, 0) / h.length >= 0.8; };
   for (const id of map.map((k) => k.id).filter((id) => status(id) === 'review').sort(easy)) add(id, 'review');
   add(s?.back?.left ? s.back.topic : undefined, 'now');
   add(s?.focus, 'now');
   // a skill the assessments show missed more than right, at or below the level, not mastered in practice since
-  const gaps = Object.entries(assessed).filter(([id, [r, w]]) => byId.has(id) && w > r && byId.get(id)!.diff <= level + 0.3 && status(id) !== 'mastered').map(([id]) => id).sort(easy);
+  const gaps = Object.entries(assessed).filter(([id, [r, w]]) => byId.has(id) && w > r && byId.get(id)!.diff <= level + 0.3 && status(id) !== 'mastered' && !practicedWell(id)).map(([id]) => id).sort(byGrade);
   for (const id of gaps) {
     // its earlier skill first when that one is not secure either
     const b = byId.get(id)!.before;
@@ -67,7 +72,12 @@ export function pathway(map: SkillInfo[], s: AdaptState | undefined, assessed: R
   const learning = map.filter((k) => status(k.id) === 'learning').sort((a, b) => ((s!.skills![a.id].r - a.diff) - (s!.skills![b.id].r - b.diff)));
   for (const k of learning) add(k.id, 'learning');
   // then the new skills that are ready, nearest the level, easiest first
-  const next = map.filter((k) => status(k.id) === 'new' && readyFor(s, k, byId) && k.diff >= level - 0.6).sort((a, b) => Math.abs(a.diff - level) - Math.abs(b.diff - level) || a.diff - b.diff);
+  const cand = map.filter((k) => status(k.id) === 'new' && readyFor(s, k, byId) && k.diff >= level - 0.6);
+  // Build Queue 916: each concept's lowest grade new skill (its frontier) comes before higher grade ones in that concept
+  const low = new Map<string, number>();
+  for (const k of cand) if (k.concept) low.set(k.concept, Math.min(low.get(k.concept) ?? 99, k.grade ?? 99));
+  const frontier = (k: SkillInfo) => (k.concept && (k.grade ?? 99) > (low.get(k.concept) ?? 99) ? 1 : 0);
+  const next = cand.sort((a, b) => frontier(a) - frontier(b) || Math.abs(a.diff - level) - Math.abs(b.diff - level) || a.diff - b.diff);
   for (const k of next) { if (out.length >= max) break; add(k.id, 'next'); }
   return out.slice(0, max);
 }

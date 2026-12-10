@@ -2,6 +2,7 @@ import { useStore } from '../store/store';
 import type { MCQuestion } from '../types';
 import { conceptBefore, conceptEvidence, withReserve, type PlacementBank, type PlacementItem, type PlacementSession } from './mathPlacement';
 import { EXTRA_BEFORE, EXTRA_TOPICS, generatedItems } from './mathGenerated';
+import { ccGradeOf, conceptOf, progressions, type ConceptId } from './mathConcepts';
 
 // Build Queue 846 (her words: "create an engine for an adaptive learning program based on the referencing curriculum
 // that runs similarly to test mode: adding easier questions when quesitons arent correctly answered and adding more
@@ -65,6 +66,8 @@ export interface Skill {
   m?: string;                // the day it was mastered
   nr?: boolean;              // was mastered, then missed twice in review: needs review
   by?: 'teacher';            // the teacher marked it by hand
+  t?: string;                // Build Queue 916: when it was last practiced (ISO time)
+  a?: string;                // Build Queue 916: the newest assessment (finishedAt) already folded into it
 }
 export type SkillStatus = 'new' | 'learning' | 'mastered' | 'review';
 export const skillStatus = (k?: Skill): SkillStatus => !k || (!k.n && !k.m) ? 'new' : k.m ? 'mastered' : k.nr ? 'review' : 'learning';
@@ -109,13 +112,17 @@ export const adaptiveItems = () => bank?.items ?? [];
 // The skills are the bank's topics, which follow her Bridges and IM concept directory. Inside one directory heading the
 // skills come in the books' order (easiest first), and each one's earlier skill is the one before it. The first skill
 // under a heading is linked across headings by hand (`conceptBefore` in mathPlacement.ts, shared with the assessments).
-export interface SkillInfo { id: string; title: string; header: string; diff: number; before?: string }
+export interface SkillInfo { id: string; title: string; header: string; diff: number; before?: string; concept?: ConceptId; grade?: number }
 let skillMap: SkillInfo[] = [];
+let progression = new Map<ConceptId, SkillInfo[]>();
 function buildSkillMap(b: PlacementBank) {
   const before = conceptBefore(b); // the same map the assessments use (Build Queue 860)
   const extra = Object.fromEntries(EXTRA_TOPICS.filter((t) => t.before).map((t) => [t.id, t.before!]));
-  skillMap = [...b.topics].sort((x, y) => x.diff - y.diff).map((t) => ({ id: t.id, title: t.title, header: t.header, diff: t.diff, before: extra[t.id] ?? before[t.id] ?? EXTRA_BEFORE[t.id] }));
+  skillMap = [...b.topics].sort((x, y) => x.diff - y.diff).map((t) => ({ id: t.id, title: t.title, header: t.header, diff: t.diff, before: extra[t.id] ?? before[t.id] ?? EXTRA_BEFORE[t.id], concept: conceptOf(t.id), grade: ccGradeOf(t.id) }));
+  progression = progressions(skillMap);
 }
+/** Build Queue 916: one main concept's skills, lowest Common Core grade first (the directory's order). */
+export const conceptProgression = (c: ConceptId) => progression.get(c) ?? [];
 export const skills = () => skillMap;
 const info = (id: string) => skillMap.find((k) => k.id === id);
 
@@ -127,12 +134,62 @@ function seedsFrom(studentId: string): Record<string, number> {
   const ev = conceptEvidence(assessBank, (look?.sessions ?? []).filter((x) => x.answers.length));
   return Object.fromEntries(Object.entries(ev).map(([k, [r, w]]) => [k, (info(k)?.diff ?? 4.5) + 0.5 * ((r - w) / (r + w))]));
 }
+/** Build Queue 916 (her words: "students individual learning pathway should change evlove based on the data collected in
+ *  practice questions and assessments"): an assessment finished after a skill was last practiced moves that skill's
+ *  estimate toward what the assessment showed (a fifth of the way per answer, at most 60%), and a mastered skill
+ *  missed more than right on it goes back to review. Each assessment is folded in once (`a`), so nothing counts twice. */
+function withNewAssessments(studentId: string, skillsIn: Record<string, Skill> | undefined): Record<string, Skill> | undefined {
+  if (!assessBank || !skillsIn) return skillsIn;
+  const look = useStore.getState().styleLooks.find((r) => r.ownerId === `mp:${studentId}`)?.look as { sessions?: PlacementSession[] } | undefined;
+  const done = (look?.sessions ?? []).filter((x) => x.finishedAt && x.answers.length);
+  if (!done.length) return skillsIn;
+  const byId = new Map(assessBank.items.map((i) => [i.id, i.topic]));
+  let out: Record<string, Skill> | undefined;
+  for (const [topic, k] of Object.entries(skillsIn)) {
+    if (!k.n) continue;
+    const lastDay = k.h[k.h.length - 1]?.[1];
+    const cut = [k.t ?? (lastDay ? `${lastDay}T23:59:59Z` : ''), k.a ?? ''].sort().pop()!;
+    let r = 0, w = 0, newest = '';
+    for (const x of done) {
+      if (x.finishedAt! <= cut) continue;
+      for (const a of x.answers) if (byId.get(a.id) === topic) { if (a.correct) r++; else w++; newest = newest > x.finishedAt! ? newest : x.finishedAt!; }
+    }
+    if (!r && !w) continue;
+    const seed = (info(topic)?.diff ?? k.r) + 0.5 * ((r - w) / (r + w));
+    const next: Skill = { ...k, r: k.r + Math.min(0.6, 0.2 * (r + w)) * (seed - k.r), a: newest };
+    if (next.m && w >= 2 && w > r) { delete next.m; delete next.by; next.nr = true; }
+    (out ??= { ...skillsIn })[topic] = next;
+  }
+  return out ?? skillsIn;
+}
+/** Build Queue 916: right and missed per skill across every finished or running assessment, for the directory's pathway view. */
+export function assessmentEvidence(studentId: string): Record<string, [number, number]> {
+  if (!assessBank) return {};
+  const look = useStore.getState().styleLooks.find((r) => r.ownerId === `mp:${studentId}`)?.look as { sessions?: PlacementSession[] } | undefined;
+  return conceptEvidence(assessBank, [...(look?.sessions ?? [])].filter((x) => x.answers.length));
+}
 const skillOf = (s: AdaptState, topic: string): Skill => s.skills?.[topic] ?? { r: s.seeds?.[topic] ?? Math.min(s.theta, (info(topic)?.diff ?? s.theta) + 0.2), n: 0, h: [], miss: 0, seen: 0 };
 const ready = (s: AdaptState, k: SkillInfo) => {
   if (!k.before) return true;
   const b = s.skills?.[k.before];
-  return !!b?.m || (!!b && b.r >= (info(k.before)?.diff ?? 0) + AIM) || k.diff <= s.theta;
+  // Build Queue 916: an assessment that showed the earlier skill secure counts too, not only practice
+  const r = b?.r ?? s.seeds?.[k.before];
+  return !!b?.m || (r !== undefined && r >= (info(k.before)?.diff ?? 0) + AIM) || k.diff <= s.theta;
 };
+/** Build Queue 916: a lower grade skill in the same main concept that is still weak (practice or assessment below its
+ *  level, or back in review). The pathway fills those first, so a 3rd grade fraction gap comes before 4th grade fractions. */
+function weakBelow(s: AdaptState, k: SkillInfo): boolean {
+  if (!k.concept || k.grade === undefined) return false;
+  const skip = new Set(s.ctrl?.skip ?? []);
+  return conceptProgression(k.concept).some((j) => {
+    if (j.grade === undefined || j.grade >= k.grade! || skip.has(j.id)) return false;
+    const p = s.skills?.[j.id];
+    if (p?.m) return false;
+    if (p?.nr) return true;
+    const r = p?.n ? p.r : s.seeds?.[j.id];
+    return r !== undefined && r < j.diff - 0.1;
+  });
+}
 
 /** The skills to practice, best first: the current one while it is still being learned, then the ready ones nearest the level. */
 // Build Queue 876 (her words: "they're going to be exposed to a lot of different things, especially at first while we
@@ -163,6 +220,7 @@ function skillOrder(s: AdaptState): string[] {
     let c = Math.abs(k.diff - s.theta) + (s.skills?.[k.id]?.nr ? -0.5 : 0);
     if (explore) c = c * 0.6 + Math.min(known, 6) * 0.15 + (k.header === last ? 0.8 : 0);
     if (stuck && k.header === last) c += 1.5;
+    if (!explore && weakBelow(s, k)) c += 0.6;
     return c;
   };
   open.sort((a, b) => cost(a) - cost(b));
@@ -185,7 +243,7 @@ export function stateFor(studentId: string): AdaptState {
     ? { step: 0.4, lastDir: 0, run: 0, recent: [], stats: {}, answered: 0, right: 0, topics: {}, since: 0, ...row } as AdaptState
     : { theta: startLevel(studentId), step: 0.4, lastDir: 0 as const, run: 0, recent: [], stats: {}, answered: 0, right: 0, topics: {}, since: 0 };
   // Build Queue 852: skill estimates start from the latest assessment, so practice begins where the test left off
-  if (assessBank) base.seeds = seedsFrom(studentId); // fresh each time, so a new assessment counts at once
+  if (assessBank) { base.seeds = seedsFrom(studentId); base.skills = withNewAssessments(studentId, base.skills); } // fresh each time, so a new assessment counts at once
   return base;
 }
 
@@ -280,7 +338,7 @@ export function updateSkill(k: Skill, item: PlacementItem, correct: boolean, ans
   const K = Math.max(0.12, 0.5 / (1 + k.n * 0.15));
   const h = [...k.h, [correct ? 1 : 0, day] as [0 | 1, string]].slice(-MASTER_N);
   const miss = correct ? 0 : k.miss + 1;
-  const next: Skill = { ...k, r: Math.min(MAX + 0.5, Math.max(MIN - 0.5, k.r + K * ((correct ? 1 : 0) - expect))), n: k.n + 1, h, miss, seen: answered };
+  const next: Skill = { ...k, r: Math.min(MAX + 0.5, Math.max(MIN - 0.5, k.r + K * ((correct ? 1 : 0) - expect))), n: k.n + 1, h, miss, seen: answered, t: new Date().toISOString() };
   const rightN = h.reduce((a, [x]) => a + x, 0), days = new Set(h.map(([, d]) => d)).size;
   if (!next.m && h.length >= MASTER_N && rightN >= MASTER_RIGHT && days >= MASTER_DAYS) { next.m = day; delete next.nr; delete next.by; }
   if (next.m && miss >= 2) { delete next.m; next.nr = true; delete next.by; }
