@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { TTSSettings } from '../types';
 import { isRobotVoice, pickHumanVoice } from '../lib/voiceCatalog';
-import { playCloudVoice } from '../lib/cloudVoice';
+import { deferUntilTap, playCloudVoice } from '../lib/cloudVoice';
 import { useStore } from '../store/store';
 import type { NpcVoiceProfile } from '../lib/npcVoices';
 
@@ -79,11 +79,20 @@ export const speak = (text: string, settings?: TTSSettings, voiceSkinId?: string
     const sy = window.speechSynthesis;
     sy.cancel();
     const utter = buildUtterance(text, settings, voiceSkinId, npcVoiceProfile);
+    // Build Queue 911: a browser that will not speak until the student taps gets the same line on the next tap.
+    const guard = (u: SpeechSynthesisUtterance) => {
+      u.onerror = (e) => {
+        if (e.error !== 'not-allowed') return;
+        deferUntilTap(() => { const again = buildUtterance(text, settings, voiceSkinId, npcVoiceProfile); again.onstart = utter.onstart; again.onend = utter.onend; sy.speak(again); });
+      };
+      return u;
+    };
+    guard(utter);
     // iPads load their voice list a moment after the page opens; speaking before then uses the robotic
     // default voice. Wait for the list (up to 0.8 seconds), then pick the human voice and speak.
     if (!sy.getVoices().length) {
       let done = false;
-      const go = () => { if (done) return; done = true; sy.removeEventListener?.('voiceschanged', go); const u = buildUtterance(text, settings, voiceSkinId, npcVoiceProfile); u.onstart = utter.onstart; u.onend = utter.onend; sy.speak(u); };
+      const go = () => { if (done) return; done = true; sy.removeEventListener?.('voiceschanged', go); const u = buildUtterance(text, settings, voiceSkinId, npcVoiceProfile); u.onstart = utter.onstart; u.onend = utter.onend; sy.speak(guard(u)); };
       sy.addEventListener?.('voiceschanged', go);
       window.setTimeout(go, 800);
       return utter;
