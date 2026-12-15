@@ -8,7 +8,7 @@ export function makeAdaptiveTask(count: number, from: 'assessment' | 'current' =
   const n = Math.max(1, Math.min(100, Math.round(count) || 20));
   const title = name.trim() || `Adaptive math: ${n} questions${topics.length ? ` (${titles.slice(0, 2).join(', ')}${titles.length > 2 ? ` and ${titles.length - 2} more` : ''})` : ''}`;
   return {
-    id: makeId(), title, studentTitle: 'Math practice', studentDescription: `${n} math questions, just right for you.`,
+    id: makeId(), title, studentTitle: 'Math practice', studentDescription: `Play any game and answer ${n} math questions to finish.`,
     icon: TASK_TYPE_ICONS.quiz, type: 'quiz', adaptive: { count: n, from, ...(topics.length ? { topics } : {}), ...(start ? { start } : {}) }, rewardCents: DEFAULT_TASK_REWARD_CENTS,
   };
 }

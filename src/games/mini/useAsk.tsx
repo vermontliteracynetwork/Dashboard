@@ -5,6 +5,7 @@ import type { MCQuestion, NativeGameId } from '../../types';
 import { drawQuestion } from '../../lib/questionPick';
 import { generateAutoQuestion } from '../../lib/autoQuestions';
 import { payForAnswers } from '../../lib/gameEarnings';
+import { takeFinishedRun } from '../../lib/adaptivePractice';
 import { findActiveGameplayTask, gameplayQuestionPool, pickGameplayQuestion } from '../../lib/gameplayAssignment';
 import QuestionScreen from '../../components/QuestionScreen';
 import RoundSettings from '../../components/RoundSettings';
@@ -48,6 +49,8 @@ export function useGameQuestions(gameId: NativeGameId) {
     return drawQuestion(questionSets, avoid) ?? generateAutoQuestion();
   }, [assignment, questionSets]);
   const right = useCallback((q: MCQuestion) => {
+    // Build Queue 926: an adaptive assignment finished by this answer
+    if (q.id.startsWith('arun:')) { const f = takeFinishedRun(); if (f) setFinished(f); return; }
     if (!student || !assignment || !gameplayQuestionPool(assignment.task).some((x) => x.id === q.id)) return;
     if (submitGameplayAnswer(student.id, assignment.subject, assignment.task, q.id, true)) setFinished(assignment.task.studentTitle || assignment.task.title);
   }, [student, assignment, submitGameplayAnswer]);

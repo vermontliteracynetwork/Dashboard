@@ -4,7 +4,6 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import { StartRitual, SubjectCompleteScreen } from './Rituals';
 import QuizTask from './QuizTask';
-import AdaptiveTask from './AdaptiveTask';
 import PlatformerTask from './PlatformerTask';
 import LinkTask from './LinkTask';
 import OffscreenTask from './OffscreenTask';
@@ -168,7 +167,21 @@ export default function SubjectDashboard() {
     switch (task.type) {
       case 'quiz': {
         // Build Queue 871: a Math Curriculum assignment run by the adaptive engine
-        if (task.adaptive) return <AdaptiveTask student={student} subject={subj} task={task} onDone={handleDone} onExit={() => setSelectedTaskId(null)} />;
+        // Build Queue 926 (her words: "they should see the assignement and know that they can play any game to complete
+        // the assignements"): it opens on the game picker, every game plus Quiz Mode (just the questions). Whichever they
+        // pick asks the assignment's adaptive questions until the number she set is answered.
+        if (task.adaptive) {
+          const n = Math.max(1, task.adaptive.count);
+          return (
+            <GameDashboard
+              title={`Pick a game: ${taskDisplayTitle(task)}`}
+              subtitle={`Play any game you like. Answer ${n} math question${n === 1 ? '' : 's'} in it to finish. Quiz Mode is just the questions.`}
+              games={[...NATIVE_GAME_CARDS, QUIZ_MODE_CARD]}
+              onClose={() => setSelectedTaskId(null)}
+              onPick={(g) => navigate(g.route, { state: { from: 'home', assignment: true } })}
+            />
+          );
+        }
         // A question set assigned to be answered inside games (teacher
         // direction 2026-10-04): the student first sees the Game Dashboard,
         // picks the game they want, and answers the set there. "Any game"

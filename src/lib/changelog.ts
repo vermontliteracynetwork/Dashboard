@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-15-assignments-any-game",
+    date: "2026-12-15",
+    icon: "🎮",
+    title: "Do your math assignment in any game",
+    body: "Got a math practice assignment? Tap it and pick any game you like. The game asks your assignment's math questions as you play, just right for you. Answer them all and the assignment is checked off. You can switch games any time and keep going. Like plain questions better? Pick Quiz Mode.",
+  },
+  {
     id: "2026-12-15-sky-slap",
     date: "2026-12-15",
     icon: "🖐️",
