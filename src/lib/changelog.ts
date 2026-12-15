@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-15-heist-videos",
+    date: "2026-12-15",
+    icon: "🎬",
+    title: "Country videos in the Holiday Heist",
+    body: "Every country in the Holiday Heist now has its own short video. Watch the sleigh fly there, see the flag wave, and hear hello in a new language. Counting locks are a tap game now: tap each thing in the picture and the lock counts for you.",
+  },
+  {
     id: "2026-12-15-heist-easier",
     date: "2026-12-15",
     icon: "💡",

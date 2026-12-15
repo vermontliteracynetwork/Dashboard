@@ -411,6 +411,10 @@ export default function HeistApp({ preview = false, onExit }: { preview?: boolea
         const done = () => { close(); pop.then?.(); };
         return (
           <Modal title={pop.then ? 'Postcard' : 'Atlas'} onClose={done} className="hh-postcard" listen={text}>
+            {QUEST_COUNTRIES.includes(pop.code) && (
+              // Build Queue 917: a short country video (the flight, the flag, and hello with a Christmas fact).
+              <video className="hh-pc-video" src={`/heist/video/${pop.code}.mp4`} poster={`/heist/video/${pop.code}.jpg`} autoPlay muted playsInline controls preload="auto" aria-label={`A short video about ${c.name}`} />
+            )}
             <div className="hh-pc">
               <div className="hh-pc-front"><img src={c.flag} alt={`${c.name} flag`} className="hh-bigflag" /><h3>{c.name}</h3><span className="hh-stamp">{CONTINENTS[c.continent]}</span></div>
               <dl>

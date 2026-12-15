@@ -1,7 +1,7 @@
 // Holiday Heist scenes: the story backgrounds, and the pictures the puzzles are counted from (the sock closet, a flag
 // up close, the ruin cats, the dance contest score card, the closet search). Drawn here in flat pixel colors with the
 // quest sprites, so nothing needs a new image file.
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { COUNTRIES, DECO, FLAG, SPR } from '../../lib/heist/data';
 import type { BgId } from '../../lib/heist/types';
 import { sayPlain } from '../../lib/heist/voice';
@@ -21,12 +21,19 @@ export function Scene({ bg, props = [], children }: { bg: BgId; props?: string[]
 }
 
 // ---------------------------------------------------------------- tappable things to count
-function Thing({ x, y, w, h, name, children }: { x: number; y: number; w: number; h: number; name: string; children: ReactNode }) {
+// Build Queue 917: on a counting lock, tapping a thing counts it (a gold ring and a tick) and the lock's dial for that
+// kind goes up by one; tap it again to un-count it. Outside a counting lock, a tap only says what the thing is.
+export const CountCtx = createContext<{ on: Record<string, string>; tap: (id: string, kind: string) => void } | null>(null);
+function Thing({ x, y, w, h, name, kind, cid, children }: { x: number; y: number; w: number; h: number; name: string; kind?: string; cid?: string; children: ReactNode }) {
   const [pop, setPop] = useState(0);
+  const ctx = useContext(CountCtx);
+  const counted = !!(ctx && cid && ctx.on[cid]);
   return (
-    <g className={`hh-thing${pop ? ' pop' : ''}`} key={pop} onClick={() => { hs('glass-bauble-ting', 0.5); sayPlain(name); setPop((n) => n + 1); }} role="button" aria-label={name}>
+    <g className={`hh-thing${pop ? ' pop' : ''}${counted ? ' counted' : ''}`} key={pop} role="button" aria-label={counted ? `${name}, counted` : name} aria-pressed={ctx && cid ? counted : undefined}
+      onClick={() => { hs('glass-bauble-ting', 0.5); sayPlain(name); setPop((n) => n + 1); if (ctx && cid && kind) ctx.tap(cid, kind); }}>
       <rect x={x} y={y} width={w} height={h} fill="transparent" />
       {children}
+      {counted && <g pointerEvents="none"><rect x={x - 2} y={y - 2} width={w + 4} height={h + 4} rx="5" fill="none" stroke="#e8b04a" strokeWidth="3" /><circle cx={x + w} cy={y} r="6" fill="#2e8b57" stroke="#fff" strokeWidth="1.5" /><path d={`M${x + w - 3} ${y} l2 2.5 l4 -4.5`} fill="none" stroke="#fff" strokeWidth="1.8" /></g>}
     </g>
   );
 }
@@ -43,23 +50,23 @@ export function CellScene() {
       <rect y="150" width="320" height="50" fill="#a5743f" />
       {/* the closet door with 3 candy canes on hooks */}
       <rect x="18" y="40" width="70" height="110" fill="#8a4b1c" stroke="#2a0f0f" strokeWidth="3" />
-      {[0, 1, 2].map((i) => <Thing key={i} x={24 + i * 21} y={46} w={20} h={26} name="Candy cane"><Img href={cane} x={24 + i * 21} y={46} w={20} /></Thing>)}
+      {[0, 1, 2].map((i) => <Thing key={i} x={24 + i * 21} y={46} w={20} h={26} name="Candy cane" kind="cane" cid={`cane${i}`}><Img href={cane} x={24 + i * 21} y={46} w={20} /></Thing>)}
       <rect x="70" y="92" width="10" height="16" fill="#e8b04a" stroke="#2a0f0f" strokeWidth="2" />
       {/* the round window with 3 snowflakes */}
-      <Thing x={120} y={18} w={84} h={60} name="Window">
+      <Thing x={120} y={18} w={84} h={60} name="Window" kind="window" cid="window">
         <rect x="120" y="18" width="84" height="60" fill="#14205a" stroke="#2a0f0f" strokeWidth="3" />
         <rect x="160" y="18" width="4" height="60" fill="#f7ead0" /><rect x="120" y="46" width="84" height="4" fill="#f7ead0" />
       </Thing>
-      {[[126, 24], [158, 46], [184, 26]].map(([x, y], i) => <Thing key={i} x={x} y={y} w={16} h={16} name="Snowflake"><Img href={flake} x={x} y={y} w={16} /></Thing>)}
+      {[[126, 24], [158, 46], [184, 26]].map(([x, y], i) => <Thing key={i} x={x} y={y} w={16} h={16} name="Snowflake" kind="flake" cid={`flake${i}`}><Img href={flake} x={x} y={y} w={16} /></Thing>)}
       {/* 2 snowflakes painted on the floor */}
-      {[[118, 168], [250, 176]].map(([x, y], i) => <Thing key={i} x={x} y={y} w={20} h={20} name="Snowflake painted on the floor"><Img href={flake} x={x} y={y} w={20} /></Thing>)}
+      {[[118, 168], [250, 176]].map(([x, y], i) => <Thing key={i} x={x} y={y} w={20} h={20} name="Snowflake painted on the floor" kind="flake" cid={`floor${i}`}><Img href={flake} x={x} y={y} w={20} /></Thing>)}
       {/* the laundry basket with a sock on it */}
       <rect x="222" y="112" width="80" height="36" rx="6" fill="#d9a35b" stroke="#2a0f0f" strokeWidth="3" />
       {[0, 1, 2, 3].map((i) => <rect key={i} x={230 + i * 18} y="116" width="6" height="28" fill="#b07a36" />)}
-      <Thing x={262} y={98} w={22} h={22} name="Sock"><Img href={sock} x={262} y={98} w={22} /></Thing>
+      <Thing x={262} y={98} w={22} h={22} name="Sock" kind="sock" cid="sock1"><Img href={sock} x={262} y={98} w={22} /></Thing>
       {/* Yoga, asleep, with a sock on his head */}
       <Img href={SPR('yoga')} x={150} y={118} w={44} />
-      <Thing x={160} y={102} w={22} h={22} name="Sock on Yoga's head"><Img href={sock} x={160} y={102} w={22} rot={-25} /></Thing>
+      <Thing x={160} y={102} w={22} h={22} name="Sock on Yoga's head" kind="sock" cid="sock2"><Img href={sock} x={160} y={102} w={22} rot={-25} /></Thing>
     </svg>
   );
 }
@@ -104,10 +111,10 @@ export function FlagScene({ code }: { code: string }) {
 
 // ---------------------------------------------------------------- the cats in the ruins of Rome (counted for a lock)
 const CAT_FILL: Record<string, string> = { orange: '#f08a24', black: '#1c1c1c', gray: '#8f949c', white: '#f7f2e6' };
-function Cat({ x, y, color, flip }: { x: number; y: number; color: string; flip?: boolean }) {
+function Cat({ x, y, color, flip, cid }: { x: number; y: number; color: string; flip?: boolean; cid: string }) {
   const f = CAT_FILL[color];
   return (
-    <Thing x={x - 14} y={y - 16} w={28} h={28} name={`A ${color} cat`}>
+    <Thing x={x - 14} y={y - 16} w={28} h={28} name={`A ${color} cat`} kind={color} cid={cid}>
       <g transform={flip ? `translate(${2 * x} 0) scale(-1 1)` : undefined}>
         <ellipse cx={x} cy={y + 4} rx="11" ry="7" fill={f} stroke="#2a0f0f" strokeWidth="1.5" />
         <circle cx={x + 8} cy={y - 4} r="6" fill={f} stroke="#2a0f0f" strokeWidth="1.5" />
@@ -130,7 +137,7 @@ export function CatsScene({ cats }: { cats: Record<string, number> }) {
       <rect y="150" width="320" height="50" fill="#c9a26b" />
       {[20, 80, 136, 196, 256].map((x, i) => <g key={x}><rect x={x} y={70 - (i % 2) * 14} width="44" height={86 + (i % 2) * 14} fill="#e8d2a6" stroke="#8a6d4a" strokeWidth="2" />{[0, 1, 2].map((k) => <line key={k} x1={x + 11 + k * 11} y1={74 - (i % 2) * 14} x2={x + 11 + k * 11} y2={152} stroke="#c9b48e" strokeWidth="2" />)}</g>)}
       <rect x="10" y="98" width="300" height="10" fill="#d9bf8f" stroke="#8a6d4a" strokeWidth="2" />
-      {order.slice(0, spots.length).map((c, i) => <Cat key={i} x={spots[i][0]} y={spots[i][1]} color={c} flip={i % 3 === 0} />)}
+      {order.slice(0, spots.length).map((c, i) => <Cat key={i} cid={`cat${i}`} x={spots[i][0]} y={spots[i][1]} color={c} flip={i % 3 === 0} />)}
     </svg>
   );
 }

@@ -674,3 +674,19 @@
 @keyframes hh-nope { 0%, 100% { transform: none; } 20% { transform: translateX(-8px) rotate(-3deg); } 40% { transform: translateX(8px) rotate(3deg); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .hh-option.nope, .hh-tile.nope { animation: none; } }
 .hh-pz-flag { width: min(360px, 70vw); aspect-ratio: 3 / 2; object-fit: cover; image-rendering: pixelated; border: 4px solid var(--ink); border-radius: 8px; box-shadow: 0 6px 0 rgba(42, 15, 15, 0.4); }
+
+/* Build Queue 917: counting locks with dials, and the countdown clocks */
+.hh-thing.counted { filter: drop-shadow(0 0 3px #e8b04a); }
+.hh-lock-slot.dial { gap: 2px; }
+.hh-dial-btn { width: 52px; height: 40px; border: 3px solid var(--ink); border-radius: 8px; background: var(--cream); color: var(--ink); font-size: 18px; cursor: pointer; touch-action: manipulation; }
+.hh-dial-btn:active { transform: translateY(2px); }
+.hh-lock.nope { animation: hh-nope 0.5s ease; }
+.hh-timeline { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 520px; }
+.hh-faces { display: flex; justify-content: space-around; gap: 12px; }
+.hh-faces figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; max-width: 180px; }
+.hh-face { width: 110px; height: 110px; }
+.hh-faces b { font-size: 22px; }
+.hh-ruler { width: 100%; height: auto; }
+.hh-ruler-n { font: 700 11px sans-serif; fill: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .hh-lock.nope { animation: none; } }
+.hh-pc-video { display: block; width: 100%; max-width: 640px; margin: 0 auto 12px; aspect-ratio: 854 / 480; background: #14205a; border: 4px solid var(--ink); border-radius: 14px; }

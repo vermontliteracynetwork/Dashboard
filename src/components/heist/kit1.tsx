@@ -8,7 +8,7 @@ import { stepCheck } from '../../lib/heist/hash';
 import { HASHES } from '../../lib/heist/hashes';
 import { hs } from '../../lib/heist/sounds';
 import { Keypad, Listen, Px } from './ui';
-import { CatsScene, CellScene, FlagScene, Grid, TableScene, gridPos } from './scenes';
+import { CatsScene, CellScene, CountCtx, FlagScene, Grid, TableScene, gridPos } from './scenes';
 
 export interface KitProps { def: PuzzleDef; win: () => void; tryAnswer: (a: string) => boolean; items: ItemId[]; clues: ClueId[]; miss: () => void }
 export const D = (def: PuzzleDef) => (def.data ?? {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -21,7 +21,11 @@ function LockIcon({ label }: { label: string }) {
   if (COLOR[label]) return <span className="hh-lock-ic dot" style={{ background: COLOR[label] }} aria-label={label} />;
   return <span className="hh-lock-ic txt">{label}</span>;
 }
-export function CodeLock({ def, tryAnswer }: KitProps) {
+export function CodeLock(props: KitProps) {
+  if (D(props.def).count) return <CountLock {...props} />;
+  return <KeyLock {...props} />;
+}
+function KeyLock({ def, tryAnswer }: KitProps) {
   const d = D(def);
   const slots: number = d.slots ?? 4;
   const [entry, setEntry] = useState('');
@@ -36,11 +40,8 @@ export function CodeLock({ def, tryAnswer }: KitProps) {
     <div className="hh-pz-code">
       {d.scene && (
         <div className="hh-pz-scene">
-          {d.scene === 'cell' && <CellScene />}
           {d.scene === 'flag' && <FlagScene code={d.flag} />}
-          {d.scene === 'cats' && <CatsScene cats={d.cats} />}
           {d.scene === 'table' && <TableScene rows={d.table} />}
-          {(d.scene === 'cell' || d.scene === 'cats') && <p className="hh-soft">Tap things in the picture to hear what they are.</p>}
         </div>
       )}
       <div className="hh-lock">
@@ -57,6 +58,48 @@ export function CodeLock({ def, tryAnswer }: KitProps) {
     </div>
   );
 }
+// Build Queue 917 ("make the remaining number locks visual and game like"): a hidden-object counting game. Tap each
+// thing in the picture and the dial with its picture counts up by itself; the arrows fix a dial by hand.
+function CountLock({ def, tryAnswer }: KitProps) {
+  const d = D(def);
+  const kinds: string[] = d.count;
+  const labels: string[] = d.labels ?? [];
+  const [on, setOn] = useState<Record<string, string>>({});
+  const [dial, setDial] = useState<number[]>(() => kinds.map(() => 0));
+  const [shake, setShake] = useState(0);
+  const bump = (i: number, by: number) => setDial((v) => v.map((n, k) => (k === i ? Math.max(0, Math.min(9, n + by)) : n)));
+  const tap = (id: string, kind: string) => {
+    const i = kinds.indexOf(kind); if (i < 0) return;
+    const was = !!on[id];
+    setOn((o) => { const n = { ...o }; if (was) delete n[id]; else n[id] = kind; return n; });
+    bump(i, was ? -1 : 1);
+  };
+  const open = () => { if (!tryAnswer(dial.join(''))) setShake((n) => n + 1); };
+  return (
+    <div className="hh-pz-code">
+      <div className="hh-pz-scene">
+        <CountCtx.Provider value={{ on, tap }}>
+          {d.scene === 'cell' && <CellScene />}
+          {d.scene === 'cats' && <CatsScene cats={d.cats} />}
+        </CountCtx.Provider>
+        <p className="hh-soft">Tap each thing in the picture to count it. Tap it again to take it back.</p>
+      </div>
+      <div className={`hh-lock${shake ? ' nope' : ''}`} key={shake}>
+        <div className="hh-lock-body">
+          {kinds.map((k, i) => (
+            <div key={k} className="hh-lock-slot dial">
+              {labels[i] && <LockIcon label={labels[i]} />}
+              <button type="button" className="hh-dial-btn" aria-label="One more" onClick={() => { hs('festive-click', 0.4); bump(i, 1); }}>▲</button>
+              <span className="hh-lock-digit set">{dial[i]}</span>
+              <button type="button" className="hh-dial-btn" aria-label="One less" onClick={() => { hs('festive-click', 0.4); bump(i, -1); }}>▼</button>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="hh-btn go big" onClick={open}>Open the lock</button>
+      </div>
+    </div>
+  );
+}
 
 // ---------------------------------------------------------------- pick one
 function Print() {
@@ -69,6 +112,40 @@ function Outline({ id }: { id: string }) {
   if (id === 'boot') return <svg viewBox="0 0 60 60" className="hh-print"><path d="M22 6 h16 q6 0 6 8 v30 q0 10 -14 10 q-14 0 -14 -10 v-30 q0 -8 6 -8z" {...s} />{[16, 26, 36].map((y) => <line key={y} x1="20" y1={y} x2="40" y2={y} stroke="#2a0f0f" strokeWidth="2" />)}</svg>;
   return <svg viewBox="0 0 60 60" className="hh-print"><path d="M14 10 q12 -4 14 10 v26 q-2 10 -12 8 q-10 -2 -8 -18z" {...s} /><path d="M46 10 q-12 -4 -14 10 v26 q2 10 12 8 q10 -2 8 -18z" {...s} /></svg>;
 }
+// Build Queue 917: two clock faces and a time ruler, so the countdown is read from pictures, not typed.
+function Face({ t }: { t: string }) {
+  const [h, m] = t.split(':').map(Number);
+  const ha = (((h % 12) * 60 + m) / 720) * Math.PI * 2, ma = (m / 60) * Math.PI * 2;
+  return (
+    <svg viewBox="0 0 100 100" className="hh-face" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="#f7ead0" stroke="#2a0f0f" strokeWidth="4" />
+      {Array.from({ length: 12 }, (_, i) => <circle key={i} cx={50 + Math.sin((i / 12) * Math.PI * 2) * 38} cy={50 - Math.cos((i / 12) * Math.PI * 2) * 38} r={i % 3 ? 1.6 : 3} fill="#2a0f0f" />)}
+      <line x1="50" y1="50" x2={50 + Math.sin(ha) * 22} y2={50 - Math.cos(ha) * 22} stroke="#c8102e" strokeWidth="6" strokeLinecap="round" />
+      <line x1="50" y1="50" x2={50 + Math.sin(ma) * 34} y2={50 - Math.cos(ma) * 34} stroke="#2a0f0f" strokeWidth="3.5" strokeLinecap="round" />
+      <circle cx="50" cy="50" r="4" fill="#e8b04a" />
+    </svg>
+  );
+}
+function TimeLine({ clocks }: { clocks: [string, string][] }) {
+  const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const a = mins(clocks[0][0]), b = mins(clocks[clocks.length - 1][0]);
+  const lo = Math.floor(a / 60) * 60, hi = Math.ceil(b / 60) * 60, X = (m: number) => 10 + ((m - lo) / (hi - lo)) * 300;
+  return (
+    <div className="hh-timeline">
+      <div className="hh-faces">{clocks.map(([t, what]) => <figure key={t}><Face t={t} /><figcaption><b>{t}</b> {what}</figcaption></figure>)}</div>
+      <svg viewBox="0 0 320 58" className="hh-ruler" role="img" aria-label={`A time ruler from ${clocks[0][0]} to ${clocks[clocks.length - 1][0]}`}>
+        <rect x={X(a)} y="14" width={X(b) - X(a)} height="16" fill="#e8b04a" opacity="0.6" />
+        <line x1="10" y1="30" x2="310" y2="30" stroke="#2a0f0f" strokeWidth="3" />
+        {Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10).map((m) => (
+          <g key={m}>
+            <line x1={X(m)} y1={m % 60 ? 24 : 16} x2={X(m)} y2="30" stroke="#2a0f0f" strokeWidth={m % 60 ? 1.5 : 3} />
+            {m % 60 === 0 && <text x={X(m)} y="48" textAnchor="middle" className="hh-ruler-n">{`${Math.floor(m / 60) % 12 || 12}:00`}</text>}
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
 export function Choice({ def, tryAnswer }: KitProps) {
   const d = D(def);
   const opts = (d.options ?? []) as { id: string; label: string; pic?: string; say?: string }[];
@@ -79,6 +156,8 @@ export function Choice({ def, tryAnswer }: KitProps) {
       {d.shapes && <div className="hh-pz-show"><Print /><span>The frosty print</span></div>}
       {d.audio && <button type="button" className="hh-btn go" onClick={() => sayLine(d.audio, 'grandmere', { fr: true, force: true })}>🔊 Hear Grand-mère</button>}
       {d.flag && <div className="hh-pz-show"><img src={`/heist/flags/${d.flag}.png`} alt="" className="hh-pz-flag" /></div>}
+      {d.table && <div className="hh-pz-show"><TableScene rows={d.table} /></div>}
+      {d.clocks && <div className="hh-pz-show"><TimeLine clocks={d.clocks} /></div>}
       {d.boxes && <div className="hh-pz-show boxes">{(d.boxes as string[]).map((b, i) => <span key={i} className="hh-box">{b}</span>)}</div>}
       <div className={`hh-options${d.shapes ? ' shapes' : ''}`}>
         {opts.map((o) => (
