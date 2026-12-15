@@ -2680,6 +2680,7 @@ export const useStore = create<AppState>()(
       },
 
       submitGameplayAnswer: (studentId, subject, task, questionId, correct) => {
+        if (task.adaptive) return false; // Build Queue 926: an adaptive assignment counts through its own run
         const before = gameplayProgress(get().ensureQuizState(studentId, subject, task));
         const state = get().progress[studentId][subject].quizState[task.id];
         // 771: one right answer counts once. The question screen counts every right answer for "Student picks the game",

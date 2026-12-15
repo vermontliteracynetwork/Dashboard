@@ -5,6 +5,7 @@ import { useStore } from '../../store/store';
 import { useBack } from '../../lib/navTrail';
 import { GameCardGrid } from '../../components/GameDashboard';
 import { NATIVE_GAME_CARDS, QUIZ_MODE_CARD } from '../../lib/nativeGames';
+import { adaptiveRunAnswered } from '../../lib/adaptivePractice';
 import { findActiveGameplayTask, gameplayProgress, gameplayTarget } from '../../lib/gameplayAssignment';
 import { useBestGames } from '../../lib/personalBoard';
 import Arcade from './Arcade';
@@ -46,7 +47,7 @@ export default function GamesHub() {
       '__any__' as NativeGameId,
     );
   }, [student, rotations, progress]);
-  const anyGame = active?.task.completionMode === 'anyGame' ? active : null;
+  const anyGame = active?.task.completionMode === 'anyGame' || active?.task.adaptive ? active : null;
   // Each card shows this student's own best (personal only, never compared).
   const bowling = useBestGames(student?.id, 'spaceBowling');
   const castle = useBestGames(student?.id, 'castleDefense');
@@ -86,7 +87,8 @@ export default function GamesHub() {
     { title: 'New', games: fresh },
     ...SHELVES.map((sh) => ({ title: sh.title, games: sh.ids.map(byId).filter((g): g is NativeGameCard => !!g) })),
   ].filter((sh) => sh.games.length > 0);
-  const done = anyGame ? gameplayProgress(progress[student!.id]?.[anyGame.subject]?.quizState?.[anyGame.task.id]) : 0;
+  // Build Queue 926: an adaptive assignment counts every answer in its own run
+  const done = !anyGame ? 0 : anyGame.task.adaptive ? adaptiveRunAnswered(student!.id, anyGame.task.id) : gameplayProgress(progress[student!.id]?.[anyGame.subject]?.quizState?.[anyGame.task.id]);
 
   return (
     <div className="games-hub">
@@ -97,7 +99,7 @@ export default function GamesHub() {
       </header>
       {anyGame && (
         <p className="games-hub-task">
-          📝 <strong>{anyGame.task.studentTitle || anyGame.task.title}</strong>: pick any game and answer questions to finish it. {Math.min(done, gameplayTarget(anyGame.task))} of {gameplayTarget(anyGame.task)} done.
+          <strong>{anyGame.task.studentTitle || anyGame.task.title}</strong>: pick any game and answer {anyGame.task.adaptive ? 'its math questions' : 'questions'} to finish it. {Math.min(done, gameplayTarget(anyGame.task))} of {gameplayTarget(anyGame.task)} done.
         </p>
       )}
       <section className="games-hub-shelf">

@@ -1,5 +1,5 @@
 import { useStore } from '../store/store';
-import type { MCQuestion } from '../types';
+import type { MCQuestion, Subject, Task } from '../types';
 import { conceptBefore, conceptEvidence, withReserve, type PlacementBank, type PlacementItem, type PlacementSession } from './mathPlacement';
 import { EXTRA_BEFORE, EXTRA_TOPICS, generatedItems } from './mathGenerated';
 import { ccGradeOf, conceptOf, progressions, type ConceptId } from './mathConcepts';
@@ -402,6 +402,7 @@ export function drawAdaptiveQuestion(avoidId?: string): MCQuestion | null {
 
 /** Called with every first answer a student gives in a game (questionMastery.recordAnswer). */
 export function hearAdaptiveAnswer(key: string, correct: boolean, given?: string) {
+  if (hearRunAnswer(key, correct, given)) return;
   const it = issued.get(key); if (!it) return;
   const ms = Date.now() - (issuedAt.get(key) ?? Date.now());
   issued.delete(key); issuedAt.delete(key);
@@ -512,4 +513,67 @@ export function answerRun(studentId: string, run: AdaptiveRun, item: PlacementIt
     ...run, s: answerAdaptive(run.s, item, correct), answered: run.answered + 1, right: run.right + (correct ? 1 : 0), current: undefined,
     log: [...run.log, { id: item.id, topic: item.topic, diff: item.diff, correct, at: new Date().toISOString(), given: extra?.given, ms: extra?.ms }],
   };
+}
+
+// ---------- Build Queue 926: an adaptive assignment played inside any game ----------
+// Her words: "for assignments, students should be allowed to go into arcade and play games for all assignments when
+// adaptive questions or any game are given. they can choose any game and answer the questions for them. adaptive
+// questions should be prompted in game as the focuses are". While an adaptive assignment is open, every game (and
+// Quiz Mode) asks its questions the way a starred set's questions come up: from the assignment's own run, at its
+// level and inside its concepts. Every first answer, right or wrong, moves the run on; after the set number of
+// questions the assignment is checked off. The run is the same saved one the plain question screen used, so a student
+// can switch games, or close the iPad, and carry on.
+const runIssued = new Map<string, { studentId: string; subject: Subject; task: Task; item: PlacementItem; at: number }>();
+let finishedInGame: string | null = null;
+/** The name of an adaptive assignment a game answer just finished (read once). */
+export function takeFinishedRun(): string | null { const f = finishedInGame; finishedInGame = null; return f; }
+
+const savedRun = (studentId: string, taskId: string) => useStore.getState().styleLooks.find((r) => r.ownerId === adaptiveRunOwner(studentId, taskId))?.look as AdaptiveRun | undefined;
+const subjectOf = (studentId: string, taskId: string): Subject | null => {
+  const rot = useStore.getState().rotations[studentId];
+  return rot?.math?.some((t) => t.id === taskId) ? 'math' : rot?.literacy?.some((t) => t.id === taskId) ? 'literacy' : null;
+};
+
+/** How many questions of an adaptive assignment this student has answered. */
+export function adaptiveRunAnswered(studentId: string, taskId: string): number { return savedRun(studentId, taskId)?.answered ?? 0; }
+
+/** A game question from an open adaptive assignment, or null (bank loading, run finished, no student). */
+export function drawRunQuestion(task: Task, avoidId?: string): MCQuestion | null {
+  const st = useStore.getState(); const id = st.currentStudentId; const cfg = task.adaptive;
+  if (!id || st.role !== 'student' || !cfg) return null;
+  if (!bank) { void loadAdaptiveBank(); return null; }
+  const subject = subjectOf(id, task.id); if (!subject) return null;
+  const total = Math.max(1, cfg.count);
+  const saved = savedRun(id, task.id);
+  const run: AdaptiveRun = saved && saved.log ? saved : { ...newAdaptiveRun(id, cfg.from, cfg.start), title: task.title, count: total };
+  if (run.finishedAt || run.answered >= total) return null;
+  const usable = (it: PlacementItem | null) => !!it && !!it.choices?.length && `arun:${it.id}` !== avoidId;
+  let it = run.current ? itemById(run.current) : null;
+  for (let tries = 0; !usable(it) && tries < 6; tries++) it = nextRunItem({ ...run, s: { ...run.s, recent: it ? [...run.s.recent, it.id] : run.s.recent } }, cfg.topics);
+  if (!it || !it.choices?.length) return null;
+  if (run.current !== it.id || !saved) st.mergeStyleRow(adaptiveRunOwner(id, task.id), { ...run, current: it.id } as unknown as Record<string, unknown>);
+  runIssued.set(keyOf(it.prompt), { studentId: id, subject, task, item: it, at: Date.now() });
+  if (runIssued.size > 50) runIssued.delete(runIssued.keys().next().value as string);
+  return { id: `arun:${it.id}`, kind: 'mc', prompt: it.prompt, choices: [...it.choices], correctIndex: Math.max(0, it.choices.indexOf(it.answer)), ...(it.image ? { imageUrl: it.image, imageAlt: it.imageAlt ?? '' } : {}) };
+}
+
+function hearRunAnswer(key: string, correct: boolean, given?: string): boolean {
+  const got = runIssued.get(key); if (!got) return false;
+  runIssued.delete(key);
+  const st = useStore.getState();
+  if (st.currentStudentId !== got.studentId) return true;
+  const total = Math.max(1, got.task.adaptive?.count ?? 1);
+  const run = savedRun(got.studentId, got.task.id);
+  if (!run?.log || run.finishedAt || run.answered >= total) return true;
+  const ms = Math.min(Date.now() - got.at, 30 * 60000);
+  const r = answerRun(got.studentId, run, got.item, correct, { given: given ?? (correct ? got.item.answer : undefined), ms });
+  const done = r.answered >= total;
+  const next = done ? { ...r, finishedAt: new Date().toISOString() } : r;
+  st.mergeStyleRow(adaptiveRunOwner(got.studentId, got.task.id), next as unknown as Record<string, unknown>);
+  if (done) {
+    st.finishAdaptiveTask(got.studentId, got.subject, got.task, next.right, next.answered, next.startedAt);
+    if (!(st.progress[got.studentId]?.[got.subject]?.completedTaskIds ?? []).includes(got.task.id)) st.completeTask(got.studentId, got.subject, got.task.id);
+    finishedInGame = got.task.studentTitle || got.task.title;
+  }
+  return true;
 }

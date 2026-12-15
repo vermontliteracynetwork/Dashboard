@@ -253,7 +253,10 @@ export default function TaskChecklist({
               {taskDisplayTitle(t) || '(untitled)'}
               {t.isFinalCheck && <span title="Final Check"> 🏁</span>}
               {skipped && <span className="tag-pill" style={{ marginLeft: 6, fontSize: '0.7rem', background: 'var(--orange)' }}>Skipped</span>}
-              {t.studentDescription && (
+              {(t.adaptive || t.completionMode === 'anyGame') ? (
+                // Build Queue 926: say plainly that any game finishes it (older adaptive cards had other words saved)
+                <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 500, opacity: 0.7 }}>Play any game to finish this.</span>
+              ) : t.studentDescription && (
                 <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 500, opacity: 0.7 }}>{t.studentDescription}</span>
               )}
             </button>

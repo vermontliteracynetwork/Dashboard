@@ -8,6 +8,7 @@ import type { MCQuestion, NativeGameId, QuizRuntimeState, Subject, Task } from '
 import { pickWeighted, playableOf } from './questionPick';
 import { isAssignmentsPaused } from './assignmentPause';
 import { useStore } from '../store/store';
+import { drawRunQuestion } from './adaptivePractice';
 
 // Native games only render multiple-choice questions (QuestionScreen's
 // choices/correctIndex shape) — a Matching/FillBlank question in the same
@@ -20,6 +21,7 @@ export function gameplayQuestionPool(task: Task): MCQuestion[] {
 // How many correct answers this task's gameplay mode needs — the whole
 // set once when no explicit target was assigned.
 export function gameplayTarget(task: Task): number {
+  if (task.adaptive) return Math.max(1, task.adaptive.count); // Build Queue 926: every answer counts, right or wrong
   return task.targetQuestionCount ?? gameplayQuestionPool(task).length;
 }
 
@@ -35,6 +37,8 @@ export function gameplayProgress(state: QuizRuntimeState | undefined): number {
 // immediately repeating the very last question shown when the pool has
 // more than one question, purely so two in a row doesn't feel like a glitch.
 export function pickGameplayQuestion(task: Task, avoidId?: string): MCQuestion | null {
+  // Build Queue 926: an adaptive assignment asks the questions its own adaptive run picks.
+  if (task.adaptive) return drawRunQuestion(task, avoidId);
   const pool = gameplayQuestionPool(task);
   if (pool.length === 0) return null;
   if (pool.length === 1) return pool[0];
@@ -73,19 +77,19 @@ export function findActiveGameplayTask(
   // Build Queue 593: paused assignments put no assignment questions into games.
   if (isAssignmentsPaused(useStore.getState().currentStudentId)) return null;
   const subjects: Subject[] = ['math', 'literacy'];
+  // Build Queue 926: an adaptive assignment is open in every game too, like "Student picks the game".
   const isOpen = (t: Task, subject: Subject) =>
-    (t.completionMode === 'specificGame' || t.completionMode === 'anyGame') &&
-    gameplayQuestionPool(t).length > 0 &&
+    ((t.type === 'quiz' && !!t.adaptive) || ((t.completionMode === 'specificGame' || t.completionMode === 'anyGame') && gameplayQuestionPool(t).length > 0)) &&
     !(completedIdsBySubject[subject] ?? []).includes(t.id);
 
   for (const subject of subjects) {
     const match = (tasksBySubject[subject] ?? []).find(
-      (t) => isOpen(t, subject) && t.completionMode === 'specificGame' && t.nativeGameId === nativeGameId,
+      (t) => isOpen(t, subject) && !t.adaptive && t.completionMode === 'specificGame' && t.nativeGameId === nativeGameId,
     );
     if (match) return { task: match, subject };
   }
   for (const subject of subjects) {
-    const match = (tasksBySubject[subject] ?? []).find((t) => isOpen(t, subject) && t.completionMode === 'anyGame');
+    const match = (tasksBySubject[subject] ?? []).find((t) => isOpen(t, subject) && (t.completionMode === 'anyGame' || !!t.adaptive));
     if (match) return { task: match, subject };
   }
   return null;
