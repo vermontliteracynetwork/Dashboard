@@ -62,6 +62,7 @@ const ICONS = {
   live: I(<><circle cx="24" cy="24" r="5" fill="currentColor" /><path d="M15 15a13 13 0 0 0 0 18M33 15a13 13 0 0 1 0 18M8 9a21 21 0 0 0 0 30M40 9a21 21 0 0 1 0 30" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></>),
   duel: I(<><circle cx="13" cy="14" r="6" fill="currentColor" /><path d="M3 40c0-10 4-16 10-16s10 6 10 16z" fill="currentColor" /><circle cx="35" cy="14" r="6" fill="currentColor" opacity="0.6" /><path d="M25 40c0-10 4-16 10-16s10 6 10 16z" fill="currentColor" opacity="0.6" /></>),
   team: I(<><circle cx="11" cy="15" r="5" fill="currentColor" /><path d="M3 38c0-8 3-13 8-13s8 5 8 13z" fill="currentColor" /><circle cx="22" cy="15" r="5" fill="currentColor" /><path d="M14 38c0-8 3-13 8-13s8 5 8 13z" fill="currentColor" /><rect x="32" y="10" width="13" height="11" rx="2" fill="currentColor" opacity="0.55" /><rect x="31" y="24" width="15" height="14" rx="3" fill="currentColor" opacity="0.55" /></>),
+  fire: I(<><circle cx="24" cy="24" r="9" fill="#fff" /><path d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l6 6M32 32l6 6M38 10l-6 6M16 32l-6 6" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></>),
   close: I(<path d="M12 12l24 24M36 12L12 36" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />),
   lock: I(<><circle cx="24" cy="24" r="16" fill="none" stroke="#fff" strokeWidth="4" /><path d="M16 24h16" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></>),
 };
@@ -231,7 +232,7 @@ export default function SkySlap() {
       case 'badge': earnBadge(e.id); break;
       case 'pear': if (e.n < 5) toast(`Golden pear ${e.n} of 5`); break;
       case 'bell': if (e.n < 5) toast(`Bell rings: ${e.n} of 5`); break;
-      case 'island': if (e.n > 1 && e.n < 5) toast(`Islands visited: ${e.n} of 5`); break;
+      case 'island': if (e.n > 1 && e.n < 7) toast(`Islands visited: ${e.n} of 7`); break;
       case 'toast': toast(e.text); break;
       case 'found': {
         const g = gloveById(e.id);
@@ -362,7 +363,7 @@ export default function SkySlap() {
   };
   const equip = (g: Glove) => { if (save.owned.includes(g.id)) persist((s) => ({ ...s, equipped: g.id })); };
 
-  const howTo = 'Slap the bots off the floating islands! Move with the joystick, or with the arrow keys or W A S D. Press Slap to slap the closest bot. Each glove has its own power: press the glove button to use it. When a bot falls into the clouds because of your slap, you get an Oof and 5 slaps. Every slap that lands is worth 1 slap. Spend slaps on new gloves in the lobby. Some gloves are hidden: they show up after lots of play, after lots of Oofs, when you slap the trees, or from the friends and things on the islands. The friendly dog on the main island has one for you. If you fall, you pop back on the main island. When the timer ends, answer questions to keep playing.';
+  const howTo = 'Slap the bots off the floating islands! Move with the joystick, or with the arrow keys or W A S D. Press Slap to slap the closest bot. Each glove has its own power: press the glove button to use it. When a bot falls into the clouds because of your slap, you get an Oof and 5 slaps. Every slap that lands is worth 1 slap. Spend slaps on new gloves in the lobby. Some gloves are hidden: they show up after lots of play, after lots of Oofs, when you slap the trees, in the treasure chests on every island, at the top of the tower, on Peak Isle, or from the friends and things on the islands. The friendly dog on the main island has one for you. Walk into a red cannon to climb inside. Aim with the joystick, watch the power meter, and press Fire to fly to another island. If you fall, you pop back on the main island. When the timer ends, answer questions to keep playing.';
   const shortHow = 'Slap bots off the islands. A bot that falls into the clouds after your slap is an Oof and 5 slaps. Spend slaps on new gloves.';
   const menu = useMemo(() => [
     { id: 'ss-help', icon: '?', label: 'How to play', bg: '#3a4fb0', order: 5, onSelect: () => setHelp(true) },
@@ -613,7 +614,25 @@ export default function SkySlap() {
             {toasts.map((t) => <div key={t.id} className={`ss-toast ss-toast-${t.kind}`}>{t.text}</div>)}
           </div>
 
-          {phase === 'play' && (
+          {phase === 'play' && hud?.cannon != null && (
+            <>
+              <div ref={stick} className="ss-stick ss-stick-aim" aria-label="Joystick: aim the cannon"
+                onPointerDown={(e) => { stickId.current = e.pointerId; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); moveStick(e); }}
+                onPointerMove={(e) => { if (stickId.current === e.pointerId) moveStick(e); }}
+                onPointerUp={endStick} onPointerCancel={endStick} onLostPointerCapture={endStick}>
+                <span className="ss-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
+              </div>
+              <div className="ss-power" role="meter" aria-label="Cannon power" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.cannon * 100)}>
+                <span className="ss-power-ico" aria-hidden>{ICONS.bolt}</span>
+                <span className="ss-power-bar"><i style={{ width: `${Math.round(hud.cannon * 100)}%` }} /></span>
+              </div>
+              <div className="ss-actions">
+                <button type="button" className="ss-act ss-jump ss-exit" aria-label="Climb out of the cannon" onPointerDown={(e) => { e.preventDefault(); game.current?.leaveCannon(); }}>{ICONS.back}</button>
+                <button type="button" className="ss-act ss-slap ss-fire" aria-label="Fire the cannon" onPointerDown={(e) => { e.preventDefault(); game.current?.fireCannon(); }}>{ICONS.fire}</button>
+              </div>
+            </>
+          )}
+          {phase === 'play' && hud?.cannon == null && (
             <>
               <div ref={stick} className="ss-stick" aria-label="Joystick: drag to move"
                 onPointerDown={(e) => { stickId.current = e.pointerId; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); moveStick(e); }}

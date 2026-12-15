@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-15-sky-slap-cannons",
+    date: "2026-12-15",
+    icon: "🖐️",
+    title: "Sky Slap: cannons, parkour and two new islands",
+    body: "The Sky Arena has two new islands: the giant Meadow and Peak Isle up high. Hop the floating steps, climb the tower, bounce on spring pads, and walk into a red cannon to climb inside. Aim with the joystick, watch the power meter, and press Fire to fly to another island. There are 10 more hidden gloves too: look for a treasure chest on every island!",
+  },
+  {
     id: "2026-12-15-sky-slap-live",
     date: "2026-12-15",
     icon: "🖐️",

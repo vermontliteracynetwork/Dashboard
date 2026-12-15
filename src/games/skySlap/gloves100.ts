@@ -23,8 +23,8 @@ export type Fx =
 export type PatKind = 'stripes' | 'dots' | 'stars' | 'checks' | 'zigzag' | 'waves' | 'scales' | 'bolts' | 'hearts' | 'bricks' | 'grid' | 'camo' | 'flames' | 'leaves' | 'diamonds' | 'plaid' | 'galaxy' | 'wood' | 'swirl' | 'rings' | 'confetti' | 'triangles' | 'drops' | 'clouds' | 'gems';
 export interface Pat { base: string; accent: string; kind: PatKind; accent2?: string }
 
-export type HiddenHow = 'time' | 'oofs' | 'streak' | 'tree' | 'cherry' | 'palm' | 'dog' | 'mailbox' | 'hive' | 'snowman' | 'cannon' | 'table' | 'shed';
-export interface Hidden { how: HiddenHow; n?: number; hint: string }
+export type HiddenHow = 'time' | 'oofs' | 'streak' | 'tree' | 'cherry' | 'palm' | 'dog' | 'mailbox' | 'hive' | 'snowman' | 'cannon' | 'table' | 'shed' | 'chest' | 'star' | 'flag' | 'target';
+export interface Hidden { how: HiddenHow; n?: number; hint: string; at?: string }
 
 const pat = (base: string, accent: string, kind: PatKind, accent2?: string): Pat => ({ base, accent, kind, accent2 });
 
@@ -144,6 +144,17 @@ const HIDDEN: [Row, Hidden][] = [
   [['boomtube', 'Boom Tube', { k: 'throw', shape: 'cannon', color: '#2a2f45', speed: 34, power: 58, size: 0.4, drop: 3 }, 9, pat('#2a2f45', '#c9a26b', 'rings'), 'Fire a cannonball straight ahead.'], { how: 'cannon', hint: 'Slap the old cannon on Lighthouse Isle.' }],
   [['fliptable', 'Flip Table', { k: 'place', thing: 'table', color: '#c9a26b', time: 4 }, 9, pat('#e53935', '#ffffff', 'plaid'), 'Flip a picnic table. Bots in front go flying.'], { how: 'table', hint: 'Slap the picnic table in the orchard.' }],
   [['mowdown', 'Mow Down', { k: 'self', buff: 'mower', time: 6 }, 12, pat('#7ad36b', '#e53935', 'stripes'), 'Drive a lawn mower and bump everyone in your way.'], { how: 'shed', hint: 'Walk into the garden shed on Bounce Isle.' }],
+  // 933: a treasure chest on every island, the top of the Meadow tower, the Peak flag and the cannon target
+  [['treasure', 'Treasure Hand', { k: 'self', buff: 'gold', time: 5 }, 14, pat('#ffd23f', '#b07a00', 'gems'), 'Turn to solid gold for a moment. Nothing can push you.'], { how: 'chest', at: 'main', hint: 'Find the treasure chest on the main island and slap it open.' }],
+  [['dingdong', 'Ding Dong', { k: 'burst', r: 9, power: 42, up: 4 }, 9, pat('#f2c14e', '#7a5233', 'rings'), 'Ring out a big bong that pushes everyone near you away.'], { how: 'chest', at: 'bell', hint: 'Find the treasure chest on Bell Isle and slap it open.' }],
+  [['appletoss', 'Apple Toss', { k: 'throw', shape: 'ball', color: '#e53935', speed: 20, power: 34, size: 0.35, count: 3 }, 7, pat('#e53935', '#7ad36b', 'dots'), 'Throw three apples at once.'], { how: 'chest', at: 'orchard', hint: 'Find the treasure chest in the orchard and slap it open.' }],
+  [['beacon', 'Beacon', { k: 'aim', status: 'zap', time: 2, range: 14, bolt: true }, 10, pat('#fff6a8', '#e53935', 'stripes'), 'Flash a beam of light at the closest bot. Zap!'], { how: 'chest', at: 'lighthouse', hint: 'Find the treasure chest on Lighthouse Isle and slap it open.' }],
+  [['trampoline', 'Trampoline', { k: 'burst', r: 8, power: 28, up: 9 }, 9, pat('#a6dd6e', '#ff6fa3', 'zigzag'), 'Bounce everyone near you high up into the air.'], { how: 'chest', at: 'bounce', hint: 'Find the treasure chest on Bounce Isle and slap it open.' }],
+  [['meadowrun', 'Meadow Run', { k: 'self', buff: 'speed', time: 6 }, 9, pat('#9bd86a', '#ffd23f', 'leaves'), 'Run super fast across the grass.'], { how: 'chest', at: 'meadow', hint: 'Find the treasure chest on the big Meadow island and slap it open.' }],
+  [['summit', 'Summit', { k: 'move', how: 'superjump' }, 7, pat('#e8f0ff', '#5b7fe0', 'triangles'), 'Jump as high as a mountain, then slam down.'], { how: 'chest', at: 'peak', hint: 'Find the treasure chest on top of Peak Isle and slap it open.' }],
+  [['climber', 'Sky Climber', { k: 'move', how: 'grapple' }, 6, pat('#ff9f1c', '#1d2238', 'checks'), 'Throw a rope to the closest bot and zip over to it.'], { how: 'star', hint: 'Climb the tower on the Meadow island and slap the star at the top.' }],
+  [['flagplant', 'Flag Planter', { k: 'place', thing: 'platform', color: '#7ad36b', time: 8 }, 8, pat('#7ad36b', '#ffffff', 'triangles'), 'Build a floor to walk on, even over the clouds.'], { how: 'flag', hint: 'Hop the floating steps from Lighthouse Isle up to Peak Isle and slap the flag.' }],
+  [['cannonball', 'Human Cannonball', { k: 'self', buff: 'ball', time: 6 }, 10, pat('#e53935', '#ffffff', 'stars'), 'Roll inside a big ball and bowl bots over.'], { how: 'target', hint: 'Shoot yourself out of a cannon and land on the target on the Meadow island.' }],
 ];
 
 export const NEW_GLOVES: Glove[] = [

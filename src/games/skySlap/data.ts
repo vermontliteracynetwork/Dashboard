@@ -71,7 +71,7 @@ export const BADGES: Badge[] = [
   { id: 'first_bump', name: 'First Bump', rule: 'Knock your first bot off an island.' },
   { id: 'snail_spotter', name: 'Snail Spotter', rule: 'Find the little snail hiding on Lighthouse Isle in the Sky Arena.' },
   { id: 'golden_pears', name: 'Golden Pears', rule: 'Collect all 5 golden pears in the Sky Arena in one round.', reward: 'harvest' },
-  { id: 'cloud_hopper', name: 'Cloud Hopper', rule: 'Stand on all 5 islands of the Sky Arena in one round.', reward: 'breeze' },
+  { id: 'cloud_hopper', name: 'Cloud Hopper', rule: 'Stand on all 7 islands of the Sky Arena in one round.', reward: 'breeze' },
   { id: 'rock_steady', name: 'Rock Steady', rule: 'Block 25 slaps while you are a Boulder rock (adds up across games).', reward: 'granite' },
   { id: 'bell_ringer', name: 'Bell Ringer', rule: 'Slap the big bell on Bell Isle 5 times in one round.', reward: 'ding' },
   { id: 'ten_in_a_round', name: 'Ten in a Round', rule: 'Knock 10 bots off in one round.', reward: 'champ' },
@@ -81,11 +81,13 @@ export const BADGES: Badge[] = [
 
 export type ArenaId = 'sky' | 'classic' | 'ring';
 export interface Arena { id: ArenaId; name: string; about: string; bots: number; forced?: string }
-export const ARENAS: Arena[] = [
-  { id: 'sky', name: 'Sky Arena', about: 'Five floating islands joined by bridges. Use any glove you own.', bots: 8 },
+// 933: only the Sky Arena for now (her words: "reduce all arenas to just the sky arena until we've perfected it").
+export const ALL_ARENAS: Arena[] = [
+  { id: 'sky', name: 'Sky Arena', about: 'Seven floating islands with bridges, parkour steps, a climbing tower and cannons. Use any glove you own.', bots: 8 },
   { id: 'classic', name: 'Classic Island', about: 'One round island. Everyone uses the Classic glove.', bots: 4, forced: 'classic' },
   { id: 'ring', name: 'Shrinking Ring', about: 'The outer rings drop away one by one. Be the last one standing! Classic glove only.', bots: 6, forced: 'classic' },
 ];
+export const ARENAS: Arena[] = ALL_ARENAS.filter((a) => a.id === 'sky');
 
 // From her kit's config.json (starting values).
 export type BotLevel = 'gentle' | 'normal' | 'tough';

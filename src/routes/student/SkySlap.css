@@ -245,3 +245,12 @@
 .ss-wait-dots i:nth-child(2) { animation-delay: 0.2s; } .ss-wait-dots i:nth-child(3) { animation-delay: 0.4s; }
 @keyframes ss-dot { 0%, 100% { transform: translateY(0); opacity: 0.5; } 50% { transform: translateY(-8px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ss-count b, .ss-wait-dots i { animation: none; } }
+
+/* 933 cannon: power meter and fire button */
+.ss-power { position: absolute; left: calc(228px + env(safe-area-inset-left)); right: calc(356px + env(safe-area-inset-right)); bottom: max(40px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 999px; background: rgba(29,34,56,0.72); z-index: 5; pointer-events: none; }
+.ss-power-ico { width: 34px; height: 34px; display: grid; place-items: center; }
+.ss-power-ico .ss-ico { width: 30px; height: 30px; }
+.ss-power-bar { flex: 1; height: 24px; border-radius: 999px; background: rgba(255,255,255,0.25); overflow: hidden; border: 3px solid #fff; }
+.ss-power-bar i { display: block; height: 100%; background: linear-gradient(90deg, #7ad36b, #ffd23f 60%, #ff5a3c); border-radius: 999px; }
+.ss-fire { background: #ff7a1a; }
+.ss-exit { background: #6b7a99; }
