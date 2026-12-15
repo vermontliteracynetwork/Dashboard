@@ -20,7 +20,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     date: "2026-12-15",
     icon: "🖐️",
     title: "New game: Sky Slap",
-    body: "A new game in the Arcade! Slap bots off floating sky islands. Every slap earns slaps to spend on 27 gloves, each with its own power, like Boulder, Blink and Kaboom. Try the Sky Arena, Classic Island or the Shrinking Ring, and hunt for 10 badges. Big icon buttons: Slap, Jump and your glove power.",
+    body: "A new game in the Arcade! Slap bots off floating sky islands. Every slap earns slaps to spend on 27 gloves, each with its own power, like Boulder, Blink and Kaboom. Try the Sky Arena, Classic Island or the Shrinking Ring, and hunt for 10 badges. Every button is a big picture: Slap, Jump, your glove power, Play, Leave and the shop.",
   },
   {
     id: "2026-12-15-bakery-multipliers",

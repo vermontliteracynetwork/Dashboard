@@ -31,8 +31,28 @@ const ICONS = {
   stone: I(<path d="M10 30l6-14 12-5 11 8 2 13-10 8H17z" fill="#fff" stroke="#3b2a7a" strokeWidth="2" strokeLinejoin="round" />),
   mark: I(<><path d="M24 44s-12-13-12-22a12 12 0 0 1 24 0c0 9-12 22-12 22z" fill="#fff" /><circle cx="24" cy="22" r="5" fill="#8b5cf6" /></>),
   back: I(<path d="M20 10L6 24l14 14v-9c10 0 17 3 22 11-1-12-8-21-22-22z" fill="#fff" />),
+  play: I(<path d="M15 9l25 15-25 15z" fill="currentColor" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />),
+  home: I(<path d="M6 24L24 8l18 16h-6v16H28V30h-8v10h-8V24z" fill="currentColor" />),
+  help: I(<><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" strokeWidth="4" /><path d="M18 19a6 6 0 1 1 9 5c-2 1-3 2-3 5" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" /><circle cx="24" cy="36" r="3" fill="currentColor" /></>),
+  check: I(<path d="M9 25l10 10 20-22" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />),
+  listen: I(<><path d="M6 18v12h8l10 8V10l-10 8z" fill="currentColor" /><path d="M31 17a9 9 0 0 1 0 14M36 12a16 16 0 0 1 0 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></>),
+  readOn: I(<><path d="M8 10h32a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H22l-10 8v-8H8a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="currentColor" /><path d="M14 20h20M14 26h12" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" /></>),
+  readOff: I(<><path d="M8 10h32a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H22l-10 8v-8H8a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="currentColor" opacity="0.45" /><path d="M8 6l34 36" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" /></>),
+  swap: I(<><path d="M10 17h24l-6-6M38 31H14l6 6" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></>),
+  glove: I(<path d="M14 30V16a3 3 0 0 1 6 0v8V12a3 3 0 0 1 6 0v12V14a3 3 0 0 1 6 0v12-6a3 3 0 0 1 6 0v12c0 8-6 13-13 13h-2c-5 0-8-3-10-6l-5-8a3 3 0 0 1 5-3z" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" />),
+  medal: I(<><path d="M16 4h6l4 12h-6zM32 4h-6l-4 12h6z" fill="currentColor" opacity="0.6" /><circle cx="24" cy="30" r="13" fill="currentColor" /><path d="M24 22l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z" fill="#fff" /></>),
+  info: I(<><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" strokeWidth="4" /><circle cx="24" cy="15" r="3" fill="currentColor" /><path d="M24 22v13" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /></>),
+  cart: I(<><path d="M4 8h7l5 22h22l4-15H13" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" /><circle cx="19" cy="38" r="3.5" fill="currentColor" /><circle cx="35" cy="38" r="3.5" fill="currentColor" /></>),
+  padlock: I(<><rect x="10" y="21" width="28" height="22" rx="4" fill="currentColor" /><path d="M16 21v-6a8 8 0 0 1 16 0v6" fill="none" stroke="currentColor" strokeWidth="4.5" /></>),
+  leave: I(<><path d="M20 8H10v32h10" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinejoin="round" /><path d="M22 24h20M34 16l8 8-8 8" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /></>),
+  clock: I(<><circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" strokeWidth="4" /><path d="M24 13v11l8 5" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></>),
+  coin: I(<><circle cx="24" cy="24" r="17" fill="#ffd23f" stroke="#b07a00" strokeWidth="3" /><path d="M20 17c6-3 10 1 7 5-2 2-6 2-6 6 0 3 4 4 7 2" fill="none" stroke="#b07a00" strokeWidth="3" strokeLinecap="round" /></>),
   lock: I(<><circle cx="24" cy="24" r="16" fill="none" stroke="#fff" strokeWidth="4" /><path d="M16 24h16" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></>),
 };
+
+// Words and numbers that must stay (glove names, prices) are drawn as pictures too, so nothing can be selected.
+const Txt = ({ t, cls = '' }: { t: string | number; cls?: string }) => { const str = String(t); const w = Math.max(20, str.length * 11 + 8); return <svg className={`ss-txt ${cls}`} viewBox={`0 0 ${w} 26`} style={{ width: `${w / 26}em` }} aria-hidden focusable="false"><text x={w / 2} y="19" textAnchor="middle">{str}</text></svg>; };
+const bars = (n: number) => I(<>{[0, 1, 2].map((i) => <rect key={i} x={8 + i * 12} y={34 - i * 10} width="8" height={8 + i * 10} rx="2" fill="currentColor" opacity={i < n ? 1 : 0.25} />)}</>);
 
 const fmt = (s: number) => { const t = Math.max(0, Math.ceil(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
@@ -220,17 +240,17 @@ export default function SkySlap() {
       {!playing && (
         <div className="ss-lobby">
           <header className="ss-top">
-            <LeaveButton plain onLeave={leave} note="Your slaps, gloves and badges are saved on this iPad, and your right answers are paid." />
+            <LeaveButton plain icon={ICONS.leave} onLeave={leave} note="Your slaps, gloves and badges are saved on this iPad, and your right answers are paid." />
             <h1 className="ss-title">Sky Slap</h1>
             <span className="ss-pill ss-slaps">{save.slaps.toLocaleString()} slaps</span>
             <span className={`ss-pill${learn ? ' ss-learn' : ''}`}>{learn ? 'Learn mode' : 'Play mode'}</span>
             <SfxToggle plain />
-            <button type="button" className="btn ss-btn" onClick={() => setReadOn((r) => !r)}>{readOn ? 'Read aloud: on' : 'Read aloud: off'}</button>
+            <button type="button" className="btn ss-btn ss-icon-btn" aria-pressed={readOn} aria-label={readOn ? 'Read aloud is on. Tap to turn it off.' : 'Read aloud is off. Tap to turn it on.'} onClick={() => setReadOn((r) => !r)}>{readOn ? ICONS.readOn : ICONS.readOff}</button>
           </header>
           <nav className="ss-tabs" role="tablist">
             {(['play', 'gloves', 'badges', 'credits'] as Tab[]).map((t) => (
-              <button key={t} type="button" role="tab" aria-selected={tab === t} className={`ss-tab${tab === t ? ' on' : ''}`} onClick={() => setTab(t)}>
-                {t === 'play' ? 'Play' : t === 'gloves' ? 'Gloves' : t === 'badges' ? `Badges ${save.badges.length}/${BADGES.length}` : 'Credits'}
+              <button key={t} type="button" role="tab" aria-selected={tab === t} aria-label={t === 'play' ? 'Play' : t === 'gloves' ? 'Gloves' : t === 'badges' ? `Badges, ${save.badges.length} of ${BADGES.length}` : 'Credits'} className={`ss-tab${tab === t ? ' on' : ''}`} onClick={() => setTab(t)}>
+                {t === 'play' ? ICONS.play : t === 'gloves' ? ICONS.glove : t === 'badges' ? <>{ICONS.medal}<Txt t={`${save.badges.length}/${BADGES.length}`} /></> : ICONS.info}
               </button>
             ))}
           </nav>
@@ -241,10 +261,9 @@ export default function SkySlap() {
                 <h2>Pick an arena</h2>
                 <div className="ss-arenas">
                   {ARENAS.map((a) => (
-                    <button key={a.id} type="button" className={`ss-arena ss-arena-${a.id}${save.arena === a.id ? ' on' : ''}`} onClick={() => persist((s) => ({ ...s, arena: a.id }))} aria-pressed={save.arena === a.id}>
+                    <button key={a.id} type="button" aria-label={`${a.name}. ${a.about}`} className={`ss-arena ss-arena-${a.id}${save.arena === a.id ? ' on' : ''}`} onClick={() => { persist((s) => ({ ...s, arena: a.id })); say(`${a.name}. ${a.about}`); }} aria-pressed={save.arena === a.id}>
                       <span className="ss-arena-art" aria-hidden><i /><i /><i /></span>
-                      <strong>{a.name}</strong>
-                      <span>{a.about}</span>
+                      <Txt t={a.name} cls="ss-arena-name" />
                     </button>
                   ))}
                 </div>
@@ -252,13 +271,13 @@ export default function SkySlap() {
                   <div className="ss-field">
                     <span className="ss-label">Bots</span>
                     <div className="ss-seg">
-                      {(Object.keys(BOT_LEVELS) as BotLevel[]).map((l) => <button key={l} type="button" className={save.botLevel === l ? 'on' : ''} aria-pressed={save.botLevel === l} onClick={() => persist((s) => ({ ...s, botLevel: l }))}>{BOT_LEVELS[l].label}</button>)}
+                      {(Object.keys(BOT_LEVELS) as BotLevel[]).map((l) => <button key={l} type="button" className={save.botLevel === l ? 'on' : ''} aria-pressed={save.botLevel === l} aria-label={`${BOT_LEVELS[l].label} bots`} onClick={() => persist((s) => ({ ...s, botLevel: l }))}>{bars(l === 'gentle' ? 1 : l === 'normal' ? 2 : 3)}</button>)}
                     </div>
                   </div>
                   <div className="ss-field">
                     <span className="ss-label">Round length</span>
                     <div className="ss-seg">
-                      {CONFIG.roundSeconds.map((n) => <button key={n} type="button" className={save.roundSeconds === n ? 'on' : ''} aria-pressed={save.roundSeconds === n} onClick={() => persist((s) => ({ ...s, roundSeconds: n }))}>{n} sec</button>)}
+                      {CONFIG.roundSeconds.map((n) => <button key={n} type="button" className={save.roundSeconds === n ? 'on' : ''} aria-pressed={save.roundSeconds === n} aria-label={`${n} second rounds`} onClick={() => persist((s) => ({ ...s, roundSeconds: n }))}>{ICONS.clock}<Txt t={n} /></button>)}
                     </div>
                   </div>
                 </div>
@@ -271,15 +290,15 @@ export default function SkySlap() {
                     <span className="ss-label">Your glove</span>
                     <strong className="ss-hand-name">{usedGlove.name}</strong>
                     <p>{arena.forced ? `${arena.name} uses the Classic glove for everyone.` : usedGlove.about}</p>
-                    {!arena.forced && <button type="button" className="btn ss-btn" onClick={() => { setPick(save.equipped); setTab('gloves'); }}>Change glove</button>}
+                    {!arena.forced && <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Change glove" onClick={() => { setPick(save.equipped); setTab('gloves'); }}>{ICONS.swap}</button>}
                   </div>
                 </div>
-                <button type="button" className="btn btn-primary ss-go" onClick={play}>Play {arena.name}</button>
+                <button type="button" className="btn btn-primary ss-go" aria-label={`Play ${arena.name}`} onClick={play}>{ICONS.play}</button>
                 <div className="ss-intro">
                   <p>{shortHow}</p>
                   <div className="ss-intro-actions">
-                    <button type="button" className="btn ss-btn" onClick={() => speak(howTo, tts)}>Listen</button>
-                    <button type="button" className="btn ss-btn" onClick={() => setHelp(true)}>How to play</button>
+                    <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Listen" onClick={() => speak(howTo, tts)}>{ICONS.listen}</button>
+                    <button type="button" className="btn ss-btn ss-icon-btn" aria-label="How to play" onClick={() => setHelp(true)}>{ICONS.help}</button>
                   </div>
                 </div>
               </aside>
@@ -292,10 +311,10 @@ export default function SkySlap() {
                 {GLOVES.map((g) => {
                   const own = save.owned.includes(g.id);
                   return (
-                    <button key={g.id} type="button" className={`ss-card${pick === g.id ? ' on' : ''}${own ? '' : ' locked'}`} onClick={() => setPick(g.id)} aria-pressed={pick === g.id}>
+                    <button key={g.id} type="button" aria-label={`${g.name}. ${save.equipped === g.id ? 'On your hand' : own ? 'Owned' : g.badge ? 'Badge glove' : `${g.price} slaps`}`} className={`ss-card${pick === g.id ? ' on' : ''}${own ? '' : ' locked'}`} onClick={() => setPick(g.id)} aria-pressed={pick === g.id}>
                       {thumb(g)}
-                      <strong>{g.name}</strong>
-                      <span className="ss-price">{save.equipped === g.id ? 'On your hand' : own ? 'Owned' : g.badge ? 'Badge glove' : `${g.price} slaps`}</span>
+                      <Txt t={g.name} cls="ss-card-name" />
+                      <span className="ss-price">{save.equipped === g.id ? ICONS.check : own ? ICONS.glove : g.badge ? <>{ICONS.medal}</> : <>{ICONS.coin}<Txt t={g.price} /></>}</span>
                     </button>
                   );
                 })}
@@ -304,16 +323,16 @@ export default function SkySlap() {
                 {thumb(sel, 'huge')}
                 <h2>{sel.name}</h2>
                 <p className="ss-about">{sel.about}</p>
-                <button type="button" className="btn ss-btn" onClick={() => speak(`${sel.name}. ${sel.about}`, tts)}>Listen</button>
+                <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Listen" onClick={() => speak(`${sel.name}. ${sel.about}`, tts)}>{ICONS.listen}</button>
                 <dl className="ss-stats">
                   <dt>Power</dt><dd><i style={{ width: `${Math.min(100, (sel.power / 52) * 100)}%` }} /></dd>
                   <dt>Speed</dt><dd><i style={{ width: `${Math.min(100, (0.7 / sel.cooldown) * 100)}%` }} /></dd>
                   <dt>Reach</dt><dd><i style={{ width: `${Math.min(100, (sel.reach / 4.2) * 100)}%` }} /></dd>
                 </dl>
-                {save.equipped === sel.id ? <button type="button" className="btn ss-wide" disabled>On your hand</button>
-                  : save.owned.includes(sel.id) ? <button type="button" className="btn btn-primary ss-wide" onClick={() => equip(sel)}>Put it on</button>
+                {save.equipped === sel.id ? <button type="button" className="btn ss-wide" aria-label="On your hand" disabled>{ICONS.check}</button>
+                  : save.owned.includes(sel.id) ? <button type="button" className="btn btn-primary ss-wide" aria-label="Put it on" onClick={() => equip(sel)}>{ICONS.glove}</button>
                   : sel.badge ? <p className="ss-need">Earn the {BADGES.find((b) => b.id === sel.badge)?.name} badge to unlock it: {BADGES.find((b) => b.id === sel.badge)?.rule}</p>
-                  : <button type="button" className="btn btn-primary ss-wide" disabled={save.slaps < sel.price} onClick={() => buy(sel)}>{save.slaps < sel.price ? `Need ${sel.price - save.slaps} more slaps` : `Buy for ${sel.price} slaps`}</button>}
+                  : <button type="button" className="btn btn-primary ss-wide" aria-label={save.slaps < sel.price ? `Need ${sel.price - save.slaps} more slaps` : `Buy for ${sel.price} slaps`} disabled={save.slaps < sel.price} onClick={() => buy(sel)}>{save.slaps < sel.price ? ICONS.padlock : ICONS.cart}{ICONS.coin}<Txt t={sel.price} /></button>}
               </aside>
             </div>
           )}
@@ -351,7 +370,7 @@ export default function SkySlap() {
         <div className="ss-arena-view">
           <canvas ref={cv} className="ss-canvas" aria-label={`${arena.name}, 3D game`} />
           <header className="ss-hud">
-            <LeaveButton plain onLeave={leave} note="Your slaps, gloves and badges are saved, and your right answers are paid." />
+            <LeaveButton plain icon={ICONS.leave} onLeave={leave} note="Your slaps, gloves and badges are saved, and your right answers are paid." />
             <span className="ss-pill ss-time">{fmt(hud?.time ?? save.roundSeconds)}</span>
             <span className="ss-pill">Oofs {hud?.bumps ?? 0}</span>
             <span key={tick} className="ss-pill ss-slaps ss-tickpop">{save.slaps.toLocaleString()} slaps</span>
@@ -390,9 +409,9 @@ export default function SkySlap() {
                 {pauseWhy && <p>{pauseWhy}</p>}
                 <p className="ss-keys">Keys: arrows or W A S D move, Space jumps, J slaps, K uses your glove, P pauses.</p>
                 <div className="ss-panel-actions">
-                  <button type="button" className="btn btn-primary btn-lg" onClick={resume}>Keep playing</button>
-                  <button type="button" className="btn btn-lg" onClick={() => setHelp(true)}>How to play</button>
-                  <button type="button" className="btn btn-lg" onClick={toLobby}>Back to lobby</button>
+                  <button type="button" className="btn btn-primary btn-lg ss-icon-btn" aria-label="Keep playing" onClick={resume}>{ICONS.play}</button>
+                  <button type="button" className="btn btn-lg ss-icon-btn" aria-label="How to play" onClick={() => setHelp(true)}>{ICONS.help}</button>
+                  <button type="button" className="btn btn-lg ss-icon-btn" aria-label="Back to lobby" onClick={toLobby}>{ICONS.home}</button>
                 </div>
               </div>
             </div>
@@ -409,8 +428,8 @@ export default function SkySlap() {
                 </div>
                 <p>Best round: {Math.max(save.best, result.bumps)} {Math.max(save.best, result.bumps) === 1 ? 'Oof' : 'Oofs'}</p>
                 <div className="ss-panel-actions">
-                  <button type="button" className="btn btn-primary btn-lg" onClick={keepPlaying}>{learn ? 'Answer to keep playing' : 'Keep playing'}</button>
-                  <button type="button" className="btn btn-lg" onClick={toLobby}>Back to lobby</button>
+                  <button type="button" className="btn btn-primary btn-lg ss-icon-btn" aria-label={learn ? 'Answer to keep playing' : 'Keep playing'} onClick={keepPlaying}>{ICONS.play}</button>
+                  <button type="button" className="btn btn-lg ss-icon-btn" aria-label="Back to lobby" onClick={toLobby}>{ICONS.home}</button>
                 </div>
               </div>
             </div>
@@ -424,8 +443,8 @@ export default function SkySlap() {
             <h2>How to play</h2>
             <p>{howTo}</p>
             <div className="ss-panel-actions">
-              <button type="button" className="btn btn-lg" onClick={() => speak(howTo, tts)}>Listen</button>
-              <button type="button" className="btn btn-primary btn-lg" onClick={() => setHelp(false)}>Got it</button>
+              <button type="button" className="btn btn-lg ss-icon-btn" aria-label="Listen" onClick={() => speak(howTo, tts)}>{ICONS.listen}</button>
+              <button type="button" className="btn btn-primary btn-lg ss-icon-btn" aria-label="Got it" onClick={() => setHelp(false)}>{ICONS.check}</button>
             </div>
           </div>
         </div>

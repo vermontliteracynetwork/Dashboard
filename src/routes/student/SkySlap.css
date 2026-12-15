@@ -160,3 +160,31 @@
 .ss-pause { min-width: 56px; padding: 0 10px; }
 .ss-pause .ss-ico { width: 28px; height: 28px; margin: auto; }
 .ss-act, .ss-act *, .ss-stick, .ss-stick * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* 923: the lobby, panel and Leave buttons are icons too */
+.ss svg { pointer-events: none; }
+.ss-tab, .ss-seg button, .ss-icon-btn, .ss-go, .ss-wide, .ss .leave-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: inherit; }
+.ss-tab .ss-ico, .ss-seg .ss-ico { width: 30px; height: 30px; }
+.ss-tab.on { color: #1f4fa8; }
+.ss-icon-btn { min-width: 64px; padding: 0 14px; }
+.ss-icon-btn .ss-ico, .ss .leave-btn .ss-ico { width: 30px; height: 30px; }
+.ss .leave-btn { min-width: 64px; }
+.ss-panel-actions .ss-icon-btn { min-width: 96px; }
+.ss-panel-actions .ss-icon-btn .ss-ico { width: 34px; height: 34px; }
+.ss-go .ss-ico { width: 44px; height: 44px; }
+.ss-wide .ss-ico { width: 34px; height: 34px; }
+.ss-txt { display: block; height: 1em; flex: none; overflow: visible; }
+.ss-txt text { font: 900 20px system-ui, -apple-system, sans-serif; fill: currentColor; }
+.ss-tab .ss-txt, .ss-seg .ss-txt { height: 1.1em; }
+.ss-arena-name { height: 1.25em; margin-top: 4px; }
+.ss-card-name { height: 1em; max-width: 100%; }
+.ss-price { display: inline-flex; align-items: center; gap: 4px; height: 26px; color: #5a6480; }
+.ss-price .ss-ico { width: 24px; height: 24px; }
+.ss-price .ss-txt { height: 0.95em; }
+.ss-wide .ss-txt { height: 1.1em; }
+.ss-arena { min-height: 0; align-items: flex-start; }
+.ss-arena-art { align-self: stretch; height: 120px; }
+.ss-arena-name { height: 1.45em; }
+.ss-card-name { height: 1.2em; }
+.ss-price .ss-txt { height: 1.1em; }
+.ss-tab .ss-txt, .ss-seg .ss-txt { height: 1.3em; }

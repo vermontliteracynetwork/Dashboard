@@ -8,7 +8,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 // the arcade page"): the "Leave this game?" box is drawn on top of the whole page (not inside the game's header, where a
 // game's own layers could cover it), the button answers on the first touch, and if the game's own leave did not move
 // anywhere, it goes back to the Arcade.
-export default function LeaveButton({ onLeave, note = 'Everything you collected is saved, and your right answers are paid when you leave.', plain = false }: { onLeave: () => void; note?: string; plain?: boolean }) {
+// `icon` (Build Queue 923, Sky Slap): show a drawn icon instead of the word, for games where nothing should be selectable.
+export default function LeaveButton({ onLeave, note = 'Everything you collected is saved, and your right answers are paid when you leave.', plain = false, icon }: { onLeave: () => void; note?: string; plain?: boolean; icon?: React.ReactNode }) {
   const [ask, setAsk] = useState(false);
   const navigate = useNavigate(); const location = useLocation();
   const here = useRef(location.key); here.current = location.key;
@@ -23,7 +24,7 @@ export default function LeaveButton({ onLeave, note = 'Everything you collected 
   };
   return (
     <>
-      <button type="button" className="btn leave-btn" style={{ touchAction: 'manipulation' }} onClick={() => setAsk(true)}>{plain ? 'Leave' : '✕ Leave'}</button>
+      <button type="button" className="btn leave-btn" style={{ touchAction: 'manipulation' }} onClick={() => setAsk(true)} aria-label={icon ? 'Leave' : undefined}>{icon ?? (plain ? 'Leave' : '✕ Leave')}</button>
       {ask && createPortal(
         <div className="pf-overlay" style={{ zIndex: 5000 }} onClick={() => setAsk(false)}>
           <div className="pf-panel fd-catch leave-confirm" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-label="Leave this game?">
