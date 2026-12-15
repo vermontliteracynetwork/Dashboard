@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-15-bakery-multipliers",
+    date: "2026-12-15",
+    icon: "⚡",
+    title: "Bakery Tycoon production power-ups",
+    body: "Opened every counter and got the Golden oven? Now you can buy production power-ups: 2x, then 3x, 4x and 5x. They last forever, so every belt and baker makes treats faster and you earn more money.",
+  },
+  {
     id: "2026-12-15-math-pathway",
     date: "2026-12-15",
     icon: "🧭",

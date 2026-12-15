@@ -46,7 +46,7 @@ const BAKER_AT = [25, 100, 250], BAKER_SPEED = [1, 1.25, 1.5, 2];
 // Build Queue 436 (d): Rush pushes every tray on one belt forward at once, then needs 15 seconds to recharge.
 const RUSH_PUSH = 0.25, RUSH_WAIT = 15;
 const bakerLv = (o: Own) => BAKER_AT.filter((n) => (o.sold ?? 0) >= n).length;
-interface Shop { coins: number; total: number; whisk?: number; book?: Record<string, number>; stickers?: string[]; orders?: number; oven?: number; menu?: Record<string, string[]>; lines: Record<string, Own>; savedAt: number }
+interface Shop { coins: number; total: number; whisk?: number; book?: Record<string, number>; stickers?: string[]; orders?: number; oven?: number; boost?: number; menu?: Record<string, string[]>; lines: Record<string, Own>; savedAt: number }
 const ovenCost = (l: Line, ovens: number) => Math.round(l.base * Math.pow(1.15, ovens));
 const AWAY_MAX_S = 600;
 const STAR_AT = [0, 100, 1000, 10000, 100000];
@@ -76,6 +76,12 @@ const OVEN_LV = [
   { name: 'Steel oven', mult: 1, cost: 0 }, { name: 'Copper oven', mult: 1.5, cost: 100 }, { name: 'Ice blue oven', mult: 2, cost: 1000 },
   { name: 'Pink oven', mult: 3, cost: 10000 }, { name: 'Purple oven', mult: 4, cost: 100000 }, { name: 'Golden oven', mult: 5, cost: 1000000 },
 ];
+// Build Queue (2026-12-15, her words: "when all the muffin/cupcakes/etc. are at max, allow students to then have a multiplyer
+// for those options (power up purchase that last forever after purchase) should have a 2x multiplyer they can buy, 3x, 4x, 5x"):
+// once every counter is open and the oven is the Golden oven, production multipliers go on sale in order. Each one is kept
+// for good (saved with the bakery) and makes every belt, baker and away earning run that many times as fast.
+const BOOSTS = [{ mult: 2, cost: 500000000 }, { mult: 3, cost: 2000000000 }, { mult: 4, cost: 10000000000 }, { mult: 5, cost: 50000000000 }];
+const boostMult = (n?: number) => (n ? BOOSTS[Math.min(BOOSTS.length, n) - 1].mult : 1);
 const ovenImg = (lv: number) => `${FX}oven${lv + 1}.png`;
 // Build Queue 422: big numbers in words for the goal card (place value help, Claudia's 208 review: "big numbers shown without help").
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
@@ -162,7 +168,7 @@ export default function IdleTycoon() {
   const mergeStyleRow = useStore((s) => s.mergeStyleRow);
   const owner = student ? `tycoon:${student.id}` : '';
   const savedShop = (styleLooks.find((r) => r.ownerId === owner)?.look as Partial<Shop> | undefined) ?? {};
-  const load = (): Shop => ({ ...fresh(), coins: savedShop.coins ?? 0, total: savedShop.total ?? 0, whisk: savedShop.whisk ?? 0, oven: savedShop.oven ?? 0, menu: savedShop.menu, book: savedShop.book ?? {}, stickers: savedShop.stickers ?? [], orders: savedShop.orders ?? 0, lines: savedShop.lines ?? fresh().lines, savedAt: savedShop.savedAt ?? Date.now() });
+  const load = (): Shop => ({ ...fresh(), coins: savedShop.coins ?? 0, total: savedShop.total ?? 0, whisk: savedShop.whisk ?? 0, oven: savedShop.oven ?? 0, boost: savedShop.boost ?? 0, menu: savedShop.menu, book: savedShop.book ?? {}, stickers: savedShop.stickers ?? [], orders: savedShop.orders ?? 0, lines: savedShop.lines ?? fresh().lines, savedAt: savedShop.savedAt ?? Date.now() });
   const [shop, setShop] = useState<Shop>(load);
   const [belts, setBelts] = useState<Record<string, Tray[]>>({});
   const [buffs, setBuffs] = useState<Buffs>(NO_BUFFS);
@@ -257,7 +263,7 @@ export default function IdleTycoon() {
       const o = savedShop.lines?.[l.id]; if (!o?.baker) continue;
       const n = Math.floor(secs / (l.time / 2));
       const flavors = Math.max(1, Math.min(MENU_MAX, savedShop.menu?.[l.id]?.length ?? 1));
-      got += Math.round(n * unitPrice(l, o) * o.ovens * (1 + groupBonus(o.ovens) + (openCount >= 5 ? 0.1 : 0) + (flavors - 1) * 0.05));
+      got += Math.round(boostMult(savedShop.boost) * n * unitPrice(l, o) * o.ovens * (1 + groupBonus(o.ovens) + (openCount >= 5 ? 0.1 : 0) + (flavors - 1) * 0.05));
     }
     if (got > 0) { earn(got, 'away'); setAway(got); window.setTimeout(() => clip('earnings'), 300); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -283,13 +289,13 @@ export default function IdleTycoon() {
       const b = buffRef.current;
       const nb: Buffs = { whisk: Math.max(0, b.whisk - dt), wmult: b.whisk - dt > 0 ? b.wmult : 1, promo: b.promo && b.promo.secs > dt ? { ...b.promo, secs: b.promo.secs - dt } : null };
       if (b.whisk || b.promo) { buffRef.current = nb; setBuffs(nb); }
-      const ovenMult = OVEN_LV[Math.min(OVEN_LV.length - 1, shopRef.current.oven ?? 0)].mult;
+      const ovenMult = OVEN_LV[Math.min(OVEN_LV.length - 1, shopRef.current.oven ?? 0)].mult, pace = boostMult(shopRef.current.boost);
       const next: Record<string, Tray[]> = {};
       const now = Date.now();
       for (const l of LINES) {
         const o = shopRef.current.lines[l.id]; if (!o) continue;
         let trays = [...(beltRef.current[l.id] ?? [])];
-        if (o.baker && trays.length < BELT_MAX && (trays.length === 0 || trays[trays.length - 1].p > GAP) && now - (lastBaker.current[l.id] ?? 0) > (l.time / 2) * 1000 / (b.whisk > 0 ? b.wmult : 1) / BAKER_SPEED[bakerLv(o)]) {
+        if (o.baker && trays.length < BELT_MAX && (trays.length === 0 || trays[trays.length - 1].p > GAP) && now - (lastBaker.current[l.id] ?? 0) > (l.time / 2) * 1000 / (b.whisk > 0 ? b.wmult : 1) / BAKER_SPEED[bakerLv(o)] / pace) {
           lastBaker.current[l.id] = now; trays.push({ id: ++trayId.current, p: 0, f: nextFlavor(l.id) });
         }
         let ahead = 2, soldNow = 0, units = 0;
@@ -297,7 +303,7 @@ export default function IdleTycoon() {
         const sp = special();
         trays = trays.map((tr) => {
           const st = stageOf(tr.p);
-          const speed = (b.whisk > 0 ? b.wmult : 1) * (st === 1 ? ovenMult : 1) * (st === 2 && b.promo?.line === l.id ? 2 : 1);
+          const speed = pace * (b.whisk > 0 ? b.wmult : 1) * (st === 1 ? ovenMult : 1) * (st === 2 && b.promo?.line === l.id ? 2 : 1);
           let p = Math.min(tr.p + (dt * speed) / l.time, ahead - GAP);
           if (stageOf(tr.p) === 0 && stageOf(p) === 1 && !o.baker) once('ovenIn', 700, true);
           if (stageOf(tr.p) === 1 && stageOf(p) === 2) once('bell', 900, o.baker);
@@ -382,18 +388,25 @@ export default function IdleTycoon() {
   const coinsNow = Math.floor(shop.coins);
   // The goal card: always one clear next step, with the subtraction to get there.
   const anyTray = Object.values(belts).some((t) => t.length);
+  const maxed = !nextLocked && !nextOven, boostN = Math.min(BOOSTS.length, shop.boost ?? 0), nextBoost = maxed ? BOOSTS[boostN] : undefined, pace = boostMult(boostN);
   const goalT: { short: string; what: string; cost: number } | null = shop.total < 5 && !anyTray ? null
     : !shop.lines.cupcake?.baker ? { short: 'Hire a cupcake baker', what: 'hire a cupcake baker', cost: LINES[0].baker }
     : nextLocked ? { short: `Open ${nextLocked.name}`, what: `open the ${nextLocked.name} counter`, cost: nextLocked.open }
     : nextOven ? { short: nextOven.name, what: `upgrade to the ${nextOven.name}`, cost: nextOven.cost }
+    : nextBoost ? { short: `${nextBoost.mult}x production`, what: `buy the ${nextBoost.mult}x production power-up`, cost: nextBoost.cost }
     : null;
-  const goal = !goalT ? (shop.total < 5 ? 'Tap + Tray on the cupcakes to bake! The tray rolls down the belt and sells at the end.' : 'Every counter is open and you have the best oven. Raise your prices and grow your groups!')
+  const goal = !goalT ? (shop.total < 5 ? 'Tap + Tray on the cupcakes to bake! The tray rolls down the belt and sells at the end.' : `Every counter is open, you have the best oven and ${pace}x production for good. Raise your prices and grow your groups!`)
     : coinsNow >= goalT.cost ? `You have enough to ${goalT.what} now!` : `Save ${money(goalT.cost)} (${numberWords(goalT.cost)} dollars) to ${goalT.what}. You have ${money(coinsNow)}, so ${money(goalT.cost - coinsNow)} more to go.`;
   const info = (id: string, label: string) => <button type="button" className={`ty6-i${tipOpen === id ? ' on' : ''}`} aria-expanded={tipOpen === id} aria-label={`More about ${label}`} onClick={() => { click(); setTipOpen((t) => (t === id ? null : id)); }}><Px src="ic-info" size={18} /></button>;
   const tip = (id: string, children: ReactNode, say?: string) => (tipOpen === id ? <p className="ty6-tip">{say && <button type="button" className="btn ty6-sq ty6-say" onClick={() => speak(say, student.ttsSettings)} aria-label="Listen"><Px src="ic-speaker" size={22} /></button>}{children}</p> : null);
   const upgradeOven = () => {
     if (!nextOven || coinsNow < nextOven.cost) { clip('error'); return; }
     askQ(`Answer to upgrade to the ${nextOven.name}!`, () => { if (spend(nextOven.cost, (s) => ({ ...s, oven: ovenLv + 1 }))) { clip('positive'); flash(`${nextOven.name}! Baking is now ${nextOven.mult} times as fast.`); } });
+  };
+  const buyBoost = () => {
+    if (!nextBoost || coinsNow < nextBoost.cost) { clip('error'); return; }
+    const b = nextBoost;
+    askQ(`Answer for ${b.mult}x production!`, () => { if (spend(b.cost, (s) => ({ ...s, boost: boostN + 1 }))) { clip('notify'); playCheer(); save(); flash(`${b.mult}x production! Every belt and baker is ${b.mult} times as fast, for good.`); } });
   };
   const openCounter = (l: Line) => {
     if (coinsNow < l.open) { clip('error'); return; }
@@ -491,6 +504,15 @@ export default function IdleTycoon() {
             {info('oven', 'the oven')}
             {tip('oven', <>The oven bakes for every counter. {nextOven ? `Upgrade to the ${nextOven.name} (answer a question) and baking is ${nextOven.mult} times as fast.` : 'It is the fastest oven: 5 times as fast.'}</>)}
           </div>
+          {maxed && (
+            <div className={`ty6-tile ty6-boost${boostN ? ' on' : ''}`}>
+              <Px src="ic-bolt" size={30} />
+              <span className="ty6-txt"><small>Production {pace}x</small><b>{nextBoost ? `Buy ${nextBoost.mult}x` : 'For good'}</b></span>
+              {nextBoost ? <button type="button" className={`btn ty6-act${coinsNow >= nextBoost.cost ? ' can' : ''}`} disabled={coinsNow < nextBoost.cost} onClick={buyBoost}><Px src="ic-question" size={16} /> {money(nextBoost.cost)}</button> : <span className="ty6-badge">Best</span>}
+              {info('boost', 'production power-ups')}
+              {tip('boost', <>Every counter is open and you have the Golden oven, so production power-ups are for sale: 2x, then 3x, 4x and 5x. Answer a question to buy one. It lasts forever: every belt and baker makes treats that many times as fast, so you earn more money.{nextBoost ? ` Next: ${nextBoost.mult}x for ${money(nextBoost.cost)}.` : ' You have the biggest one, 5x.'}</>, `Production power-ups. You have ${pace} times production.${nextBoost ? ` Next: ${nextBoost.mult} times, for ${numberWords(nextBoost.cost)} dollars.` : ''}`)}
+            </div>
+          )}
         </section>
 
         <section className="ty3-lines ty4-lines ty5-lines" aria-label="Counters">

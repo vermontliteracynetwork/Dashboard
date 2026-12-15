@@ -11022,6 +11022,7 @@ button.ptb-thumb { height: 96px; width: 100%; border: 1px dashed #c7cbd4; paddin
 .ty6-order { border-color: #3fd06a; box-shadow: 0 3px 0 #1c9a3a; background: #effff3; animation: ty5Wiggle 2.4s ease-in-out infinite; }
 .ty6-whisk.on { border-color: #22bfd3; background: #e6fbff; } .ty6-whisk:not(.on) .ty5-px { animation: ty5Spin 1.6s ease-in-out infinite; }
 .ty6-sale.on { border-color: #8a5cf6; background: #ece4ff; }
+.ty6-boost.on { border-color: #1fb5c9; background: #e2f8fb; }
 .ty6-ovenimg { width: 34px; height: 36px; image-rendering: pixelated; } .ty6-ovenimg.hot { animation: ty5Hot .7s ease-in-out infinite alternate; }
 .ty5-title { align-items: center; } .ty5-title .ty6-i { margin-left: auto; } .ty5-title .ty5-say { margin-left: 0; }
 .ty5-mid > .ty6-tip { grid-column: auto; }
