@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-15-sky-slap-237",
+    date: "2026-12-15",
+    icon: "🖐️",
+    title: "Sky Slap: 237 more gloves",
+    body: "Sky Slap has 237 more new gloves in the shop, so there are 374 gloves in all. Try a pool noodle, a pillow fight, a confetti cannon, a toy train, a golden cloud and lots more. Look in the Gloves tab.",
+  },
+  {
     id: "2026-12-15-sky-slap-no-timer",
     date: "2026-12-15",
     icon: "🖐️",

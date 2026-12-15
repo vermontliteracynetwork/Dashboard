@@ -28,6 +28,7 @@ export interface Glove {
 }
 
 import { NEW_GLOVES, type Fx, type Pat, type Hidden } from './gloves100';
+import { MORE_GLOVES } from './gloves237';
 export type { Fx, Pat, Hidden };
 
 const T = (n: string) => `/games/sky-slap/textures/${n}.jpg`;
@@ -62,6 +63,7 @@ export const GLOVES: Glove[] = [
   { id: 'champ', name: 'Champ', price: 0, badge: 'ten_in_a_round', ability: 'champ', passive: false, about: 'Power up: for a few seconds every slap is double strength.', power: 34, cooldown: 0.55, reach: 2.7, speed: 1.05, abilityCooldown: 10, texture: T('charger'), tint: '#ff9b6a' },
   { id: 'crown', name: 'Crown', price: 0, badge: 'last_standing', ability: 'crown', passive: false, about: 'A royal dash: zoom forward and bump anyone you pass.', power: 36, cooldown: 0.55, reach: 2.8, speed: 1.05, abilityCooldown: 6, texture: T('classic'), tint: '#c9a2ff' },
   ...NEW_GLOVES,
+  ...MORE_GLOVES,
 ];
 export const glove = (id: string) => GLOVES.find((g) => g.id === id) ?? GLOVES[0];
 

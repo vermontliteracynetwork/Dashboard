@@ -97,8 +97,8 @@ export default function SkySlap() {
   const [hud, setHud] = useState<Hud | null>(null);
   const [shelf, setShelf] = useState<Shelf>('all');
   // 931: the NEW GLOVES ADDED notice, once per student
-  const NEWS = 'gloves100';
-  const newsLine = 'New gloves added! Sky Slap has 100 new gloves. 75 are in the shop, and 25 are hidden around the islands. Look in the Gloves tab.';
+  const NEWS = 'gloves237';
+  const newsLine = `New gloves added! Sky Slap has 237 more new gloves, all in the shop. That makes ${GLOVES.length} gloves in all. Look in the Gloves tab.`;
   const [news, setNews] = useState(() => save.news !== NEWS);
   const closeNews = (toGloves = false) => { setNews(false); persist((s) => ({ ...s, news: NEWS })); if (toGloves) { setShelf('all'); setTab('gloves'); } };
   useEffect(() => { if (news) { const t = window.setTimeout(() => say(newsLine), 600); return () => window.clearTimeout(t); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -740,9 +740,9 @@ export default function SkySlap() {
           <div className="ss-panel ss-news" role="dialog" aria-label="New gloves added">
             <span className="ss-news-tag">Update</span>
             <h2>NEW GLOVES ADDED</h2>
-            <p>100 new gloves are here! 75 are in the shop, and 25 are hidden around the islands.</p>
+            <p>237 more new gloves are here, all in the shop! That makes {GLOVES.length} gloves in all.</p>
             <div className="ss-news-row" aria-hidden>
-              {GLOVES.filter((g) => g.fx && !g.hidden).filter((_, i) => i % 9 === 0).slice(0, 7).map((g) => thumbs[g.id] ? <img key={g.id} src={thumbs[g.id]} alt="" draggable={false} /> : <span key={g.id} className="ss-news-wait" />)}
+              {GLOVES.slice(-237).filter((_, i) => i % 40 === 0).slice(0, 6).map((g) => thumbs[g.id] ? <img key={g.id} src={thumbs[g.id]} alt="" draggable={false} /> : <span key={g.id} className="ss-news-wait" />)}
               <span className="ss-news-q">{ICONS.question}</span>
             </div>
             <div className="ss-panel-actions">

@@ -26,10 +26,10 @@ export interface Pat { base: string; accent: string; kind: PatKind; accent2?: st
 export type HiddenHow = 'time' | 'oofs' | 'streak' | 'tree' | 'cherry' | 'palm' | 'dog' | 'mailbox' | 'hive' | 'snowman' | 'cannon' | 'table' | 'shed' | 'chest' | 'star' | 'flag' | 'target';
 export interface Hidden { how: HiddenHow; n?: number; hint: string; at?: string }
 
-const pat = (base: string, accent: string, kind: PatKind, accent2?: string): Pat => ({ base, accent, kind, accent2 });
+export const pat = (base: string, accent: string, kind: PatKind, accent2?: string): Pat => ({ base, accent, kind, accent2 });
 
-type Row = [id: string, name: string, fx: Fx, cd: number, pat: Pat, about: string, extra?: Partial<Glove>];
-const make = ([id, name, fx, cd, p, about, extra]: Row, price: number, hidden?: Hidden): Glove => ({
+export type Row = [id: string, name: string, fx: Fx, cd: number, pat: Pat, about: string, extra?: Partial<Glove>];
+export const make = ([id, name, fx, cd, p, about, extra]: Row, price: number, hidden?: Hidden): Glove => ({
   id, name, price, ability: 'fx', passive: fx.k === 'passive', about, power: 31, cooldown: 0.58, reach: 2.6, speed: 1,
   abilityCooldown: fx.k === 'passive' ? 0 : cd, texture: '', fx, pat: p, hidden, ...extra,
 });
