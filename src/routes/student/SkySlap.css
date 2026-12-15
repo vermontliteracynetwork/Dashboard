@@ -254,3 +254,4 @@
 .ss-power-bar i { display: block; height: 100%; background: linear-gradient(90deg, #7ad36b, #ffd23f 60%, #ff5a3c); border-radius: 999px; }
 .ss-fire { background: #ff7a1a; }
 .ss-exit { background: #6b7a99; }
+.ss-time .ss-ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 4px; }

@@ -16,8 +16,8 @@ import './SkySlap.css';
 // and names are original. Slap bots off floating sky islands, earn slaps, buy gloves, and answer questions between
 // rounds. iPad landscape first: joystick bottom left, big action buttons bottom right (clear of the main menu).
 
-type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string };
-const FRESH: Save = { slaps: 0, owned: ['classic'], equipped: 'classic', badges: [], botLevel: 'normal', roundSeconds: CONFIG.defaultRound, arena: 'sky', best: 0, played: 0, oofsTotal: 0 };
+type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string; askEvery: number };
+const FRESH: Save = { slaps: 0, owned: ['classic'], equipped: 'classic', badges: [], botLevel: 'normal', roundSeconds: CONFIG.defaultRound, arena: 'sky', best: 0, played: 0, oofsTotal: 0, askEvery: 90 };
 type Shelf = 'all' | 'owned' | 'hidden';
 type Tab = 'play' | 'live' | 'gloves' | 'badges' | 'credits';
 type Phase = 'lobby' | 'count' | 'play' | 'paused' | 'roundEnd';
@@ -25,7 +25,11 @@ type Phase = 'lobby' | 'count' | 'play' | 'paused' | 'roundEnd';
 type LiveSet = { arena: ArenaId; team: boolean; byOofs: boolean; goal: number; secs: number };
 type Session = { role: 'host' | 'guest'; game: LiveGame; peer: { id: string; name: string; glove: string }; roster: { glove: string; name: string }[]; room: Room; meReady: boolean; peerReady: boolean; countAt: number };
 const GOALS = [5, 10, 15];
-const liveWords = (g: { arena: ArenaId; team: boolean; byOofs: boolean; goal: number; secs: number }) => `${ARENAS.find((a) => a.id === g.arena)?.name}. ${g.team ? 'Team up against the bots' : 'One against one'}. ${g.byOofs ? `First to ${g.goal} Oofs wins` : `The game ends after ${g.secs} seconds`}.`;
+// 934: no timed rounds. Questions pop up on a timer the student picks; Live games end by Oofs or by time (3 minutes to start).
+const ASK_EVERY = [30, 60, 90, 120];
+const LIVE_SECS = [60, 120, 180, 300];
+const secWords = (n: number) => n === 60 ? '1 minute' : n === 120 ? '2 minutes' : n === 180 ? '3 minutes' : n === 300 ? '5 minutes' : `${n} seconds`;
+const liveWords = (g: { arena: ArenaId; team: boolean; byOofs: boolean; goal: number; secs: number }) => `${ARENAS.find((a) => a.id === g.arena)?.name}. ${g.team ? 'Team up against the bots' : 'One against one'}. ${g.byOofs ? `First to ${g.goal} Oofs wins` : `The game ends after ${secWords(g.secs)}`}.`;
 
 // 921 (her words: "instead of words on the buttons. do icons so they dont highlight on touch screen and make the game not
 // work"): the game buttons show drawn icons, not words, so a long press never selects text and breaks a slap.
@@ -75,7 +79,7 @@ const fmt = (s: number) => { const t = Math.max(0, Math.ceil(s)); return `${Math
 
 export default function SkySlap() {
   const back = useBack();
-  const { ask, element, pay, student, asking, settingsPanel, learn } = useAsk('Sky Slap', '', 'skySlap', { startCard: false, perLabel: 'Questions between rounds' });
+  const { ask, element, pay, student, asking, settingsPanel, learn } = useAsk('Sky Slap', '', 'skySlap', { startCard: false, perLabel: 'Questions each time' });
   const studentId = student?.id ?? '';
   const tts = student?.ttsSettings;
   const calm = !!student?.worldReduceMotion;
@@ -114,7 +118,7 @@ export default function SkySlap() {
   // ---------- 930 Live ----------
   const myName = (student?.name ?? '').split(' ')[0] || 'Player';
   const meId = useMemo(() => `${studentId || 's'}-${Math.random().toString(36).slice(2, 7)}`, [studentId]);
-  const [liveSet, setLiveSet] = useState<LiveSet>({ arena: 'sky', team: false, byOofs: true, goal: 5, secs: CONFIG.roundSeconds[1] ?? 120 });
+  const [liveSet, setLiveSet] = useState<LiveSet>({ arena: 'sky', team: false, byOofs: false, goal: 5, secs: 180 });
   const [hosting, setHosting] = useState<LiveGame | null>(null);
   const [joinPick, setJoinPick] = useState<LiveGame | null>(null);
   const [joining, setJoining] = useState<LiveGame | null>(null);
@@ -278,7 +282,7 @@ export default function SkySlap() {
     const s = saveRef.current; const L = live.current;
     const ar = ARENAS.find((a) => a.id === (L ? L.game.arena : s.arena)) ?? ARENAS[0];
     const net = L ? { role: L.role, team: L.game.team, goal: L.game.goal, byOofs: L.game.byOofs, peer: { name: L.peer.name, glove: L.peer.glove }, roster: L.roster, send: L.room.send } : undefined;
-    const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: L ? (L.game.byOofs ? 900 : L.game.secs) : s.roundSeconds, calm, on: (e) => onEventRef.current(e), owned: s.owned, played: s.played, oofsTotal: s.oofsTotal });
+    const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: L ? (L.game.byOofs ? 1e9 : L.game.secs) : 1e9, calm, on: (e) => onEventRef.current(e), owned: s.owned, played: s.played, oofsTotal: s.oofsTotal });
     game.current = g;
     if (import.meta.env.DEV) (window as unknown as { __ss?: SkySlapGame }).__ss = g;
     void g.start().then(() => {
@@ -294,13 +298,37 @@ export default function SkySlap() {
       if (live.current) return;
       if (!g.paused && performance.now() - g.lastInput > CONFIG.idlePauseSeconds * 1000) { g.pause(true); setPauseWhy('The game paused because nobody touched it for 30 seconds.'); setPhase('paused'); }
     }, 150);
-    return () => { window.clearInterval(iv); onEventRef.current({ type: 'progress', played: g.played, oofs: g.oofsTotal }); g.dispose(); game.current = null; };
-  }, [runId, calm]);
+    return () => {
+      window.clearInterval(iv); onEventRef.current({ type: 'progress', played: g.played, oofs: g.oofsTotal });
+      // 934: a game lasts until the student leaves; keep their best Oofs
+      const b = g.stats.bumps;
+      if (!L && b > saveRef.current.best) { persist((x) => ({ ...x, best: b })); if (studentId) recordBestGame(studentId, 'skySlap', b, `${g.stats.slaps} slaps`); }
+      g.dispose(); game.current = null;
+    };
+  }, [runId, calm]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 934: a question pops up every few seconds of play (the student picks how often), then the game keeps going
+  const [askLeft, setAskLeft] = useState(0);
+  const askRef = useRef(0); askRef.current = askLeft;
+  useEffect(() => { if (phase === 'play' && !liveOn) setAskLeft((x) => x || saveRef.current.askEvery); }, [phase, liveOn]);
+  useEffect(() => {
+    if (phase !== 'play' || liveOn || asking || !learn) return;
+    const t = window.setInterval(() => {
+      const g = game.current; if (!g || g.paused) return;
+      const x = askRef.current;
+      if (x > 1) { setAskLeft(x - 1); return; }
+      setAskLeft(0); g.pause(true); g.setMove(0, 0);
+      const go = () => { game.current?.pause(false); setAskLeft(saveRef.current.askEvery); };
+      ask('Sky Slap: question time', go, go);
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [phase, liveOn, asking, learn, ask]);
 
   const play = () => {
     setResult(null); setPauseWhy(''); setPhase('play'); setRunId((r) => r + 1);
     const ar = arena;
-    say(`${ar.name}. Slap the bots off the island! The round is ${save.roundSeconds} seconds.`);
+    setAskLeft(save.askEvery);
+    say(`${ar.name}. Slap the bots off the islands! Play as long as you like.${learn ? ` A question pops up every ${secWords(save.askEvery)}.` : ''}`);
   };
   const toLobby = () => { if (live.current) endLive(); setLiveRes(null); setPhase('lobby'); setRunId(0); setHud(null); setResult(null); };
   const pause = () => { const g = game.current; if (!g || phase !== 'play') return; g.pause(true); setPauseWhy(''); setPhase('paused'); };
@@ -363,7 +391,7 @@ export default function SkySlap() {
   };
   const equip = (g: Glove) => { if (save.owned.includes(g.id)) persist((s) => ({ ...s, equipped: g.id })); };
 
-  const howTo = 'Slap the bots off the floating islands! Move with the joystick, or with the arrow keys or W A S D. Press Slap to slap the closest bot. Each glove has its own power: press the glove button to use it. When a bot falls into the clouds because of your slap, you get an Oof and 5 slaps. Every slap that lands is worth 1 slap. Spend slaps on new gloves in the lobby. Some gloves are hidden: they show up after lots of play, after lots of Oofs, when you slap the trees, in the treasure chests on every island, at the top of the tower, on Peak Isle, or from the friends and things on the islands. The friendly dog on the main island has one for you. Walk into a red cannon to climb inside. Aim with the joystick, watch the power meter, and press Fire to fly to another island. If you fall, you pop back on the main island. When the timer ends, answer questions to keep playing.';
+  const howTo = 'Slap the bots off the floating islands! Move with the joystick, or with the arrow keys or W A S D. Press Slap to slap the closest bot. Each glove has its own power: press the glove button to use it. When a bot falls into the clouds because of your slap, you get an Oof and 5 slaps. Every slap that lands is worth 1 slap. Spend slaps on new gloves in the lobby. Some gloves are hidden: they show up after lots of play, after lots of Oofs, when you slap the trees, in the treasure chests on every island, at the top of the tower, on Peak Isle, or from the friends and things on the islands. The friendly dog on the main island has one for you. Walk into a red cannon to climb inside. Aim with the joystick, watch the power meter, and press Fire to fly to another island. If you fall, you pop back on the main island. Every so often a question pops up: answer it to keep playing. You can pick how often in the lobby. Play as long as you like, and leave when you are done.';
   const shortHow = 'Slap bots off the islands. A bot that falls into the clouds after your slap is an Oof and 5 slaps. Spend slaps on new gloves.';
   const menu = useMemo(() => [
     { id: 'ss-help', icon: '?', label: 'How to play', bg: '#3a4fb0', order: 5, onSelect: () => setHelp(true) },
@@ -421,9 +449,9 @@ export default function SkySlap() {
                     </div>
                   </div>
                   <div className="ss-field">
-                    <span className="ss-label">Round length</span>
-                    <div className="ss-seg">
-                      {CONFIG.roundSeconds.map((n) => <button key={n} type="button" className={save.roundSeconds === n ? 'on' : ''} aria-pressed={save.roundSeconds === n} aria-label={`${n} second rounds`} onClick={() => persist((s) => ({ ...s, roundSeconds: n }))}>{ICONS.clock}<Txt t={n} /></button>)}
+                    <span className="ss-label">Questions every</span>
+                    <div className="ss-seg ss-seg-wrap">
+                      {ASK_EVERY.map((n) => <button key={n} type="button" className={save.askEvery === n ? 'on' : ''} aria-pressed={save.askEvery === n} aria-label={`A question every ${secWords(n)}`} onClick={() => { persist((s) => ({ ...s, askEvery: n })); say(`A question every ${secWords(n)}`); }}>{ICONS.question}<Txt t={n < 60 ? `${n}s` : n % 60 ? `${n / 60}m`.replace('1.5m', '90s') : `${n / 60}m`} /></button>)}
                     </div>
                   </div>
                 </div>
@@ -478,7 +506,7 @@ export default function SkySlap() {
                     <span className="ss-label">Game ends</span>
                     <div className="ss-seg ss-seg-wrap">
                       {GOALS.map((n) => <button key={`o${n}`} type="button" className={liveSet.byOofs && liveSet.goal === n ? 'on' : ''} aria-pressed={liveSet.byOofs && liveSet.goal === n} aria-label={`First to ${n} Oofs`} onClick={() => { setLiveSet((x) => ({ ...x, byOofs: true, goal: n })); say(`First to ${n} Oofs`); }}>{ICONS.star}<Txt t={n} /></button>)}
-                      {CONFIG.roundSeconds.map((n) => <button key={`t${n}`} type="button" className={!liveSet.byOofs && liveSet.secs === n ? 'on' : ''} aria-pressed={!liveSet.byOofs && liveSet.secs === n} aria-label={`Ends after ${n} seconds`} onClick={() => { setLiveSet((x) => ({ ...x, byOofs: false, secs: n })); say(`Ends after ${n} seconds`); }}>{ICONS.clock}<Txt t={n} /></button>)}
+                      {LIVE_SECS.map((n) => <button key={`t${n}`} type="button" className={!liveSet.byOofs && liveSet.secs === n ? 'on' : ''} aria-pressed={!liveSet.byOofs && liveSet.secs === n} aria-label={`Ends after ${secWords(n)}`} onClick={() => { setLiveSet((x) => ({ ...x, byOofs: false, secs: n })); say(`Ends after ${secWords(n)}`); }}>{ICONS.clock}<Txt t={`${n / 60}m`} /></button>)}
                     </div>
                   </div>
                 </div>
@@ -601,7 +629,7 @@ export default function SkySlap() {
                 <span className="ss-pill ss-live-peer">{liveOn.peer.name} {hud?.peer ?? 0}</span>
               </>}
             </>) : (<>
-            <span className="ss-pill ss-time">{fmt(hud?.time ?? save.roundSeconds)}</span>
+            {learn && askLeft > 0 && <span className="ss-pill ss-time" aria-label={`Next question in ${askLeft} seconds`}>{ICONS.question}{fmt(askLeft)}</span>}
             <span className="ss-pill">Oofs {hud?.bumps ?? 0}</span>
             <span key={tick} className="ss-pill ss-slaps ss-tickpop">{save.slaps.toLocaleString()} slaps</span>
             {save.arena === 'ring' && <span className="ss-pill">Bots left {hud?.left ?? arena.bots}</span>}

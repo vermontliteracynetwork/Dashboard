@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-15-sky-slap-no-timer",
+    date: "2026-12-15",
+    icon: "🖐️",
+    title: "Sky Slap: play as long as you like",
+    body: "Sky Slap has no round timer any more. Play until you leave. In the lobby, pick how often a question pops up: every 30 seconds, 1 minute, 90 seconds or 2 minutes. Live games with a friend last 3 minutes to start, and the host can change that.",
+  },
+  {
     id: "2026-12-15-sky-slap-cannons",
     date: "2026-12-15",
     icon: "🖐️",
