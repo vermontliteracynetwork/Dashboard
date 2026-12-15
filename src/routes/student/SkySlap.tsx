@@ -7,7 +7,8 @@ import { SfxToggle } from '../../lib/miniSfx';
 import { recordBestGame } from '../../lib/personalBoard';
 import { MenuItems } from '../../lib/mainMenu';
 import { ARENAS, BADGES, BOT_LEVELS, CONFIG, CREDITS, GLOVES, glove as gloveById, type ArenaId, type BotLevel, type Glove } from '../../games/skySlap/data';
-import { SkySlapGame, gloveThumbs, type GameEvent, type Hud } from '../../games/skySlap/engine';
+import { SkySlapGame, gloveThumbs, liveRoster, type GameEvent, type Hud } from '../../games/skySlap/engine';
+import { liveReady, openRoom, useLiveLobby, type LiveGame, type Room } from '../../lib/skySlapLive';
 import './SkySlap.css';
 
 // Sky Slap (Build Queue 920, 2026-12-15): our own slap game made from her Slap Battle build kit. Her glove model,
@@ -18,8 +19,13 @@ import './SkySlap.css';
 type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string };
 const FRESH: Save = { slaps: 0, owned: ['classic'], equipped: 'classic', badges: [], botLevel: 'normal', roundSeconds: CONFIG.defaultRound, arena: 'sky', best: 0, played: 0, oofsTotal: 0 };
 type Shelf = 'all' | 'owned' | 'hidden';
-type Tab = 'play' | 'gloves' | 'badges' | 'credits';
-type Phase = 'lobby' | 'play' | 'paused' | 'roundEnd';
+type Tab = 'play' | 'live' | 'gloves' | 'badges' | 'credits';
+type Phase = 'lobby' | 'count' | 'play' | 'paused' | 'roundEnd';
+// 930 Live: what the host picks, and the game two students share
+type LiveSet = { arena: ArenaId; team: boolean; byOofs: boolean; goal: number; secs: number };
+type Session = { role: 'host' | 'guest'; game: LiveGame; peer: { id: string; name: string; glove: string }; roster: { glove: string; name: string }[]; room: Room; meReady: boolean; peerReady: boolean; countAt: number };
+const GOALS = [5, 10, 15];
+const liveWords = (g: { arena: ArenaId; team: boolean; byOofs: boolean; goal: number; secs: number }) => `${ARENAS.find((a) => a.id === g.arena)?.name}. ${g.team ? 'Team up against the bots' : 'One against one'}. ${g.byOofs ? `First to ${g.goal} Oofs wins` : `The game ends after ${g.secs} seconds`}.`;
 
 // 921 (her words: "instead of words on the buttons. do icons so they dont highlight on touch screen and make the game not
 // work"): the game buttons show drawn icons, not words, so a long press never selects text and breaks a slap.
@@ -53,6 +59,10 @@ const ICONS = {
   paw: I(<><ellipse cx="24" cy="32" rx="9" ry="7.5" fill="currentColor" /><circle cx="13" cy="21" r="4" fill="currentColor" /><circle cx="20" cy="14" r="4" fill="currentColor" /><circle cx="28" cy="14" r="4" fill="currentColor" /><circle cx="35" cy="21" r="4" fill="currentColor" /></>),
   house: I(<path d="M6 24L24 8l18 16h-5v16H11V24z" fill="currentColor" />),
   star: I(<path d="M24 5l5.6 11.6 12.8 1.8-9.3 9 2.2 12.7L24 34l-11.3 6.1 2.2-12.7-9.3-9 12.8-1.8z" fill="currentColor" />),
+  live: I(<><circle cx="24" cy="24" r="5" fill="currentColor" /><path d="M15 15a13 13 0 0 0 0 18M33 15a13 13 0 0 1 0 18M8 9a21 21 0 0 0 0 30M40 9a21 21 0 0 1 0 30" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></>),
+  duel: I(<><circle cx="13" cy="14" r="6" fill="currentColor" /><path d="M3 40c0-10 4-16 10-16s10 6 10 16z" fill="currentColor" /><circle cx="35" cy="14" r="6" fill="currentColor" opacity="0.6" /><path d="M25 40c0-10 4-16 10-16s10 6 10 16z" fill="currentColor" opacity="0.6" /></>),
+  team: I(<><circle cx="11" cy="15" r="5" fill="currentColor" /><path d="M3 38c0-8 3-13 8-13s8 5 8 13z" fill="currentColor" /><circle cx="22" cy="15" r="5" fill="currentColor" /><path d="M14 38c0-8 3-13 8-13s8 5 8 13z" fill="currentColor" /><rect x="32" y="10" width="13" height="11" rx="2" fill="currentColor" opacity="0.55" /><rect x="31" y="24" width="15" height="14" rx="3" fill="currentColor" opacity="0.55" /></>),
+  close: I(<path d="M12 12l24 24M36 12L12 36" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />),
   lock: I(<><circle cx="24" cy="24" r="16" fill="none" stroke="#fff" strokeWidth="4" /><path d="M16 24h16" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></>),
 };
 
@@ -99,6 +109,92 @@ export default function SkySlap() {
 
   const cv = useRef<HTMLCanvasElement>(null);
   const game = useRef<SkySlapGame | null>(null);
+
+  // ---------- 930 Live ----------
+  const myName = (student?.name ?? '').split(' ')[0] || 'Player';
+  const meId = useMemo(() => `${studentId || 's'}-${Math.random().toString(36).slice(2, 7)}`, [studentId]);
+  const [liveSet, setLiveSet] = useState<LiveSet>({ arena: 'sky', team: false, byOofs: true, goal: 5, secs: CONFIG.roundSeconds[1] ?? 120 });
+  const [hosting, setHosting] = useState<LiveGame | null>(null);
+  const [joinPick, setJoinPick] = useState<LiveGame | null>(null);
+  const [joining, setJoining] = useState<LiveGame | null>(null);
+  const [liveOn, setLiveOn] = useState<Session | null>(null);
+  const [count, setCount] = useState<number | null>(null);
+  const [liveRes, setLiveRes] = useState<{ me: number; peer: number; why: 'oofs' | 'time' | 'left' } | null>(null);
+  const live = useRef<Session | null>(null);
+  const hostRoom = useRef<Room | null>(null);
+  const timers = useRef<number[]>([]);
+  const games = useLiveLobby(tab === 'live' && phase === 'lobby', hosting, meId);
+  const clearTimers = () => { timers.current.forEach((t) => window.clearInterval(t)); timers.current = []; };
+  const gloveFor = (arenaId: ArenaId) => ARENAS.find((a) => a.id === arenaId)?.forced ?? saveRef.current.equipped;
+  const endLive = (tell = true) => {
+    clearTimers();
+    const room = live.current?.room ?? hostRoom.current;
+    if (room) { if (tell) room.send('bye', {}); window.setTimeout(() => room.close(), 300); }
+    live.current = null; hostRoom.current = null; setLiveOn(null); setHosting(null); setJoining(null); setCount(null);
+  };
+  const startCount = (offset = 0) => {
+    const s = live.current; if (!s) return;
+    clearTimers(); setPhase('count'); say('Get ready!');
+    const t0 = performance.now() - offset; let started = false;
+    const t = window.setInterval(() => {
+      const el = (performance.now() - t0) / 1000, n = 10 - Math.floor(el);
+      if (n >= 1) setCount(n);
+      else if (el < 11.2) { setCount(0); if (!started) { started = true; game.current?.pause(false); setPhase('play'); say('Start!'); } }
+      else { setCount(null); window.clearInterval(t); }
+    }, 100);
+    timers.current.push(t);
+  };
+  const tryCount = () => {
+    const s = live.current; if (!s || s.role !== 'host' || !s.meReady || !s.peerReady || s.countAt) return;
+    s.countAt = performance.now(); s.room.send('count', { ms: 0 }); startCount();
+  };
+  const beginLive = (s: Session) => {
+    live.current = s; setLiveOn(s); setHosting(null); setJoining(null); setJoinPick(null);
+    setLiveRes(null); setResult(null); setPauseWhy(''); setCount(null); setPhase('count'); setRunId((r) => r + 1);
+  };
+  const onRoom = (ev: string, p: Record<string, unknown>) => {
+    const s = live.current;
+    if (ev === 'bye') {
+      if (s && game.current) { const h = game.current.hud(); game.current.liveEnd(h.bumps, h.peer, 'left'); }
+      else if (joining) { setJoining(null); clearTimers(); toast('That game is not open any more.'); }
+      return;
+    }
+    if (ev === 'join' && hostRoom.current && (hosting || s?.role === 'host')) {
+      if (s && s.peer.id !== p.id) return;
+      if (s && s.countAt) return;
+      const hg = s ? s.game : hosting!;
+      const sess: Session = s ?? { role: 'host', game: hg, peer: { id: String(p.id), name: String(p.name || 'Friend'), glove: String(p.glove || 'classic') }, roster: liveRoster(hg.team ? Math.min(6, ARENAS.find((a) => a.id === hg.arena)!.bots) : 0, hg.arena), room: hostRoom.current, meReady: false, peerReady: false, countAt: 0 };
+      sess.room.send('go', { id: meId, name: myName, glove: gloveFor(hg.arena), roster: sess.roster });
+      if (!s) beginLive(sess);
+      return;
+    }
+    if (!s && ev === 'go' && joining && hostRoom.current) {
+      clearTimers();
+      beginLive({ role: 'guest', game: joining, peer: { id: String(p.id), name: String(p.name || 'Friend'), glove: String(p.glove || 'classic') }, roster: (p.roster as Session['roster']) ?? [], room: hostRoom.current, meReady: false, peerReady: false, countAt: 0 });
+      return;
+    }
+    if (!s) return;
+    if (ev === 'ready' && s.role === 'host') { s.peerReady = true; if (s.countAt) s.room.send('count', { ms: performance.now() - s.countAt }); else tryCount(); return; }
+    if (ev === 'count' && s.role === 'guest') { if (!s.countAt) { s.countAt = performance.now(); startCount(Number(p.ms) || 0); } return; }
+    game.current?.netRecv(ev, p);
+  };
+  const onRoomRef = useRef(onRoom); onRoomRef.current = onRoom;
+  const tryCountRef = useRef(tryCount); tryCountRef.current = tryCount;
+  const host = () => {
+    if (!liveReady) return;
+    const g: LiveGame = { room: `${meId}-${Date.now().toString(36)}`, host: myName, hostId: meId, ...liveSet, at: Date.now() };
+    hostRoom.current = openRoom(g.room, (e, p) => onRoomRef.current(e, p));
+    setHosting(g); say(`You are hosting. ${liveWords(g)} Waiting for a friend to join.`);
+  };
+  const join = (g: LiveGame) => {
+    setJoinPick(null); setJoining(g);
+    const room = openRoom(g.room, (e, p) => onRoomRef.current(e, p));
+    hostRoom.current = room;
+    const ask = () => room.send('join', { id: meId, name: myName, glove: gloveFor(g.arena) });
+    ask(); timers.current.push(window.setInterval(ask, 1500));
+    say(`Joining ${g.host}'s game.`);
+  };
+  useEffect(() => () => endLive(), []); // eslint-disable-line react-hooks/exhaustive-deps
   const arena = ARENAS.find((a) => a.id === save.arena) ?? ARENAS[0];
 
   useEffect(() => { void gloveThumbs(setThumbs).then(setThumbs).catch(() => {}); }, []);
@@ -150,6 +246,14 @@ export default function SkySlap() {
       }
       case 'progress': persist((s) => ({ ...s, played: Math.max(s.played, Math.round(e.played)), oofsTotal: Math.max(s.oofsTotal, e.oofs) })); break;
       case 'ink': setInk(Date.now() + e.time * 1000); window.setTimeout(() => setInk(0), e.time * 1000); break;
+      case 'liveEnd': {
+        clearTimers(); setCount(null);
+        setLiveRes({ me: e.me, peer: e.peer, why: e.why }); setPhase('roundEnd');
+        const s = live.current; const peer = s?.peer.name ?? 'Your friend';
+        const line = e.why === 'left' ? `${peer} left the game.` : s?.game.team ? `Game over! Your team got ${e.me + e.peer} Oofs.` : e.me > e.peer ? `You win! ${e.me} to ${e.peer}.` : e.me < e.peer ? `${peer} wins, ${e.peer} to ${e.me}. Good game!` : `It is a tie, ${e.me} to ${e.peer}!`;
+        say(line);
+        break;
+      }
       case 'ringDrop': toast(e.left > 1 ? `A ring dropped! ${e.left} rings left.` : 'Only the middle is left!'); break;
       case 'roundEnd': {
         const g = game.current; if (!g) return;
@@ -170,14 +274,23 @@ export default function SkySlap() {
   const [runId, setRunId] = useState(0);
   useEffect(() => {
     if (runId === 0 || !cv.current) return;
-    const s = saveRef.current;
-    const ar = ARENAS.find((a) => a.id === s.arena) ?? ARENAS[0];
-    const g = new SkySlapGame(cv.current, { arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: s.roundSeconds, calm, on: (e) => onEventRef.current(e), owned: s.owned, played: s.played, oofsTotal: s.oofsTotal });
+    const s = saveRef.current; const L = live.current;
+    const ar = ARENAS.find((a) => a.id === (L ? L.game.arena : s.arena)) ?? ARENAS[0];
+    const net = L ? { role: L.role, team: L.game.team, goal: L.game.goal, byOofs: L.game.byOofs, peer: { name: L.peer.name, glove: L.peer.glove }, roster: L.roster, send: L.room.send } : undefined;
+    const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: L ? (L.game.byOofs ? 900 : L.game.secs) : s.roundSeconds, calm, on: (e) => onEventRef.current(e), owned: s.owned, played: s.played, oofsTotal: s.oofsTotal });
     game.current = g;
     if (import.meta.env.DEV) (window as unknown as { __ss?: SkySlapGame }).__ss = g;
-    void g.start().then(() => { g.newRound(); g.pause(false); });
+    void g.start().then(() => {
+      g.newRound();
+      const S = live.current;
+      if (!S) { g.pause(false); return; }
+      S.meReady = true;
+      if (S.role === 'host') tryCountRef.current();
+      else { const r = () => { if (!S.countAt && live.current === S) S.room.send('ready', {}); }; r(); timers.current.push(window.setInterval(r, 1000)); }
+    });
     const iv = window.setInterval(() => {
       setHud(g.hud());
+      if (live.current) return;
       if (!g.paused && performance.now() - g.lastInput > CONFIG.idlePauseSeconds * 1000) { g.pause(true); setPauseWhy('The game paused because nobody touched it for 30 seconds.'); setPhase('paused'); }
     }, 150);
     return () => { window.clearInterval(iv); onEventRef.current({ type: 'progress', played: g.played, oofs: g.oofsTotal }); g.dispose(); game.current = null; };
@@ -188,7 +301,7 @@ export default function SkySlap() {
     const ar = arena;
     say(`${ar.name}. Slap the bots off the island! The round is ${save.roundSeconds} seconds.`);
   };
-  const toLobby = () => { setPhase('lobby'); setRunId(0); setHud(null); setResult(null); };
+  const toLobby = () => { if (live.current) endLive(); setLiveRes(null); setPhase('lobby'); setRunId(0); setHud(null); setResult(null); };
   const pause = () => { const g = game.current; if (!g || phase !== 'play') return; g.pause(true); setPauseWhy(''); setPhase('paused'); };
   const resume = () => { game.current?.pause(false); setPhase('play'); };
   const keepPlaying = () => {
@@ -254,7 +367,7 @@ export default function SkySlap() {
   const menu = useMemo(() => [
     { id: 'ss-help', icon: '?', label: 'How to play', bg: '#3a4fb0', order: 5, onSelect: () => setHelp(true) },
   ], []);
-  const leave = () => { pay(); back.go(); };
+  const leave = () => { if (live.current || hostRoom.current) endLive(); pay(); back.go(); };
   const sel = gloveById(pick);
   const secret = (g: Glove) => !!g.hidden && !save.owned.includes(g.id);
   const hintIcon = (g: Glove) => { const h = g.hidden?.how; return h === 'time' ? ICONS.clock : h === 'oofs' || h === 'streak' ? ICONS.star : h === 'tree' || h === 'cherry' || h === 'palm' ? ICONS.tree : h === 'dog' ? ICONS.paw : ICONS.house; };
@@ -280,9 +393,9 @@ export default function SkySlap() {
             <button type="button" className="btn ss-btn ss-icon-btn" aria-pressed={readOn} aria-label={readOn ? 'Read aloud is on. Tap to turn it off.' : 'Read aloud is off. Tap to turn it on.'} onClick={() => setReadOn((r) => !r)}>{readOn ? ICONS.readOn : ICONS.readOff}</button>
           </header>
           <nav className="ss-tabs" role="tablist">
-            {(['play', 'gloves', 'badges', 'credits'] as Tab[]).map((t) => (
-              <button key={t} type="button" role="tab" aria-selected={tab === t} aria-label={t === 'play' ? 'Play' : t === 'gloves' ? 'Gloves' : t === 'badges' ? `Badges, ${save.badges.length} of ${BADGES.length}` : 'Credits'} className={`ss-tab${tab === t ? ' on' : ''}`} onClick={() => setTab(t)}>
-                {t === 'play' ? ICONS.play : t === 'gloves' ? ICONS.glove : t === 'badges' ? <>{ICONS.medal}<Txt t={`${save.badges.length}/${BADGES.length}`} /></> : ICONS.info}
+            {(['play', 'live', 'gloves', 'badges', 'credits'] as Tab[]).map((t) => (
+              <button key={t} type="button" role="tab" aria-selected={tab === t} aria-label={t === 'play' ? 'Play' : t === 'live' ? 'Live: play with a friend' : t === 'gloves' ? 'Gloves' : t === 'badges' ? `Badges, ${save.badges.length} of ${BADGES.length}` : 'Credits'} className={`ss-tab${tab === t ? ' on' : ''}`} onClick={() => setTab(t)}>
+                {t === 'play' ? ICONS.play : t === 'live' ? ICONS.live : t === 'gloves' ? ICONS.glove : t === 'badges' ? <>{ICONS.medal}<Txt t={`${save.badges.length}/${BADGES.length}`} /></> : ICONS.info}
               </button>
             ))}
           </nav>
@@ -334,6 +447,58 @@ export default function SkySlap() {
                   </div>
                 </div>
               </aside>
+            </div>
+          )}
+
+          {tab === 'live' && (
+            <div className="ss-play ss-live">
+              {!liveReady ? (
+                <section className="ss-col"><h2>Live</h2><p>Live needs the class connection, and it is not set up on this iPad. Ask your teacher.</p></section>
+              ) : (<>
+              <section className="ss-col">
+                <h2>Host a game</h2>
+                <div className="ss-arenas ss-arenas-2">
+                  {ARENAS.filter((a) => a.id !== 'ring').map((a) => (
+                    <button key={a.id} type="button" aria-label={`${a.name}. ${a.about}`} className={`ss-arena ss-arena-${a.id}${liveSet.arena === a.id ? ' on' : ''}`} aria-pressed={liveSet.arena === a.id} onClick={() => { setLiveSet((x) => ({ ...x, arena: a.id })); say(a.name); }}>
+                      <span className="ss-arena-art" aria-hidden><i /><i /><i /></span>
+                      <Txt t={a.name} cls="ss-arena-name" />
+                    </button>
+                  ))}
+                </div>
+                <div className="ss-row">
+                  <div className="ss-field">
+                    <span className="ss-label">Who plays</span>
+                    <div className="ss-seg">
+                      <button type="button" className={!liveSet.team ? 'on' : ''} aria-pressed={!liveSet.team} aria-label="One against one" onClick={() => { setLiveSet((x) => ({ ...x, team: false })); say('One against one'); }}>{ICONS.duel}</button>
+                      <button type="button" className={liveSet.team ? 'on' : ''} aria-pressed={liveSet.team} aria-label="Team up against the bots" onClick={() => { setLiveSet((x) => ({ ...x, team: true })); say('Team up against the bots'); }}>{ICONS.team}</button>
+                    </div>
+                  </div>
+                  <div className="ss-field">
+                    <span className="ss-label">Game ends</span>
+                    <div className="ss-seg ss-seg-wrap">
+                      {GOALS.map((n) => <button key={`o${n}`} type="button" className={liveSet.byOofs && liveSet.goal === n ? 'on' : ''} aria-pressed={liveSet.byOofs && liveSet.goal === n} aria-label={`First to ${n} Oofs`} onClick={() => { setLiveSet((x) => ({ ...x, byOofs: true, goal: n })); say(`First to ${n} Oofs`); }}>{ICONS.star}<Txt t={n} /></button>)}
+                      {CONFIG.roundSeconds.map((n) => <button key={`t${n}`} type="button" className={!liveSet.byOofs && liveSet.secs === n ? 'on' : ''} aria-pressed={!liveSet.byOofs && liveSet.secs === n} aria-label={`Ends after ${n} seconds`} onClick={() => { setLiveSet((x) => ({ ...x, byOofs: false, secs: n })); say(`Ends after ${n} seconds`); }}>{ICONS.clock}<Txt t={n} /></button>)}
+                    </div>
+                  </div>
+                </div>
+                <div className="ss-live-host">
+                  <button type="button" className="btn btn-primary ss-go" aria-label="Host this game" onClick={host}>{ICONS.live}</button>
+                  <p>{liveWords(liveSet)}</p>
+                  <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Listen" onClick={() => speak(`Live. Host a game, or join a friend's game. ${liveWords(liveSet)}`, tts)}>{ICONS.listen}</button>
+                </div>
+              </section>
+              <aside className="ss-side ss-live-list">
+                <h2>Join a friend</h2>
+                {games.length === 0 && <p className="ss-live-empty">No games yet. When a friend taps Host, their game shows up here.</p>}
+                {games.map((g) => (
+                  <button key={g.room} type="button" className="ss-live-game" aria-label={`Join ${g.host}'s game. ${liveWords(g)}`} onClick={() => { setJoinPick(g); say(`Join ${g.host}'s game? ${liveWords(g)}`); }}>
+                    <Txt t={g.host} cls="ss-live-name" />
+                    <span className="ss-live-icons">{g.team ? ICONS.team : ICONS.duel}{g.byOofs ? <>{ICONS.star}<Txt t={g.goal} /></> : <>{ICONS.clock}<Txt t={g.secs} /></>}</span>
+                    <Txt t={ARENAS.find((a) => a.id === g.arena)?.name ?? ''} cls="ss-live-arena" />
+                  </button>
+                ))}
+              </aside>
+              </>)}
             </div>
           )}
 
@@ -428,12 +593,20 @@ export default function SkySlap() {
           <canvas ref={cv} className="ss-canvas" aria-label={`${arena.name}, 3D game`} />
           <header className="ss-hud">
             <LeaveButton plain icon={ICONS.leave} onLeave={leave} note="Your slaps, gloves and badges are saved, and your right answers are paid." />
+            {liveOn ? (<>
+              {liveOn.game.byOofs ? <span className="ss-pill">First to {liveOn.game.goal}</span> : <span className="ss-pill ss-time">{fmt(hud?.time ?? liveOn.game.secs)}</span>}
+              {liveOn.game.team ? <span className="ss-pill ss-live-pill">Team Oofs {(hud?.bumps ?? 0) + (hud?.peer ?? 0)}</span> : <>
+                <span className="ss-pill ss-live-pill">You {hud?.bumps ?? 0}</span>
+                <span className="ss-pill ss-live-peer">{liveOn.peer.name} {hud?.peer ?? 0}</span>
+              </>}
+            </>) : (<>
             <span className="ss-pill ss-time">{fmt(hud?.time ?? save.roundSeconds)}</span>
             <span className="ss-pill">Oofs {hud?.bumps ?? 0}</span>
             <span key={tick} className="ss-pill ss-slaps ss-tickpop">{save.slaps.toLocaleString()} slaps</span>
             {save.arena === 'ring' && <span className="ss-pill">Bots left {hud?.left ?? arena.bots}</span>}
+            </>)}
             <span className="ss-spacer" />
-            <button type="button" className="btn ss-btn ss-pause" aria-label="Pause" onPointerDown={(e) => { e.preventDefault(); pause(); }} disabled={phase !== 'play'}>{ICONS.pause}</button>
+            {!liveOn && <button type="button" className="btn ss-btn ss-pause" aria-label="Pause" onPointerDown={(e) => { e.preventDefault(); pause(); }} disabled={phase !== 'play'}>{ICONS.pause}</button>}
           </header>
           {ink > 0 && <div className="ss-ink" aria-hidden><i /><i /><i /><i /></div>}
           <div className="ss-toasts" aria-live="polite">
@@ -460,6 +633,26 @@ export default function SkySlap() {
             </>
           )}
 
+          {count !== null && <div className="ss-count" aria-live="assertive"><b key={count} className={count === 0 ? 'go' : ''}>{count === 0 ? 'START' : count}</b></div>}
+          {phase === 'count' && liveOn && count === null && <div className="ss-count-wait" aria-hidden>Loading the arena</div>}
+
+          {phase === 'roundEnd' && liveRes && liveOn && (
+            <div className="ss-over">
+              <div className="ss-panel" role="dialog" aria-label="Live game over">
+                <h2>{liveRes.why === 'left' ? `${liveOn.peer.name} left the game` : liveOn.game.team ? 'Team game over!' : liveRes.me > liveRes.peer ? 'You win!' : liveRes.me < liveRes.peer ? `${liveOn.peer.name} wins!` : 'It is a tie!'}</h2>
+                <div className="ss-score">
+                  {liveOn.game.team ? <div><b>{liveRes.me + liveRes.peer}</b><span>team Oofs</span></div> : null}
+                  <div><b>{liveRes.me}</b><span>your Oofs</span></div>
+                  <div><b>{liveRes.peer}</b><span>{liveOn.peer.name}</span></div>
+                </div>
+                <div className="ss-panel-actions">
+                  <button type="button" className="btn btn-lg ss-icon-btn" aria-label="Listen" onClick={() => speak(liveRes.why === 'left' ? `${liveOn.peer.name} left the game.` : `You got ${liveRes.me} Oofs. ${liveOn.peer.name} got ${liveRes.peer}.`, tts)}>{ICONS.listen}</button>
+                  <button type="button" className="btn btn-primary btn-lg ss-icon-btn" aria-label="Back to the Live screen" onClick={() => { toLobby(); setTab('live'); }}>{ICONS.home}</button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {phase === 'paused' && (
             <div className="ss-over">
               <div className="ss-panel" role="dialog" aria-label="Paused">
@@ -475,7 +668,7 @@ export default function SkySlap() {
             </div>
           )}
 
-          {phase === 'roundEnd' && result && !asking && (
+          {phase === 'roundEnd' && result && !liveOn && !asking && (
             <div className="ss-over">
               <div className="ss-panel" role="dialog" aria-label="Round over">
                 <h2>{result.reason === 'won' ? 'Last one standing!' : result.reason === 'out' ? `You came in place ${result.place}` : 'Time is up!'}</h2>
@@ -509,6 +702,31 @@ export default function SkySlap() {
               <button type="button" className="btn btn-lg ss-icon-btn" aria-label="Listen" onClick={() => speak(newsLine, tts)}>{ICONS.listen}</button>
               <button type="button" className="btn btn-lg ss-icon-btn" aria-label="See the gloves" onClick={() => closeNews(true)}>{ICONS.glove}</button>
               <button type="button" className="btn btn-primary btn-lg ss-icon-btn" aria-label="Got it" onClick={() => closeNews()}>{ICONS.check}</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {(hosting || joining) && !liveOn && (
+        <div className="ss-over ss-over-top">
+          <div className="ss-panel" role="dialog" aria-label={hosting ? 'Waiting for a friend' : 'Joining'}>
+            <h2>{hosting ? 'Waiting for a friend to join' : `Joining ${joining!.host}'s game`}</h2>
+            <p>{liveWords((hosting ?? joining)!)}</p>
+            <div className="ss-wait-dots" aria-hidden><i /><i /><i /></div>
+            <div className="ss-panel-actions">
+              <button type="button" className="btn btn-lg ss-icon-btn" aria-label="Stop" onClick={() => endLive()}>{ICONS.close}</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {joinPick && !joining && !liveOn && (
+        <div className="ss-over ss-over-top">
+          <div className="ss-panel" role="dialog" aria-label={`Join ${joinPick.host}'s game?`}>
+            <h2>Join {joinPick.host}'s game?</h2>
+            <p>{liveWords(joinPick)}</p>
+            <div className="ss-panel-actions">
+              <button type="button" className="btn btn-lg ss-icon-btn" aria-label="Listen" onClick={() => speak(`Join ${joinPick.host}'s game? ${liveWords(joinPick)}`, tts)}>{ICONS.listen}</button>
+              <button type="button" className="btn btn-lg ss-icon-btn" aria-label="No" onClick={() => setJoinPick(null)}>{ICONS.close}</button>
+              <button type="button" className="btn btn-primary btn-lg ss-icon-btn" aria-label="Join" onClick={() => join(joinPick)}>{ICONS.check}</button>
             </div>
           </div>
         </div>

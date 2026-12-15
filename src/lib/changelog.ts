@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-15-sky-slap-live",
+    date: "2026-12-15",
+    icon: "🖐️",
+    title: "Sky Slap Live: play with a friend",
+    body: "Tap the new Live tab in Sky Slap to play with a friend on another iPad. Pick an arena, one against one or team up against the bots, and how the game ends, then tap Host. Your friend opens Live, taps your game and joins. A big countdown from 10 starts the game on both screens at the same time.",
+  },
+  {
     id: "2026-12-15-assignments-any-game",
     date: "2026-12-15",
     icon: "🎮",

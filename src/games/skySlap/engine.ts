@@ -37,6 +37,8 @@ export interface Fighter {
   temp: number; team: Fighter | null; decoy: boolean; gone: boolean;
   streak: number; combo: number; comboAt: number; kin: number; lastSlap: number; windup: number; marks: Record<number, number>; rogue: { p: number; s: number; r: number };
   fxg: THREE.Group; parts: Record<string, THREE.Object3D>;
+  // 930 Live: nid names a fighter on both iPads; a remote fighter is moved by the other iPad
+  nid: string; remote: boolean; side: number; net: { x: number; y: number; z: number; yaw: number; sw: number; out: boolean } | null;
 }
 
 export type GameEvent =
@@ -53,11 +55,12 @@ export type GameEvent =
   | { type: 'roundEnd'; reason: 'time' | 'won' | 'out'; place?: number }
   | { type: 'found'; id: string }
   | { type: 'ink'; time: number }
-  | { type: 'progress'; played: number; oofs: number };
+  | { type: 'progress'; played: number; oofs: number }
+  | { type: 'liveEnd'; me: number; peer: number; why: 'oofs' | 'time' | 'left' };
 
 export interface Hud {
   time: number; bumps: number; slaps: number; falls: number; abilityFrac: number; abilityActive: boolean;
-  out: boolean; left: number; marked: boolean;
+  out: boolean; left: number; marked: boolean; peer: number;
 }
 
 // ---------- shared assets ----------
@@ -269,7 +272,18 @@ interface FxPart { obj: THREE.Object3D; t: number; life: number; kind: 'star' | 
 interface Shot { mesh: THREE.Object3D; vel: THREE.Vector3; life: number; owner: Fighter; kind: 'frost' | 'pear' | 'fx'; fx?: Extract<Fx, { k: 'throw' }>; t: number; r: number; hit: Set<Fighter>; done?: boolean }
 interface Drop { mesh: THREE.Mesh; vy: number; landed: boolean; until: number; x: number; z: number }
 
-export interface GameOpts { arena: ArenaId; gloveId: string; botLevel: BotLevel; bots: number; roundSeconds: number; calm: boolean; on: (e: GameEvent) => void; owned?: string[]; played?: number; oofsTotal?: number }
+// 930 Sky Slap Live: two students on two iPads. Each iPad moves its own student (and the host's iPad moves the bots);
+// the other iPad shows them where they were last told. A slap on someone the other iPad moves is sent over to it.
+export interface NetOpts {
+  role: 'host' | 'guest'; team: boolean; goal: number; byOofs: boolean;
+  peer: { name: string; glove: string }; roster: { glove: string; name: string }[];
+  send: (ev: string, p: Record<string, unknown>) => void;
+}
+export function liveRoster(n: number, arena: ArenaId) {
+  const shop = GLOVES.filter((g) => !g.badge && !g.hidden && g.id !== 'boulder');
+  return Array.from({ length: n }, (_, i) => ({ glove: arena !== 'sky' ? 'classic' : shop[Math.floor(Math.random() * shop.length)].id, name: BOT_NAMES[i % BOT_NAMES.length] }));
+}
+export interface GameOpts { net?: NetOpts; arena: ArenaId; gloveId: string; botLevel: BotLevel; bots: number; roundSeconds: number; calm: boolean; on: (e: GameEvent) => void; owned?: string[]; played?: number; oofsTotal?: number }
 
 export class SkySlapGame {
   private r: THREE.WebGLRenderer;
@@ -353,6 +367,7 @@ export class SkySlapGame {
       if (this.disposed) return;
       const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t;
       if (!this.paused) this.tick(dt);
+      this.netStep(dt);
       this.animate(dt);
       this.r.render(this.scene, this.cam);
       this.raf = requestAnimationFrame(loop);
@@ -531,6 +546,7 @@ export class SkySlapGame {
       temp: 0, team: null, decoy: false, gone: false,
       streak: 0, combo: 0, comboAt: -9, kin: 0, lastSlap: 0, windup: 0, marks: {}, rogue: { p: 0, s: 0, r: 0 },
       fxg, parts: {},
+      nid: '', remote: false, side: 0, net: null,
     };
   }
   private spawnPoint(avoid?: THREE.Vector3): THREE.Vector3 {
@@ -556,10 +572,20 @@ export class SkySlapGame {
     this.player = this.makeFighter(0, 'You', true, pg, '#3a4fb0');
     this.player.pos.set(0, 0, this.o.arena === 'ring' ? 0 : 4);
     this.fighters.push(this.player);
+    const net = this.o.net;
+    if (net) {
+      const host = net.role === 'host', side = net.team ? 1 : 0;
+      const peer = this.makeFighter(50, net.peer.name, false, gloveById(forced ? 'classic' : net.peer.glove), '#e0457b');
+      this.player.nid = host ? 'h' : 'g'; peer.nid = host ? 'g' : 'h'; peer.remote = true; this.player.side = side; peer.side = side;
+      const hx = -3, gx = 3; this.player.pos.set(host ? hx : gx, 0, 4); peer.pos.set(host ? gx : hx, 0, 4);
+      this.fighters.push(peer);
+    }
     const shop = GLOVES.filter((g) => !g.badge && !g.hidden && g.id !== 'boulder');
-    for (let i = 0; i < this.o.bots; i++) {
-      const g = forced ? gloveById('classic') : shop[Math.floor(Math.random() * shop.length)];
-      const f = this.makeFighter(i + 1, BOT_NAMES[i % BOT_NAMES.length], false, g, BOT_COLORS[i % BOT_COLORS.length]);
+    const nb = net ? net.roster.length : this.o.bots;
+    for (let i = 0; i < nb; i++) {
+      const g = net ? gloveById(net.roster[i].glove) : forced ? gloveById('classic') : shop[Math.floor(Math.random() * shop.length)];
+      const f = this.makeFighter(i + 1, net ? net.roster[i].name : BOT_NAMES[i % BOT_NAMES.length], false, g, BOT_COLORS[i % BOT_COLORS.length]);
+      if (net) { f.nid = `b${i}`; f.remote = net.role === 'guest'; }
       if (this.o.arena === 'ring') { const a = (i / this.o.bots) * Math.PI * 2; f.pos.set(Math.cos(a) * 10, 0, Math.sin(a) * 10); }
       else f.pos.copy(this.spawnPoint(this.player.pos));
       f.yaw = Math.atan2(-f.pos.x, -f.pos.z);
@@ -761,6 +787,7 @@ export class SkySlapGame {
   }
 
   private knock(o: Fighter, dx: number, dz: number, power: number, by: Fighter | null, force = false): boolean {
+    if (o.remote) { this.o.net?.send('hit', { to: o.nid, by: by?.nid ?? '', dx, dz, p: power, f: force }); return true; }
     if (o.stone || o.granite > 0 || this.S(o, 'gold') || this.S(o, 'megarock')) return false;
     if (!force && (this.S(o, 'carry') || this.S(o, 'swing') || this.S(o, 'jockey'))) return false;
     let v = power * 0.45; if (o.snooze > 0) v *= 0.35;
@@ -794,6 +821,7 @@ export class SkySlapGame {
     }
     const lvl = BOT_LEVELS[this.o.botLevel];
     for (const f of this.fighters) {
+      if (f.remote) continue;
       if (f.out) {
         if (f.respawnIn > 0) { f.respawnIn -= dt; if (f.respawnIn <= 0) this.respawn(f); }
         continue;
@@ -924,7 +952,69 @@ export class SkySlapGame {
       if (p.out) { this.ended = true; this.o.on({ type: 'roundEnd', reason: 'out', place: botsLeft + 1 }); return; }
       if (botsLeft === 0) { this.ended = true; this.o.on({ type: 'roundEnd', reason: 'won', place: 1 }); this.o.on({ type: 'badge', id: 'last_standing' }); return; }
     }
+    if (this.o.net) { this.liveCheck(); return; }
     if (this.time <= 0) { this.time = 0; this.ended = true; this.o.on({ type: 'roundEnd', reason: 'time' }); }
+  }
+
+  // ---------- 930 Live ----------
+  peerBumps = 0;
+  private netT = 0;
+  private liveCheck() {
+    const n = this.o.net!; if (this.time < 0) this.time = 0;
+    if (n.role !== 'host') return;
+    const me = this.stats.bumps, peer = this.peerBumps;
+    const byGoal = n.byOofs && (n.team ? me + peer >= n.goal : Math.max(me, peer) >= n.goal);
+    if (byGoal || this.time <= 0) { const why = byGoal ? 'oofs' : 'time'; n.send('end', { h: me, g: peer, why }); this.liveEnd(me, peer, why); }
+  }
+  liveEnd(me: number, peer: number, why: 'oofs' | 'time' | 'left') {
+    if (this.ended) return; this.ended = true; this.paused = true;
+    this.o.on({ type: 'liveEnd', me, peer, why });
+  }
+  private netStep(dt: number) {
+    const n = this.o.net; if (!n) return;
+    for (const f of this.fighters) {
+      if (!f.remote || !f.net) continue;
+      const t = f.net;
+      if (t.out !== f.out) { f.out = t.out; f.group.visible = !t.out; f.shadow.visible = !t.out; if (!t.out) f.pos.set(t.x, t.y, t.z); else this.puff(f.pos); }
+      const k = Math.min(1, dt * 12);
+      if (f.pos.distanceTo(new THREE.Vector3(t.x, t.y, t.z)) > 8) f.pos.set(t.x, t.y, t.z);
+      else { f.pos.x += (t.x - f.pos.x) * k; f.pos.y += (t.y - f.pos.y) * k; f.pos.z += (t.z - f.pos.z) * k; }
+      let dy = t.yaw - f.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; f.yaw += dy * k;
+      if (t.sw > 0 && f.swing <= 0) { f.swing = t.sw; } else f.swing = Math.max(0, f.swing - dt);
+      f.grounded = true; f.vel.set(0, 0, 0);
+    }
+    this.netT += dt; if (this.netT < 1 / 12) return; this.netT = 0;
+    const r2 = (v: number) => Math.round(v * 100) / 100;
+    const list = this.fighters.filter((f) => !f.remote && f.nid).map((f) => [f.nid, r2(f.pos.x), r2(f.pos.y), r2(f.pos.z), r2(f.yaw), r2(f.swing), f.out ? 1 : 0]);
+    n.send('st', { f: list, sc: this.stats.bumps, ...(n.role === 'host' ? { tm: r2(this.time) } : {}) });
+  }
+  /** A message from the other iPad. */
+  netRecv(ev: string, p: Record<string, unknown>) {
+    const byNid = (id: unknown) => this.fighters.find((f) => f.nid === id) ?? null;
+    if (ev === 'st') {
+      for (const row of (p.f as [string, number, number, number, number, number, number][]) ?? []) {
+        const f = byNid(row[0]); if (!f || !f.remote) continue;
+        f.net = { x: row[1], y: row[2], z: row[3], yaw: row[4], sw: row[5], out: row[6] === 1 };
+      }
+      if (typeof p.sc === 'number') this.peerBumps = p.sc;
+      if (typeof p.tm === 'number' && this.o.net?.role === 'guest') this.time = p.tm;
+    } else if (ev === 'hit') {
+      const o = byNid(p.to), by = byNid(p.by); if (!o || o.remote || o.out) return;
+      if (o.isPlayer && o.grace > 0) { this.burst(o.pos, 0.6); return; }
+      const power = Number(p.p) || 0;
+      if (this.knock(o, Number(p.dx) || 0, Number(p.dz) || 0, power, by, !!p.f)) {
+        playCue(power >= 48 ? 'slap_heavy' : 'slap', o.isPlayer ? 0.75 : 0.4); this.burst(o.pos.clone().setY(o.pos.y + 1.3), power >= 48 ? 1.6 : 1);
+        if (o.isPlayer && !this.o.calm) this.shake = Math.max(this.shake, 0.15);
+      }
+    } else if (ev === 'stat') {
+      const o = byNid(p.to); if (!o || o.remote) return;
+      this.applyStatus(o, p.s as Status, Number(p.t) || 0, byNid(p.by));
+    } else if (ev === 'oof') {
+      if (p.to === this.player.nid) this.scoreOof(String(p.name || this.o.net?.peer.name || 'Your friend'));
+    } else if (ev === 'end') {
+      const h = Number(p.h) || 0, g = Number(p.g) || 0; const host = this.o.net?.role === 'host';
+      this.liveEnd(host ? h : g, host ? g : h, (p.why as 'oofs' | 'time') ?? 'time');
+    }
   }
 
   private brain(f: Fighter, dt: number, speed: number, targetsStudent: number) {
@@ -993,13 +1083,21 @@ export class SkySlapGame {
     playCue('oof', f.isPlayer ? 0.8 : 0.55);
     if (f.isPlayer) {
       this.stats.falls += 1; this.o.on({ type: 'fell' }); this.markMesh.visible = false;
+      if (this.o.net && !this.o.net.team) this.o.net.send('oof', { to: this.o.net.role === 'host' ? 'g' : 'h', name: '' });
       f.streak = 0; this.stats.streak = 0;
       if (this.o.arena !== 'ring') f.respawnIn = 1.5;
     } else {
       const byPlayer = (f.lastHitBy?.isPlayer || f.lastHitBy?.team?.isPlayer) && this.now - f.lastHitAt < 8;
-      if (byPlayer) {
+      const byPeer = (f.lastHitBy?.remote || f.lastHitBy?.team?.remote) && this.now - f.lastHitAt < 8;
+      if (byPeer) this.o.net?.send('oof', { to: this.o.net.role === 'host' ? 'g' : 'h', name: f.name });
+      if (byPlayer) this.scoreOof(f.name);
+      if (this.o.arena !== 'ring') f.respawnIn = 2;
+    }
+  }
+  private scoreOof(name: string) {
+      {
         this.stats.bumps += 1; this.stats.slaps += CONFIG.slapsPerBump;
-        this.o.on({ type: 'bump', name: f.name, slaps: CONFIG.slapsPerBump });
+        this.o.on({ type: 'bump', name, slaps: CONFIG.slapsPerBump });
         if (this.stats.bumps === 1) this.o.on({ type: 'badge', id: 'first_bump' });
         if (this.stats.bumps === 10) this.o.on({ type: 'badge', id: 'ten_in_a_round' });
         const p = this.player; p.streak += 1; this.stats.streak += 1; this.oofsTotal += 1;
@@ -1010,8 +1108,6 @@ export class SkySlapGame {
         this.o.on({ type: 'progress', played: this.played, oofs: this.oofsTotal });
         this.checkUnlocks();
       }
-      if (this.o.arena !== 'ring') f.respawnIn = 2;
-    }
   }
   private respawn(f: Fighter) {
     f.out = false; f.group.visible = true; f.shadow.visible = true; if (f.ring) f.ring.visible = true;
@@ -1034,7 +1130,7 @@ export class SkySlapGame {
       time: this.time, bumps: this.stats.bumps, slaps: this.stats.slaps, falls: this.stats.falls,
       abilityFrac: !g || g.passive ? 1 : g.abilityCooldown ? 1 - Math.min(1, p.abilityCool / g.abilityCooldown) : 1,
       abilityActive: !!p && (p.stone || p.boost > 0 || p.tall > 0 || p.fade > 0 || p.float > 0 || p.granite > 0 || p.champ > 0 || p.snooze > 0 || !!p.mark || ['speed', 'chunky', 'gold', 'lowgrav', 'invis', 'shield', 'mirror', 'parry', 'phase', 'wisp', 'jet', 'hide', 'ball', 'pogo', 'ride', 'ufo', 'golem', 'titan', 'megarock', 'mower', 'orbit', 'save', 'spy', 'homer', 'power'].some((k) => this.S(p, k))),
-      out: !!p?.out, left: this.fighters.filter((f) => !f.isPlayer && !f.out && !f.team).length, marked: !!p?.mark,
+      out: !!p?.out, left: this.fighters.filter((f) => !f.isPlayer && !f.out && !f.team && !f.nid.match(/^[hg]$/)).length, marked: !!p?.mark, peer: this.peerBumps,
     };
   }
 
@@ -1043,7 +1139,7 @@ export class SkySlapGame {
   // and the island friends and things.
   // =====================================================================================
   private S(f: Fighter, k: string) { return (f.st[k] ?? 0) > 0; }
-  private friends(a: Fighter, b: Fighter) { return (a.team ?? a) === (b.team ?? b); }
+  private friends(a: Fighter, b: Fighter) { const x = a.team ?? a, y = b.team ?? b; return x === y || (x.side > 0 && x.side === y.side); }
   private foes(p: Fighter) { return this.fighters.filter((o) => o !== p && !o.out && !o.gone && !this.friends(p, o)); }
   private nearestFoe(p: Fighter, max: number, from?: THREE.Vector3) {
     const at = from ?? p.pos; let best: Fighter | null = null, bd = max;
@@ -1066,6 +1162,7 @@ export class SkySlapGame {
 
   private applyStatus(o: Fighter, s: Status, t: number, by: Fighter | null) {
     if (!o || o.out || o.gone) return;
+    if (o.remote) { this.o.net?.send('stat', { to: o.nid, by: by?.nid ?? '', s, t }); return; }
     if (o.isPlayer && o.grace > 0) return;
     if (this.S(o, 'phase') || this.S(o, 'wisp') || this.S(o, 'gold') || this.S(o, 'megarock')) { this.puff(o.pos); return; }
     if (o.isPlayer && s !== 'leash') t *= 0.7; // a little gentler on the student
