@@ -34,6 +34,7 @@ const LABELS: Record<string, string> = {
   '/student/shape-dash': '🟦 Shape Dash',
   '/student/bubble-shooter': '🫧 Bubble Shooter',
   '/student/space-bowling': '🎳 Space Bowling',
+  '/student/sky-slap': 'Sky Slap',
   '/student/bakery': '🧁 Bakery Match',
   '/student/grammar': '🔤 Literacy Manipulatives',
   '/student/game-builder': 'Game Builder',

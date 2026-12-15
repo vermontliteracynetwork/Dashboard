@@ -31,6 +31,7 @@ const GAMES: Record<string, LazyExoticComponent<ComponentType>> = {
   'grammar-gus': lazy(() => import('../../games/grammarGus/ui/GusWorkboard')),
   diary: lazy(() => import('../student/Diary')),
   restaurant: lazy(() => import('../student/Restaurant')),
+  'sky-slap': lazy(() => import('../student/SkySlap')),
 };
 
 // Mock-up only: lets a browser test seed saves (for example a Restaurant that already owns McYoga).
