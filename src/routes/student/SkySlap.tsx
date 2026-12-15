@@ -15,8 +15,9 @@ import './SkySlap.css';
 // and names are original. Slap bots off floating sky islands, earn slaps, buy gloves, and answer questions between
 // rounds. iPad landscape first: joystick bottom left, big action buttons bottom right (clear of the main menu).
 
-type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number };
-const FRESH: Save = { slaps: 0, owned: ['classic'], equipped: 'classic', badges: [], botLevel: 'normal', roundSeconds: CONFIG.defaultRound, arena: 'sky', best: 0 };
+type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string };
+const FRESH: Save = { slaps: 0, owned: ['classic'], equipped: 'classic', badges: [], botLevel: 'normal', roundSeconds: CONFIG.defaultRound, arena: 'sky', best: 0, played: 0, oofsTotal: 0 };
+type Shelf = 'all' | 'owned' | 'hidden';
 type Tab = 'play' | 'gloves' | 'badges' | 'credits';
 type Phase = 'lobby' | 'play' | 'paused' | 'roundEnd';
 
@@ -47,6 +48,11 @@ const ICONS = {
   leave: I(<><path d="M20 8H10v32h10" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinejoin="round" /><path d="M22 24h20M34 16l8 8-8 8" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /></>),
   clock: I(<><circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" strokeWidth="4" /><path d="M24 13v11l8 5" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></>),
   coin: I(<><circle cx="24" cy="24" r="17" fill="#ffd23f" stroke="#b07a00" strokeWidth="3" /><path d="M20 17c6-3 10 1 7 5-2 2-6 2-6 6 0 3 4 4 7 2" fill="none" stroke="#b07a00" strokeWidth="3" strokeLinecap="round" /></>),
+  question: I(<><circle cx="24" cy="24" r="19" fill="currentColor" opacity="0.18" /><path d="M17 18a7 7 0 1 1 10 6c-2 1-3 2-3 5" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /><circle cx="24" cy="36" r="3.2" fill="currentColor" /></>),
+  tree: I(<><rect x="21" y="28" width="6" height="14" rx="2" fill="#7a5233" /><path d="M24 4l14 18h-7l9 10H8l9-10h-7z" fill="#3f9a4a" /></>),
+  paw: I(<><ellipse cx="24" cy="32" rx="9" ry="7.5" fill="currentColor" /><circle cx="13" cy="21" r="4" fill="currentColor" /><circle cx="20" cy="14" r="4" fill="currentColor" /><circle cx="28" cy="14" r="4" fill="currentColor" /><circle cx="35" cy="21" r="4" fill="currentColor" /></>),
+  house: I(<path d="M6 24L24 8l18 16h-5v16H11V24z" fill="currentColor" />),
+  star: I(<path d="M24 5l5.6 11.6 12.8 1.8-9.3 9 2.2 12.7L24 34l-11.3 6.1 2.2-12.7-9.3-9 12.8-1.8z" fill="currentColor" />),
   lock: I(<><circle cx="24" cy="24" r="16" fill="none" stroke="#fff" strokeWidth="4" /><path d="M16 24h16" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></>),
 };
 
@@ -74,6 +80,14 @@ export default function SkySlap() {
   const [pick, setPick] = useState<string>(save.equipped);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [hud, setHud] = useState<Hud | null>(null);
+  const [shelf, setShelf] = useState<Shelf>('all');
+  // 931: the NEW GLOVES ADDED notice, once per student
+  const NEWS = 'gloves100';
+  const newsLine = 'New gloves added! Sky Slap has 100 new gloves. 75 are in the shop, and 25 are hidden around the islands. Look in the Gloves tab.';
+  const [news, setNews] = useState(() => save.news !== NEWS);
+  const closeNews = (toGloves = false) => { setNews(false); persist((s) => ({ ...s, news: NEWS })); if (toGloves) { setShelf('all'); setTab('gloves'); } };
+  useEffect(() => { if (news) { const t = window.setTimeout(() => say(newsLine), 600); return () => window.clearTimeout(t); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [ink, setInk] = useState(0);
   const [toasts, setToasts] = useState<{ id: number; text: string; kind: 'info' | 'oof' | 'fell' | 'badge' }[]>([]);
   const [tick, setTick] = useState(0);
   const [result, setResult] = useState<{ reason: 'time' | 'won' | 'out'; place?: number; bumps: number; slaps: number; falls: number } | null>(null);
@@ -87,7 +101,7 @@ export default function SkySlap() {
   const game = useRef<SkySlapGame | null>(null);
   const arena = ARENAS.find((a) => a.id === save.arena) ?? ARENAS[0];
 
-  useEffect(() => { void gloveThumbs().then(setThumbs).catch(() => {}); }, []);
+  useEffect(() => { void gloveThumbs(setThumbs).then(setThumbs).catch(() => {}); }, []);
   // Welcome badge on the first visit.
   useEffect(() => { if (studentId && !saveRef.current.badges.includes('welcome')) persist((s) => ({ ...s, badges: [...s.badges, 'welcome'] })); }, [studentId, persist]);
 
@@ -123,6 +137,19 @@ export default function SkySlap() {
       case 'bell': if (e.n < 5) toast(`Bell rings: ${e.n} of 5`); break;
       case 'island': if (e.n > 1 && e.n < 5) toast(`Islands visited: ${e.n} of 5`); break;
       case 'toast': toast(e.text); break;
+      case 'found': {
+        const g = gloveById(e.id);
+        persist((s) => {
+          if (s.owned.includes(g.id)) return s;
+          const owned = [...s.owned, g.id]; const badges = [...s.badges];
+          if (owned.length >= 10 && !badges.includes('collector')) badges.push('collector');
+          return { ...s, owned, badges };
+        });
+        const line = `You found a hidden glove: ${g.name}! Put it on in the Gloves tab.`; toast(line, 'badge'); say(line);
+        break;
+      }
+      case 'progress': persist((s) => ({ ...s, played: Math.max(s.played, Math.round(e.played)), oofsTotal: Math.max(s.oofsTotal, e.oofs) })); break;
+      case 'ink': setInk(Date.now() + e.time * 1000); window.setTimeout(() => setInk(0), e.time * 1000); break;
       case 'ringDrop': toast(e.left > 1 ? `A ring dropped! ${e.left} rings left.` : 'Only the middle is left!'); break;
       case 'roundEnd': {
         const g = game.current; if (!g) return;
@@ -145,14 +172,15 @@ export default function SkySlap() {
     if (runId === 0 || !cv.current) return;
     const s = saveRef.current;
     const ar = ARENAS.find((a) => a.id === s.arena) ?? ARENAS[0];
-    const g = new SkySlapGame(cv.current, { arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: s.roundSeconds, calm, on: (e) => onEventRef.current(e) });
+    const g = new SkySlapGame(cv.current, { arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: s.roundSeconds, calm, on: (e) => onEventRef.current(e), owned: s.owned, played: s.played, oofsTotal: s.oofsTotal });
     game.current = g;
+    if (import.meta.env.DEV) (window as unknown as { __ss?: SkySlapGame }).__ss = g;
     void g.start().then(() => { g.newRound(); g.pause(false); });
     const iv = window.setInterval(() => {
       setHud(g.hud());
       if (!g.paused && performance.now() - g.lastInput > CONFIG.idlePauseSeconds * 1000) { g.pause(true); setPauseWhy('The game paused because nobody touched it for 30 seconds.'); setPhase('paused'); }
     }, 150);
-    return () => { window.clearInterval(iv); g.dispose(); game.current = null; };
+    return () => { window.clearInterval(iv); onEventRef.current({ type: 'progress', played: g.played, oofs: g.oofsTotal }); g.dispose(); game.current = null; };
   }, [runId, calm]);
 
   const play = () => {
@@ -211,7 +239,7 @@ export default function SkySlap() {
   const endStick = () => { stickId.current = null; setKnob({ x: 0, y: 0 }); game.current?.setMove(0, 0); };
 
   const buy = (g: Glove) => {
-    if (save.owned.includes(g.id) || g.badge || save.slaps < g.price) return;
+    if (save.owned.includes(g.id) || g.badge || g.hidden || save.slaps < g.price) return;
     persist((s) => {
       const owned = [...s.owned, g.id]; const badges = [...s.badges];
       if (owned.length >= 10 && !badges.includes('collector')) badges.push('collector');
@@ -221,13 +249,17 @@ export default function SkySlap() {
   };
   const equip = (g: Glove) => { if (save.owned.includes(g.id)) persist((s) => ({ ...s, equipped: g.id })); };
 
-  const howTo = 'Slap the bots off the floating islands! Move with the joystick, or with the arrow keys or W A S D. Press Slap to slap the closest bot. Each glove has its own power: press the glove button to use it. When a bot falls into the clouds because of your slap, you get an Oof and 5 slaps. Every slap that lands is worth 1 slap. Spend slaps on new gloves in the lobby. If you fall, you pop back on the main island. When the timer ends, answer questions to keep playing.';
+  const howTo = 'Slap the bots off the floating islands! Move with the joystick, or with the arrow keys or W A S D. Press Slap to slap the closest bot. Each glove has its own power: press the glove button to use it. When a bot falls into the clouds because of your slap, you get an Oof and 5 slaps. Every slap that lands is worth 1 slap. Spend slaps on new gloves in the lobby. Some gloves are hidden: they show up after lots of play, after lots of Oofs, when you slap the trees, or from the friends and things on the islands. The friendly dog on the main island has one for you. If you fall, you pop back on the main island. When the timer ends, answer questions to keep playing.';
   const shortHow = 'Slap bots off the islands. A bot that falls into the clouds after your slap is an Oof and 5 slaps. Spend slaps on new gloves.';
   const menu = useMemo(() => [
     { id: 'ss-help', icon: '?', label: 'How to play', bg: '#3a4fb0', order: 5, onSelect: () => setHelp(true) },
   ], []);
   const leave = () => { pay(); back.go(); };
   const sel = gloveById(pick);
+  const secret = (g: Glove) => !!g.hidden && !save.owned.includes(g.id);
+  const hintIcon = (g: Glove) => { const h = g.hidden?.how; return h === 'time' ? ICONS.clock : h === 'oofs' || h === 'streak' ? ICONS.star : h === 'tree' || h === 'cherry' || h === 'palm' ? ICONS.tree : h === 'dog' ? ICONS.paw : ICONS.house; };
+  const shelfGloves = GLOVES.filter((g) => shelf === 'all' || (shelf === 'owned' ? save.owned.includes(g.id) : !!g.hidden));
+  const hiddenFound = GLOVES.filter((g) => g.hidden && save.owned.includes(g.id)).length, hiddenAll = GLOVES.filter((g) => g.hidden).length;
   const eq = gloveById(save.equipped);
   const thumb = (g: Glove, cls = '') => thumbs[g.id] ? <img className={`ss-thumb ${cls}`} src={thumbs[g.id]} alt="" draggable={false} /> : <span className={`ss-thumb ss-thumb-wait ${cls}`} style={{ background: g.tint ?? '#e6ebf5' }} />;
   const playing = phase !== 'lobby';
@@ -307,18 +339,42 @@ export default function SkySlap() {
 
           {tab === 'gloves' && (
             <div className="ss-shop">
+              <div className="ss-shelf">
+                <div className="ss-seg ss-shelf-seg" role="group" aria-label="Show gloves">
+                  {(['all', 'owned', 'hidden'] as Shelf[]).map((k) => (
+                    <button key={k} type="button" className={shelf === k ? 'on' : ''} aria-pressed={shelf === k} aria-label={k === 'all' ? `All gloves, ${GLOVES.length}` : k === 'owned' ? `Your gloves, ${save.owned.length}` : `Hidden gloves, ${hiddenFound} of ${hiddenAll} found`} onClick={() => setShelf(k)}>
+                      {k === 'all' ? ICONS.glove : k === 'owned' ? ICONS.check : ICONS.question}<Txt t={k === 'all' ? GLOVES.length : k === 'owned' ? save.owned.length : `${hiddenFound}/${hiddenAll}`} />
+                    </button>
+                  ))}
+                </div>
               <div className="ss-grid">
-                {GLOVES.map((g) => {
+                {shelfGloves.map((g) => {
                   const own = save.owned.includes(g.id);
+                  if (secret(g)) return (
+                    <button key={g.id} type="button" aria-label={`Hidden glove. ${g.hidden!.hint}`} className={`ss-card ss-mystery${pick === g.id ? ' on' : ''}`} onClick={() => { setPick(g.id); say(g.hidden!.hint); }} aria-pressed={pick === g.id}>
+                      <span className="ss-thumb ss-mystery-art">{ICONS.question}</span>
+                      <span className="ss-price">{hintIcon(g)}</span>
+                    </button>
+                  );
                   return (
                     <button key={g.id} type="button" aria-label={`${g.name}. ${save.equipped === g.id ? 'On your hand' : own ? 'Owned' : g.badge ? 'Badge glove' : `${g.price} slaps`}`} className={`ss-card${pick === g.id ? ' on' : ''}${own ? '' : ' locked'}`} onClick={() => setPick(g.id)} aria-pressed={pick === g.id}>
                       {thumb(g)}
                       <Txt t={g.name} cls="ss-card-name" />
-                      <span className="ss-price">{save.equipped === g.id ? ICONS.check : own ? ICONS.glove : g.badge ? <>{ICONS.medal}</> : <>{ICONS.coin}<Txt t={g.price} /></>}</span>
+                      <span className="ss-price">{save.equipped === g.id ? ICONS.check : own ? ICONS.glove : g.badge ? <>{ICONS.medal}</> : g.hidden ? hintIcon(g) : <>{ICONS.coin}<Txt t={g.price} /></>}</span>
                     </button>
                   );
                 })}
               </div>
+              </div>
+              {secret(sel) ? (
+              <aside className="ss-detail">
+                <span className="ss-thumb huge ss-mystery-art">{ICONS.question}</span>
+                <h2>Hidden glove</h2>
+                <p className="ss-about">{sel.hidden!.hint}</p>
+                <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Listen" onClick={() => speak(`Hidden glove. ${sel.hidden!.hint}`, tts)}>{ICONS.listen}</button>
+                <span className="ss-hint-ico" aria-hidden>{hintIcon(sel)}</span>
+              </aside>
+              ) : (
               <aside className="ss-detail">
                 {thumb(sel, 'huge')}
                 <h2>{sel.name}</h2>
@@ -334,6 +390,7 @@ export default function SkySlap() {
                   : sel.badge ? <p className="ss-need">Earn the {BADGES.find((b) => b.id === sel.badge)?.name} badge to unlock it: {BADGES.find((b) => b.id === sel.badge)?.rule}</p>
                   : <button type="button" className="btn btn-primary ss-wide" aria-label={save.slaps < sel.price ? `Need ${sel.price - save.slaps} more slaps` : `Buy for ${sel.price} slaps`} disabled={save.slaps < sel.price} onClick={() => buy(sel)}>{save.slaps < sel.price ? ICONS.padlock : ICONS.cart}{ICONS.coin}<Txt t={sel.price} /></button>}
               </aside>
+              )}
             </div>
           )}
 
@@ -378,6 +435,7 @@ export default function SkySlap() {
             <span className="ss-spacer" />
             <button type="button" className="btn ss-btn ss-pause" aria-label="Pause" onPointerDown={(e) => { e.preventDefault(); pause(); }} disabled={phase !== 'play'}>{ICONS.pause}</button>
           </header>
+          {ink > 0 && <div className="ss-ink" aria-hidden><i /><i /><i /><i /></div>}
           <div className="ss-toasts" aria-live="polite">
             {toasts.map((t) => <div key={t.id} className={`ss-toast ss-toast-${t.kind}`}>{t.text}</div>)}
           </div>
@@ -437,6 +495,24 @@ export default function SkySlap() {
         </div>
       )}
 
+      {news && !playing && (
+        <div className="ss-over ss-over-top">
+          <div className="ss-panel ss-news" role="dialog" aria-label="New gloves added">
+            <span className="ss-news-tag">Update</span>
+            <h2>NEW GLOVES ADDED</h2>
+            <p>100 new gloves are here! 75 are in the shop, and 25 are hidden around the islands.</p>
+            <div className="ss-news-row" aria-hidden>
+              {GLOVES.filter((g) => g.fx && !g.hidden).filter((_, i) => i % 9 === 0).slice(0, 7).map((g) => thumbs[g.id] ? <img key={g.id} src={thumbs[g.id]} alt="" draggable={false} /> : <span key={g.id} className="ss-news-wait" />)}
+              <span className="ss-news-q">{ICONS.question}</span>
+            </div>
+            <div className="ss-panel-actions">
+              <button type="button" className="btn btn-lg ss-icon-btn" aria-label="Listen" onClick={() => speak(newsLine, tts)}>{ICONS.listen}</button>
+              <button type="button" className="btn btn-lg ss-icon-btn" aria-label="See the gloves" onClick={() => closeNews(true)}>{ICONS.glove}</button>
+              <button type="button" className="btn btn-primary btn-lg ss-icon-btn" aria-label="Got it" onClick={() => closeNews()}>{ICONS.check}</button>
+            </div>
+          </div>
+        </div>
+      )}
       {help && (
         <div className="ss-over ss-over-top" onClick={() => setHelp(false)}>
           <div className="ss-panel" onClick={(e) => e.stopPropagation()}>

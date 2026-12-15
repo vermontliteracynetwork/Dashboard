@@ -5,7 +5,7 @@
 export type AbilityId =
   | 'zoom' | 'stone' | 'reach' | 'snooze' | 'twin' | 'block' | 'frost' | 'magnet' | 'blink' | 'tall' | 'boing'
   | 'twirl' | 'switch' | 'drill' | 'charge' | 'lucky' | 'fade' | 'rewind' | 'freeze' | 'kaboom' | 'gust'
-  | 'harvest' | 'breeze' | 'granite' | 'ding' | 'champ' | 'crown';
+  | 'harvest' | 'breeze' | 'granite' | 'ding' | 'champ' | 'crown' | 'fx';
 
 export interface Glove {
   id: string;
@@ -22,7 +22,13 @@ export interface Glove {
   abilityCooldown: number; // seconds
   texture: string; // file in /games/sky-slap/textures
   tint?: string; // color laid over the texture (badge gloves and Gust have no texture of their own)
+  fx?: Fx; // 929: what a new glove's power does
+  pat?: Pat; // 929: its drawn pattern texture
+  hidden?: Hidden; // 929: found in the world, not bought
 }
+
+import { NEW_GLOVES, type Fx, type Pat, type Hidden } from './gloves100';
+export type { Fx, Pat, Hidden };
 
 const T = (n: string) => `/games/sky-slap/textures/${n}.jpg`;
 
@@ -55,6 +61,7 @@ export const GLOVES: Glove[] = [
   { id: 'ding', name: 'Ding', price: 0, badge: 'bell_ringer', ability: 'ding', passive: false, about: 'Ring a bell. Everyone near you stops still for a moment.', power: 31, cooldown: 0.55, reach: 2.6, speed: 1, abilityCooldown: 9, texture: T('classic'), tint: '#f2c14e' },
   { id: 'champ', name: 'Champ', price: 0, badge: 'ten_in_a_round', ability: 'champ', passive: false, about: 'Power up: for a few seconds every slap is double strength.', power: 34, cooldown: 0.55, reach: 2.7, speed: 1.05, abilityCooldown: 10, texture: T('charger'), tint: '#ff9b6a' },
   { id: 'crown', name: 'Crown', price: 0, badge: 'last_standing', ability: 'crown', passive: false, about: 'A royal dash: zoom forward and bump anyone you pass.', power: 36, cooldown: 0.55, reach: 2.8, speed: 1.05, abilityCooldown: 6, texture: T('classic'), tint: '#c9a2ff' },
+  ...NEW_GLOVES,
 ];
 export const glove = (id: string) => GLOVES.find((g) => g.id === id) ?? GLOVES[0];
 
@@ -108,4 +115,5 @@ export const CREDITS = [
   'Heavy slap: "kung fu punch.aif" by nextmaking (freesound.org/s/86019), Sampling+ 1.0. Trimmed and level matched.',
   'CC0 sounds, with thanks: Firecat_the_potato_YT, MootMcnoodles, Rodzuz, unfa, fotoshop and LucyTheDev on freesound.org.',
   'Glove textures and the sound set were put together by your teacher.',
+  'The 100 newer gloves, their patterns, and the island friends and things (the dog, mailbox, beehive, snowman, cannon, picnic table and shed) were made for Sky Slap.',
 ];

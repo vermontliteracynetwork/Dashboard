@@ -23,6 +23,13 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     body: "Got a math practice assignment? Tap it and pick any game you like. The game asks your assignment's math questions as you play, just right for you. Answer them all and the assignment is checked off. You can switch games any time and keep going. Like plain questions better? Pick Quiz Mode.",
   },
   {
+    id: "2026-12-15-sky-slap-100",
+    date: "2026-12-15",
+    icon: "🖐️",
+    title: "Sky Slap: 100 new gloves",
+    body: "Sky Slap has 100 new gloves, each with its own pattern and power: throw beach balls, build walls, ride a cloud, tie balloons to bots and more. 25 of them are hidden. Keep playing, get lots of Oofs, slap the trees, and say hi to the friendly dog on the main island. The mailbox, beehive, snowman, cannon, picnic table and shed hide gloves too. Tap the question mark in the Gloves tab for a hint.",
+  },
+  {
     id: "2026-12-15-sky-slap",
     date: "2026-12-15",
     icon: "🖐️",
