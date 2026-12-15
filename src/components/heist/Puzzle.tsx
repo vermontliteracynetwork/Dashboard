@@ -49,7 +49,9 @@ export default function Puzzle({ def, p, onSolved, onWrong, onHint, onClose }: {
       default: return null;
     }
   };
-  const hintLabel = seen >= 3 ? 'All 3 hints shown' : p.fog > 0 ? 'Free hint (Fog Clearer)' : p.hints > 0 ? `Hint: 1 token (you have ${p.hints})` : 'No hint tokens yet';
+  // Build Queue 916: hints are free and unlimited, and the first one is already showing ("more hints that are given").
+  const shown = Math.max(1, seen);
+  const hintLabel = shown >= def.hints.length ? 'All hints shown' : 'Show another hint';
   return (
     <Modal title={def.title} onClose={onClose} wide className="hh-puzzle" listen={won ? undefined : def.prompt}>
       {won ? (
@@ -64,10 +66,10 @@ export default function Puzzle({ def, p, onSolved, onWrong, onHint, onClose }: {
           <div className="hh-pz-body">{body()}</div>
           {oops > 0 && <div className="hh-oops" key={oops}><Meme kind="wrong" caption="Not quite. Try again!" /></div>}
           <div className="hh-hints">
-            <button type="button" className="hh-btn hint" disabled={seen >= 3 || (p.fog <= 0 && p.hints <= 0)} onClick={() => { if (onHint()) hs('tinsel-shimmer'); }}>
+            <button type="button" className="hh-btn hint" disabled={shown >= def.hints.length} onClick={() => { if (seen === 0) onHint(); if (onHint()) hs('tinsel-shimmer'); }}>
               <Px src="/heist/items/item_hint_token.png" size={28} /> {hintLabel}
             </button>
-            {def.hints.slice(0, seen).map((h, i) => (
+            {def.hints.slice(0, shown).map((h, i) => (
               <p key={i} className="hh-hint"><Px src={CHARS.azalea.pic} size={28} /> {h}
                 <button type="button" className="hh-listen" aria-label="Hear the hint" onClick={() => sayLine(h, 'azalea', { force: true })}>🔊</button></p>
             ))}

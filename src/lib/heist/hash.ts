@@ -19,3 +19,12 @@ export const checkAnswer = (id: string, answer: string, hash: string | string[] 
   const h = heistHash(id, answer);
   return Array.isArray(hash) ? hash.includes(h) : hash === h;
 };
+
+// Build Queue 916: is this the right start of a step-by-step answer? `null` when the puzzle has no step hashes.
+export function stepCheck(id: string, parts: string[], hashes: Record<string, string[]>): boolean | null {
+  const n = parts.length;
+  if (n === 0) return true;
+  const k = `${id}#${n}`;
+  if (!hashes[k]) return null;
+  return checkAnswer(k, parts.join(','), hashes[k]);
+}

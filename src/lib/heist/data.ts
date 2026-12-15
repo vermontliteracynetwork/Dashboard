@@ -319,13 +319,13 @@ export const STOPS: Record<StopId, Stop> = {
     tasks: [
       { id: 'ca-talk', kind: 'talk', label: 'Talk to Postmaster Moose', detail: 'Ask him what he saw', talk: { who: 'postelf', questions: [
         q('What did you see last night?', [L('postelf', 'A red light zigzagged over the Parliament building, right here in Ottawa. It was 9:40 on the dot. I checked my pocket watch.')]),
-        q('Did it leave anything?', [L('postelf', "A letter, in my box. The address is in a code I can't read. And the paper is very sniffly. Like someone sneezed on it.")]),
+        q('Did it leave anything?', [L('postelf', "A letter, in my box. It got wet in the snow and tore into strips. And the paper is very sniffly. Like someone sneezed on it.")]),
         q('Does Santa really get mail here?', [L('postelf', 'More than a million letters a year! Every one gets an answer. That is a lot of HO HO HO.')]),
       ] } },
       { id: 'ca-flag', kind: 'puzzle', puzzle: 'ca-flag', label: 'Open the mail room', detail: 'The lock has a maple leaf on it', needs: ['ca-talk'] },
       { id: 'ca-sort', kind: 'puzzle', puzzle: 'ca-sort', label: 'Sort the letters', detail: 'Every letter goes to its country', needs: ['ca-flag'], gives: ['letter'],
         after: [Z('The letter with no capital on it. Smudged. Sniffly. That is our boot taker\'s letter.')] },
-      { id: 'ca-code', kind: 'puzzle', puzzle: 'ca-code', label: 'Decode the letter', detail: 'Crack the boot taker\'s code', needs: ['ca-sort'], clues: ['c-ca'],
+      { id: 'ca-code', kind: 'puzzle', puzzle: 'ca-code', label: 'Fix the torn letter', detail: 'Put the strips back in order', needs: ['ca-sort'], clues: ['c-ca'],
         after: [Y("SORRY? A sorry boot taker? That's the politest mystery I ever saw."), Z('Very cold, and a sneeze. Write it down, partner. And note the time: 9:40.')] },
     ],
     outro: [Z('The letter smells like spicy chocolate. And look: a red star-shaped flower is pressed inside it.')],
@@ -505,7 +505,7 @@ export const STOPS: Record<StopId, Stop> = {
       ] } },
       { id: 'ph-parol', kind: 'puzzle', puzzle: 'ph-parol', label: 'Rebuild the parol', detail: 'Use the sighting times in your notebook', needs: ['ph-talk'], clues: ['c-holly3'], after: HOLLY_PH },
       { id: 'ph-simbang', kind: 'puzzle', puzzle: 'ph-simbang', label: 'Simbang Gabi lanterns', detail: 'Light all 9 lanterns', needs: ['ph-parol'] },
-      { id: 'ph-lemon', kind: 'puzzle', puzzle: 'ph-lemon', label: "Holly's secret ink", detail: 'Decode the warm letters', needs: ['ph-simbang'], clues: ['c-ph'],
+      { id: 'ph-lemon', kind: 'puzzle', puzzle: 'ph-lemon', label: "Holly's secret ink", detail: 'Find the two hidden words', needs: ['ph-simbang'], clues: ['c-ph'],
         after: [Z('PATROL LOG. Holly has a log. And the boot taker flew home to the North Pole before midnight.'), Y('Home? The boot taker LIVES at the North Pole?')] },
     ],
     outro: [N('The lantern frame was wrapped in a striped sock thread.')],
@@ -641,7 +641,7 @@ const PZ: PuzzleDef[] = [
     data: { scene: 'cell', slots: 4, labels: [DECO('trinket_05_candy_cane'), 'window', DECO('trinket_15_snowflake'), DECO('trinket_08_stocking')] },
     hints: ['Count what hangs, count what shines, count what falls, count what binds a sleepy dog.', 'Snow falls outside the window, but some flakes were painted on the floor.', 'A sock can sit on a basket, or on a dog\'s head.'] },
   // Canada
-  { id: 'ca-flag', type: 'code', title: 'The maple leaf lock', prompt: 'The lock says: "The points on my leaf, plus the red bars at my sides." Check Canada in the Atlas.', ans: H('ca-flag'), data: { scene: 'flag', flag: 'ca', slots: 2 },
+  { id: 'ca-flag', type: 'choice', title: 'The maple leaf lock', prompt: 'The lock asks: "How many are the points on my leaf, plus the red bars at my sides?" Look at the flag, then pick the answer.', ans: H('ca-flag'), data: { flag: 'ca', options: [{ id: 'n11', label: '11' }, { id: 'n12', label: '12' }, { id: 'n13', label: '13' }, { id: 'n15', label: '15' }] },
     hints: ['The leaf has more points than your fingers, but not by many.', 'Two red walls stand guard on either side of the white.', 'Add the points of the leaf to the walls that hold it.'] },
   { id: 'ca-sort', type: 'logic', title: 'Sort the letters to Santa', prompt: 'Each letter has only a capital city on it. Put each letter in its country\'s slot. One letter has no capital at all.', ans: H('ca-sort'),
     data: {
@@ -650,8 +650,13 @@ const PZ: PuzzleDef[] = [
       slots: [{ id: 'mx', label: 'Mexico', pic: FLAG('mx') }, { id: 'fr', label: 'France', pic: FLAG('fr') }, { id: 'de', label: 'Germany', pic: FLAG('de') }, { id: 'is', label: 'Iceland', pic: FLAG('is') }, { id: 'it', label: 'Italy', pic: FLAG('it') }, { id: 'jp', label: 'Japan', pic: FLAG('jp') }, { id: 'mystery', label: 'Mystery pile' }],
     },
     hints: ['A capital is the city where a country keeps its leaders, like a heart keeps the beat.', 'The city of cats is Italian, and the city of lights is French.', 'The sniffly letter has no city at all.'] },
-  { id: 'ca-code', type: 'word', title: "The boot taker's letter", prompt: 'The letter says: TPSSZ WFSZ DPME BDIPP. At the bottom, someone wrote: "Take one step back."', ans: H('ca-code'), data: { code: ['TPSSZ WFSZ DPME BDIPP'], words: [5, 4, 4, 5] },
-    hints: ['Every letter walked forward. Walk it home again.', 'The letter before T is S.', 'The first word is something a polite boot taker would say.'] },
+  { id: 'ca-code', type: 'logic', title: "The boot taker's torn letter", prompt: 'The letter got wet in the snow and tore into 4 strips. Put the strips back in order to read it.', ans: H('ca-code'),
+    data: {
+      clues: ['A polite boot taker says sorry first.', 'The sneeze comes last, of course.', 'VERY sits right before COLD.'],
+      items: [{ id: 'very', label: 'VERY' }, { id: 'achoo', label: 'ACHOO.' }, { id: 'sorry', label: 'SORRY.' }, { id: 'cold', label: 'COLD.' }],
+      slots: [{ id: 'l1', label: 'Strip 1 (top)' }, { id: 'l2', label: 'Strip 2' }, { id: 'l3', label: 'Strip 3' }, { id: 'l4', label: 'Strip 4 (bottom)' }],
+    },
+    hints: ['Manners first, sneezes last.', 'SORRY goes on top, and ACHOO goes on the bottom.', 'The two left over go in the middle: VERY, then COLD.'] },
   // Mexico
   { id: 'mx-radish', type: 'logic', title: 'Put the radishes back', prompt: 'Four radish carvings rolled off four tables. Use the clues to put each one back.', ans: H('mx-radish'),
     data: {
@@ -673,8 +678,8 @@ const PZ: PuzzleDef[] = [
       { id: 'redroof', label: 'A red roof', color: '#a3121f' }, { id: 'cactus', label: 'A cactus pot', color: '#5aa35a' },
     ] },
     hints: ['The Christmas Eve flower has a Spanish name. Doña Luz told you what it is.', 'Mexico\'s flag reads green, white, red, from left to right.', 'Right stripe for the roof, left stripe for the gate.'] },
-  { id: 'mx-pinata', type: 'code', title: 'The piñata lock', prompt: 'The lock says: "My first number is how many colors are on Mexico\'s flag. My second is how many animals are in its middle."', ans: H('mx-pinata'), data: { scene: 'flag', flag: 'mx', slots: 2 },
-    hints: ['Count the stripes, not the feathers.', 'A bird is having lunch. Its lunch counts too.', 'An eagle and what it holds.'] },
+  { id: 'mx-pinata', type: 'choice', title: 'The piñata lock', prompt: 'The lock says: "My first number is how many main colors Mexico\'s flag has: green, white and red. My second number is how many animals are in its middle."', ans: H('mx-pinata'), data: { flag: 'mx', options: [{ id: 'c31', label: '3 colors, 1 animal' }, { id: 'c32', label: '3 colors, 2 animals' }, { id: 'c22', label: '2 colors, 2 animals' }, { id: 'c42', label: '4 colors, 2 animals' }] },
+    hints: ['Green, white and red: count them on your fingers.', 'A bird is having lunch. Its lunch counts too.', 'An eagle and the snake it holds: 2 animals.'] },
   // France
   { id: 'fr-match', type: 'pairs', title: 'A French lesson', prompt: 'Margot teaches you some French. Tap a word to hear it, then tap its picture.',
     data: { pairs: [
@@ -691,8 +696,9 @@ const PZ: PuzzleDef[] = [
   { id: 'fr-listen', type: 'choice', title: 'What did Grand-mère say?', prompt: 'Grand-mère says one sentence in French. Listen, then pick the picture it means.', ans: H('fr-listen'),
     data: { audio: 'Le renne a froid aux pieds.', options: [{ id: 'chat', label: 'A hungry cat', pic: SPR('azalea') }, { id: 'renne', label: 'A reindeer with cold feet', pic: SPR('dasher') }, { id: 'chien', label: 'A dog in the snow', pic: SPR('yoga') }, { id: 'pere', label: 'Santa in a hat', pic: SPR('santa') }] },
     hints: ['Froid is a word you feel in winter.', 'Pieds are what you stand on.', 'Renne sounds a lot like the animal that pulls a sleigh.'] },
-  { id: 'fr-desserts', type: 'word', title: 'The 13 desserts', prompt: 'In Provence, families set out 13 desserts on Christmas Eve. On the table: white nougat, black nougat, olive oil bread, figs, raisins, almonds, walnuts, apples, pears, oranges, candied fruit and calissons. The music box asks: "I am sweet and brown, I grow on a palm tree, and I am often stuffed with marzipan. What am I?"', ans: H('fr-desserts'), data: { words: [5] },
-    hints: ['Count the table first. Twelve friends are waiting for number thirteen.', 'Camels carry me across the desert, and I hang in bunches from palms.', 'I share my name with the days on a calendar.'] },
+  { id: 'fr-desserts', type: 'choice', title: 'The 13 desserts', prompt: 'In Provence, families set out 13 desserts on Christmas Eve. The table already has 12, and figs are one of them. The music box asks: "I am sweet and brown, I grow on a palm tree, and I am often stuffed with marzipan. Which dessert is missing?"', ans: H('fr-desserts'),
+    data: { options: [{ id: 'figs', label: 'Figs (already on the table)' }, { id: 'dates', label: 'Dates: sweet, brown, from a palm tree' }, { id: 'coconut', label: 'A coconut: from a palm tree, but hairy and white inside' }, { id: 'truffles', label: 'Chocolate truffles: sweet and brown, but made in a kitchen' }] },
+    hints: ['The missing one is not on the table yet.', 'It has to grow on a palm tree AND be sweet and brown.', 'Its name is also what you call the days on a calendar.'] },
   { id: 'fr-buche', type: 'maze', title: 'The bûche de Noël map', prompt: 'The frosting swirls on the cake are a map of Margot\'s street. Follow them to the fireplace where the hay was left.',
     data: { grid: ['S..#....', '.#.#.##.', '.#...#..', '.####.#.', '......#.', '#.##.##.', '..#...#G', '#...#...'], goalPic: SPR('lm_hay'), who: 'yoga' },
     hints: ['Frosting never crosses a wall of chocolate.', 'When the path splits, the long way round is sometimes the only way.', 'The fireplace is in the bottom right corner.'] },
@@ -764,7 +770,7 @@ const PZ: PuzzleDef[] = [
       { id: 'roast', label: 'Roast the beans', color: '#8a4b1c' }, { id: 'tona', label: 'Pour 2: tona', color: '#7a5a3a' },
     ] },
     hints: ['You cannot grind what has not been roasted, or roast what has not been washed.', 'Ice has no place by a warm clay pot.', 'Abol is first, baraka is the blessing at the end.'] },
-  { id: 'et-flag', type: 'code', title: 'Room 3: the flag lock', prompt: 'The last door says: "How many stripes are on my flag? How many points are on my star?" Check Ethiopia in the Atlas.', ans: H('et-flag'), data: { scene: 'flag', flag: 'et', slots: 2 },
+  { id: 'et-flag', type: 'choice', title: 'Room 3: the flag lock', prompt: 'The last door asks: "How many stripes are on my flag, and how many points are on my star?" Look at the flag, then pick the answer.', ans: H('et-flag'), data: { flag: 'et', options: [{ id: 'c35', label: '3 stripes, 5 points' }, { id: 'c36', label: '3 stripes, 6 points' }, { id: 'c25', label: '2 stripes, 5 points' }, { id: 'c45', label: '4 stripes, 5 points' }] },
     hints: ['Stripes lie down like layers of a cake.', 'The star in the blue circle is a common kind of star.', 'Green, yellow, red, then count the star\'s arms.'] },
   // Philippines
   { id: 'ph-parol', type: 'order', title: 'Rebuild the parol', prompt: 'The parol\'s points are marked with the places the flier was seen. The lantern only fits together if the points go in time order, earliest first. Use the times in your Clue Notebook.', ans: H('ph-parol'),
@@ -772,8 +778,13 @@ const PZ: PuzzleDef[] = [
     hints: ['Every country clue in your notebook has a time hidden in it.', 'The trail started where the maple grows.', 'The cats came two minutes after the hoof print.'] },
   { id: 'ph-simbang', type: 'lights', title: 'Simbang Gabi lanterns', prompt: 'Light all 9 lanterns for the 9 dawn services. Tapping a lantern flips it and its neighbors above, below, left and right.', data: { n: 3 },
     hints: ['Every tap changes a little plus sign of lanterns.', 'Corners are quiet: they touch only two friends.', 'Try the four corners and the middle.'] },
-  { id: 'ph-lemon', type: 'word', title: "Holly's secret ink", prompt: 'The warm glow shows faint letters: QBUSPM MPH. Holly used the same code as the Canada letter.', ans: H('ph-lemon'), data: { code: ['QBUSPM MPH'], words: [6, 3] },
-    hints: ['Remember the sorry letter. Every letter took one step.', 'Q steps back to P.', 'A detective walks one of these every night, and writes it down.'] },
+  { id: 'ph-lemon', type: 'logic', title: "Holly's secret ink", prompt: 'Holly hid two secret words under two of the four star lanterns. Use the clues to find where each word is hiding.', ans: H('ph-lemon'),
+    data: {
+      clues: ['The lanterns hang in a row: red, blue, gold, green.', 'Neither word is under the red lantern.', 'PATROL is right next to the red lantern.', 'LOG is at one end of the row.'],
+      items: [{ id: 'patrol', label: 'PATROL' }, { id: 'log', label: 'LOG' }],
+      slots: [{ id: 'red', label: 'Red lantern' }, { id: 'blue', label: 'Blue lantern' }, { id: 'gold', label: 'Gold lantern' }, { id: 'green', label: 'Green lantern' }],
+    },
+    hints: ['Cross off the red lantern first.', 'Only one lantern is right next to the red one.', 'PATROL hides under blue. LOG hides at the far end.'] },
   // Japan
   { id: 'jp-lights', type: 'lights', title: 'The light display', prompt: 'Mr. Sato\'s light display has 16 bulbs. Turn them all on. Each tap flips a bulb and its neighbors above, below, left and right.', data: { n: 4 },
     hints: ['The top row decides the rest. Light it, then chase the dark ones down.', 'If a bulb is dark, tap the one right below it.', 'When the bottom row is stuck, start over with a different top row tap.'] },
@@ -787,7 +798,7 @@ const PZ: PuzzleDef[] = [
     data: { options: [{ id: 'elf', label: 'An elf' }, { id: 'bigreindeer', label: 'A big reindeer' }, { id: 'smallreindeer', label: 'A small reindeer' }, { id: 'gingerbread', label: 'A gingerbread man' }, { id: 'snowman', label: 'A snowman' }] },
     hints: ['A snowman has no feet to fit in a sock.', 'A split toe means hooves.', 'Measure, then match the stripes.'] },
   // Australia
-  { id: 'au-cross', type: 'code', title: 'The Southern Cross', prompt: 'The star map has 3 dials. "Dial 1: the stars in the Southern Cross. Dial 2: the points on the big star under the Union Jack. Dial 3: all the stars on Australia\'s flag." Check Australia in the Atlas.', ans: H('au-cross'), data: { scene: 'flag', flag: 'au', slots: 3 },
+  { id: 'au-cross', type: 'choice', title: 'The Southern Cross', prompt: 'The star map has 3 dials. "Dial 1: the stars in the Southern Cross. Dial 2: the points on the big star under the Union Jack. Dial 3: all the stars on Australia\'s flag." Look at the flag, then pick the answer.', ans: H('au-cross'), data: { flag: 'au', options: [{ id: 'c576', label: '5, then 7, then 6' }, { id: 'c475', label: '4, then 7, then 5' }, { id: 'c556', label: '5, then 5, then 6' }, { id: 'c577', label: '5, then 7, then 7' }] },
     hints: ['Five lights sail the southern sky, but one is shy.', 'The big star has more points than a starfish has arms.', 'Look at the flag, not the sky. Count every star, big and small.'] },
   { id: 'au-carol', type: 'tiles', title: 'The beach carol', prompt: 'The tide washed 4 words out of the carol. Tap the words to put them back in order. Listen for the rhymes.', ans: H('au-carol'),
     data: { lines: ['The sun is so ____ this Christmas ____,', 'We sing on the ____ with a ukulele ____.'], tiles: ['SAND', 'BOOTS', 'BRIGHT', 'COLD', 'BAND', 'NIGHT', 'SNOW'] },
@@ -809,9 +820,9 @@ const PZ: PuzzleDef[] = [
     data: { questions: [{ q: 'Proof it has reindeer feet or reindeer teeth:', ans: H('fin-notebook#0') }, { q: 'Proof it was sick:', ans: H('fin-notebook#1') }, { q: 'Proof it is sorry:', ans: H('fin-notebook#2') }] },
     hints: ['Hooves, bites and sizes all count for the first lock.', 'Sneezes count as sick.', 'A letter and a beach both heard the word sorry.'] },
   // ------------------------------------------------ dailies
-  { id: 'd1208', type: 'cipher', title: 'The Snore-o-Meter', prompt: "Yoga's snore recorder printed a strip of big and little snores. Use the snore key to read the word.", ans: H('d1208'),
-    data: { keyList: [{ sym: 'Zz', letter: 'A' }, { sym: 'zZ', letter: 'S' }, { sym: 'ZZ', letter: 'L' }, { sym: 'zz', letter: 'E' }, { sym: 'Zzz', letter: 'P' }, { sym: 'zzZ', letter: 'O' }, { sym: 'ZzZ', letter: 'T' }, { sym: 'zZz', letter: 'R' }], code: ['Zz', 'zZ', 'ZZ', 'zz', 'zz', 'Zzz'] },
-    hints: ['Big Z and little z are different letters. Look at the order.', 'The first snore starts big and ends little.', 'It is what Yoga was all night.'] },
+  { id: 'd1208', type: 'choice', title: 'The Snore-o-Meter', prompt: "Yoga's snore recorder printed a strip. It shows a Z for every half hour Yoga was snoring: 8:00 quiet, 8:30 Z, 9:00 Z, 9:30 Z, 10:00 Z, 10:30 Z, 11:00 Z, 11:30 quiet. When was Yoga asleep in the sock pile?", ans: H('d1208'),
+    data: { options: [{ id: 'a800', label: '8:00 to 11:30', pic: SPR('yoga') }, { id: 'a830', label: '8:30 to 11:00', pic: SPR('yoga') }, { id: 'a900', label: '9:00 to 9:15', pic: SPR('yoga') }, { id: 'a1000', label: '10:00 to 11:00', pic: SPR('yoga') }] },
+    hints: ['Quiet means awake. Z means snoring.', 'Find the first Z and the last Z.', 'The first Z is at 8:30.'] },
   { id: 'd1209', type: 'choice', title: 'The crumb test', prompt: 'Under the magnifying glass, the crumbs are pale yellow, with sparkly sugar on top, and a little hard, like they are 3 days old. Which cookie are they from?', ans: H('d1209'),
     data: { options: [{ id: 'ginger', label: 'Fresh gingerbread: brown and spicy', pic: DECO('trinket_13_gingerbread') }, { id: 'sugar', label: "Santa's snack plate: sugar cookies from 3 days ago", pic: DECO('trinket_18_star_cookie') }, { id: 'choc', label: 'Chocolate chip: brown with dark spots' }, { id: 'short', label: 'Shortbread: pale and fresh, no sugar on top' }] },
     hints: ['Gingerbread wears brown, not pale yellow.', 'Sparkles and staleness both matter.', 'Santa\'s plate has been sitting out for days.'] },
@@ -868,9 +879,13 @@ const PZ: PuzzleDef[] = [
   { id: 'd1222', type: 'order', title: 'The photo booth', prompt: 'Four photos of Dasher in the booth, with a cup of iced cocoa beside him. Put them in order, first to last. The ice melts as time goes by.', ans: H('d1222'),
     data: { need: 4, items: [{ id: 'sliver', label: 'A thin sliver of ice in the cup' }, { id: 'full', label: 'A whole ice cube in the cup' }, { id: 'water', label: 'No ice left, only water' }, { id: 'half', label: 'Half an ice cube' }] },
     hints: ['Ice only gets smaller.', 'The first photo has the most ice.', 'Whole, half, sliver, gone.'] },
-  { id: 'd1223', type: 'cipher', title: "Mrs. Claus's knitting list", prompt: 'Mrs. Claus writes her knitting list in stitches: K for knit and P for purl. Use her stitch key to read whose socks these are.', ans: H('d1223'),
-    data: { keyList: [{ sym: 'KP', letter: 'R' }, { sym: 'PK', letter: 'U' }, { sym: 'KK', letter: 'D' }, { sym: 'PP', letter: 'O' }, { sym: 'KPK', letter: 'L' }, { sym: 'PKP', letter: 'P' }, { sym: 'KKP', letter: 'H' }, { sym: 'PPK', letter: 'A' }, { sym: 'KPP', letter: 'S' }], code: ['KP', 'PK', 'KK', 'PP', 'KPK', 'PKP', 'KKP'] },
-    hints: ['Two stitches and three stitches are different letters.', 'Match each group exactly, in order.', 'A name with 7 letters, famous for a nose.'] },
+  { id: 'd1223', type: 'logic', title: "Mrs. Claus's knitting list", prompt: 'Mrs. Claus knitted 4 pairs of socks, but the name tags fell off. Match each pair to its owner.', ans: H('d1223'),
+    data: {
+      clues: ['Only reindeer get hoof-shaped socks.', "Dasher's hooves are the biggest at the North Pole.", 'Gracie loves green, with jingle bells.', "Sergeant Walnut's socks must fit inside his black boots."],
+      items: [{ id: 'cane', label: 'Small hoof socks with candy-cane stripes', pic: DECO('trinket_09_striped_stocking') }, { id: 'bigred', label: 'Big plain red hoof socks', pic: DECO('trinket_08_stocking') }, { id: 'green', label: 'Green socks with jingle bells', pic: DECO('decor_09_bell') }, { id: 'wool', label: 'Black wool socks', pic: DECO('trinket_12_gift_blue') }],
+      slots: [{ id: 'rudolph', label: 'Rudolph', pic: SPR('rudolph') }, { id: 'dasher', label: 'Dasher', pic: SPR('dasher') }, { id: 'gracie', label: 'Gracie Grinch', pic: SPR('gracie') }, { id: 'walnut', label: 'Sergeant Walnut', pic: SPR('walnut') }],
+    },
+    hints: ['Two pairs are hoof socks, so they go to the two reindeer.', 'The big hoof socks go to the reindeer with the biggest hooves.', 'The small candy-cane socks belong to Rudolph.'] },
   { id: 'd1224', type: 'coords', title: "Santa's radar", prompt: "It's Christmas Eve! Santa's radar caught a red blip. Plot its blips in order. Then tap where the trail goes next.", ans: H('d1224'),
     data: { size: 6, points: [[1, 1], [3, 2], [5, 4], [3, 5], [1, 4]], then: 'next' },
     hints: ['Across first, then up, like walking into a house and climbing the stairs.', 'The trail makes a loop.', 'It goes home to where it started.'] },
@@ -880,9 +895,13 @@ const PZ: PuzzleDef[] = [
   { id: 'd1227', type: 'choice', title: 'The stable door sign', prompt: 'The sign on Rudolph\'s stall says "Asleep since 8:00. Achoo." Its S is backward, and every O has a little round nose drawn on it. Which note has the same handwriting?', ans: H('d1227'),
     data: { options: [{ id: 'gracie', label: "Gracie's gift tag: curly, with hearts" }, { id: 'grinch', label: "The Grinch's note: spiky and grumpy" }, { id: 'canada', label: 'The sorry letter from Canada: backward S, every O with a little nose' }, { id: 'holly', label: "Holly's note: tiny, neat print" }] },
     hints: ['Handwriting is a fingerprint made of ink.', 'Look for the little noses.', 'The letter that said SORRY.'] },
-  { id: 'd1228', type: 'word', title: "The vet's list", prompt: 'Change one letter at a time to get from COLD to WARM. Step 1: a string or rope. Step 2: something you say. Step 3: a room in a hospital.', ans: H('d1228'),
-    data: { code: ['COLD', '????', '????', '????', 'WARM'], words: [4, 4, 4] },
-    hints: ['Change only one letter each time, and keep a real word.', 'COLD becomes a string by trading its L.', 'CORD, then change the C.'] },
+  { id: 'd1228', type: 'logic', title: "The vet's list", prompt: 'The North Pole vet saw 4 patients, but the notes got mixed up. Match each note to its patient.', ans: H('d1228'),
+    data: {
+      clues: ['The patient who started melting is made of snow.', "The nutcracker's jaw squeaks when he cracks nuts.", 'The cookie ate way too much candy.', 'The last patient sneezed ACHOO all day.'],
+      items: [{ id: 'cold', label: 'A cold: rest, cocoa, and keep those hooves WARM' }, { id: 'melt', label: 'A little melting: stay in the freezer' }, { id: 'sugar', label: 'Too much sugar: no more candy today' }, { id: 'squeak', label: 'A squeaky jaw: one drop of oil' }],
+      slots: [{ id: 'rudolph', label: 'Rudolph', pic: SPR('rudolph') }, { id: 'chilly', label: 'Chilly', pic: SPR('snowman') }, { id: 'gingerbread', label: 'Gingerbread Man', pic: SPR('gingerbread') }, { id: 'walnut', label: 'Sergeant Walnut', pic: SPR('walnut') }],
+    },
+    hints: ['Snow melts. Cookies love candy.', 'A nutcracker needs oil, not cocoa.', 'The one with the cold sneezed ACHOO, just like the Canada letter.'] },
   { id: 'd1229', type: 'logic', title: "Chilly's sneezes", prompt: 'Four sneezes were recorded at the ball. Match each sneeze to its sneezer.', ans: H('d1229'),
     data: {
       clues: ['Chilly always uses a snow word.', 'The Grinch says "Hmph" after everything.', 'The Gingerbread Man sneezes crumbs.', "Rudolph's nose blinks when he sneezes."],
@@ -935,12 +954,12 @@ export const DAILIES: Daily[] = [
   D('2026-12-20', 'The costume closet', ['Something is on the top shelf of the costume closet. The boxes are in the way.'], 'd1220', 'c-beard', 'hints2'),
   D('2026-12-21', 'The carrot', ['Azalea checked the carrot\'s bite marks against 5 tooth charts.'], 'd1221', 'c-carrotbite', 'fog'),
   D('2026-12-22', 'The photo booth', ["Dasher's photo strip from the booth came back. He looks fabulous in all of them."], 'd1222', 'c-booth', 'freeze'),
-  D('2026-12-23', "Mrs. Claus's knitting list", ['Mrs. Claus knits for everyone. Her list is written in stitches.'], 'd1223', 'c-knit', 'hints2'),
+  D('2026-12-23', "Mrs. Claus's knitting list", ['Mrs. Claus knits for everyone. The name tags fell off her sock pile!'], 'd1223', 'c-knit', 'hints2'),
   D('2026-12-24', "Santa's radar", ["It's Christmas Eve! Santa's radar shows something odd from the night of the ball."], 'd1224', 'c-radar', 'fog'),
   { date: '2026-12-25', title: 'Merry Christmas!', story: [N('Merry Christmas! Even detectives take a day off.'), N('Yoga\'s diary: "Ate a whole pie. No clues. Best day."')], free: true },
   D('2026-12-26', 'The dance contest', ['The dance contest judges lost a score card in the snow.'], 'd1226', 'c-dance', 'freeze'),
   D('2026-12-27', 'The stable door sign', ['Azalea compared the handwriting on 4 notes, letter by letter.'], 'd1227', 'c-sign', 'hints2'),
-  D('2026-12-28', "The vet's list", ["The North Pole vet's list is locked with a word ladder."], 'd1228', 'c-vet', 'fog'),
+  D('2026-12-28', "The vet's list", ["The North Pole vet's notes got all mixed up."], 'd1228', 'c-vet', 'fog'),
   D('2026-12-29', "Chilly's sneezes", ['The ball\'s sound recorder caught 4 sneezes.'], 'd1229', 'c-sneeze', 'freeze'),
   D('2026-12-30', "Holly's patrol sheet", ['Holly left her patrol sheet at the Agency. On purpose, maybe?'], 'd1230', 'c-patrol', 'hints2'),
   D('2026-12-31', 'The countdown', ["It's New Year's Eve, and the whole North Pole is counting down."], 'd1231', 'c-loop', 'fog'),
@@ -953,7 +972,7 @@ export const dailyFor = (date: string) => DAILIES.find((d) => d.date === date);
 export const PLAYABLE_DAILIES = DAILIES.filter((d) => !d.free).length; // 27
 
 export const HELPER_TEXT: Record<NonNullable<Daily['helper']>, string> = {
-  hints2: '2 hint tokens', fog: 'a Fog Clearer (your next hint is free)', freeze: 'a streak freeze',
+  hints2: '2 shiny hint tokens for your collection', fog: 'a Fog Clearer (your next hint is free)', freeze: 'a streak freeze',
 };
 
 export const CHESTS: { at: number; prize: string; toy?: ToyId; hints?: number; sticker?: string; reward?: boolean }[] = [

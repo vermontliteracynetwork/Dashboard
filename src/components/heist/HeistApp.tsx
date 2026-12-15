@@ -204,7 +204,7 @@ export default function HeistApp({ preview = false, onExit }: { preview?: boolea
     <header className="hh-top">
       <button type="button" className="hh-back" onClick={() => { stopLine(); hs('festive-click', 0.5); if (onExit) onExit(); else navigate('/student/home'); }} aria-label="Back to the dashboard">‹</button>
       <h1 className="hh-logo">HOLIDAY HEIST{preview ? ' (preview)' : ''}</h1>
-      <span className="hh-tokens" aria-label={`${p.hints} hint tokens${p.fog ? ` and ${p.fog} Fog Clearers` : ''}`}><Px src="/heist/items/item_hint_token.png" size={26} /> {p.hints}{p.fog > 0 && <small> +{p.fog} fog</small>}</span>
+      <span className="hh-tokens" aria-label="Hints are free">Free hints</span>
       <button type="button" className="hh-round" onClick={() => setPop({ k: 'settings' })} aria-label="Sound settings">♪</button>
       <Listen text={readTab()} label="Read this page" className="hh-round" />
     </header>
@@ -247,8 +247,8 @@ export default function HeistApp({ preview = false, onExit }: { preview?: boolea
           ))}
         </div>
         <div className="hh-hints">
-          <button type="button" className="hh-btn hint" disabled={seen >= 3 || (p.fog <= 0 && p.hints <= 0)} onClick={() => { const r = takeHint(pRef.current, k); if (r.ok) { save(r.p); hs('tinsel-shimmer'); } else flash('No hint tokens. Earn more from dailies and Snack Slots.'); }}>
-            <Px src="/heist/items/item_hint_token.png" size={28} /> {seen >= 3 ? 'All 3 hints shown' : p.fog > 0 ? 'Free hint (Fog Clearer)' : `Hint: 1 token (you have ${p.hints})`}
+          <button type="button" className="hh-btn hint" disabled={seen >= 3} onClick={() => { const r = takeHint(pRef.current, k); if (r.ok) { save(r.p); hs('tinsel-shimmer'); } else flash('No hint tokens. Earn more from dailies and Snack Slots.'); }}>
+            <Px src="/heist/items/item_hint_token.png" size={28} /> {seen >= 3 ? 'All 3 hints shown' : 'Get a free hint'}
           </button>
           {next.hints.slice(0, seen).map((h, i) => <p key={i} className="hh-hint"><Px src={CHARS.azalea.pic} size={28} /> {h}<button type="button" className="hh-listen" aria-label="Hear the hint" onClick={() => sayLine(h, 'azalea', { force: true })}>🔊</button></p>)}
         </div>

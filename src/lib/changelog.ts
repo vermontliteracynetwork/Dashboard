@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-15-heist-easier",
+    date: "2026-12-15",
+    icon: "💡",
+    title: "Free hints in the Holiday Heist",
+    body: "Hints in the Holiday Heist are now free, and you can use as many as you want. The first hint is already showing on every puzzle. No more secret codes to decode: puzzles use pictures and taps, and a wrong pick bounces right off so you can try again.",
+  },
+  {
     id: "2026-12-10-join-app",
     date: "2026-12-10",
     icon: "🎯",

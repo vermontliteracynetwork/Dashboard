@@ -4,6 +4,8 @@
 import { useMemo, useState } from 'react';
 import type { ClueId, ItemId, PuzzleDef } from '../../lib/heist/types';
 import { sayLine, sayPlain } from '../../lib/heist/voice';
+import { stepCheck } from '../../lib/heist/hash';
+import { HASHES } from '../../lib/heist/hashes';
 import { hs } from '../../lib/heist/sounds';
 import { Keypad, Listen, Px } from './ui';
 import { CatsScene, CellScene, FlagScene, Grid, TableScene, gridPos } from './scenes';
@@ -76,6 +78,7 @@ export function Choice({ def, tryAnswer }: KitProps) {
     <div className="hh-pz-choice">
       {d.shapes && <div className="hh-pz-show"><Print /><span>The frosty print</span></div>}
       {d.audio && <button type="button" className="hh-btn go" onClick={() => sayLine(d.audio, 'grandmere', { fr: true, force: true })}>🔊 Hear Grand-mère</button>}
+      {d.flag && <div className="hh-pz-show"><img src={`/heist/flags/${d.flag}.png`} alt="" className="hh-pz-flag" /></div>}
       {d.boxes && <div className="hh-pz-show boxes">{(d.boxes as string[]).map((b, i) => <span key={i} className="hh-box">{b}</span>)}</div>}
       <div className={`hh-options${d.shapes ? ' shapes' : ''}`}>
         {opts.map((o) => (
@@ -241,11 +244,24 @@ export function Tiles({ def, tryAnswer }: KitProps) {
   const tiles = D(def).tiles as string[];
   const lines = D(def).lines as string[] | undefined;
   const [line, setLine] = useState<number[]>([]);
+  const [nope, setNope] = useState<number | null>(null);
+  const word = (i: number) => tiles[i].replace(/[^A-Za-z0-9]/g, '');
+  // Build Queue 916: each tile is checked as it is tapped; a wrong one wiggles and bounces off, and the last right tile
+  // finishes the puzzle by itself.
+  const steps = Object.keys(HASHES).filter((k) => k.startsWith(`${def.id}#`)).length;
+  const need = steps > 0 ? steps + 1 : 0;
+  const tap = (i: number) => {
+    sayPlain(tiles[i].replace(/[^A-Za-z!]/g, ''));
+    const next = [...line, i];
+    if (need && next.length < need && stepCheck(def.id, next.map(word), HASHES) === false) { hs('snowball-throw', 0.5); setNope(i); window.setTimeout(() => setNope(null), 600); return; }
+    hs('festive-click', 0.6); setLine(next);
+    if (need && next.length === need && !tryAnswer(next.map(word).join(','))) window.setTimeout(() => setLine([]), 500);
+  };
   return (
     <div className="hh-pz-tiles">
       {lines && <div className="hh-carol">{lines.map((l) => <p key={l}><Listen text={l.replace(/_+/g, 'blank')} />{l}</p>)}</div>}
       <div className="hh-sentence" aria-label="Your sentence">{line.length ? line.map((i, k) => <button key={k} type="button" className="hh-tile on" onClick={() => setLine(line.filter((_, j) => j !== k))}>{tiles[i]}</button>) : <span className="hh-soft">Tap tiles to build the sentence.</span>}</div>
-      <div className="hh-tiles">{tiles.map((t, i) => <button key={i} type="button" className="hh-tile" disabled={line.includes(i)} onClick={() => { sayPlain(t.replace(/[^A-Za-z!]/g, '')); setLine([...line, i]); }}>{t}</button>)}</div>
+      <div className="hh-tiles">{tiles.map((t, i) => <button key={i} type="button" className={`hh-tile${nope === i ? ' nope' : ''}`} disabled={line.includes(i)} onClick={() => tap(i)}>{t}</button>)}</div>
       <button type="button" className="hh-btn go" disabled={!line.length} onClick={() => { if (!tryAnswer(line.map((i) => tiles[i].replace(/[^A-Za-z0-9]/g, '')).join(','))) setLine([]); }}>Check</button>
     </div>
   );

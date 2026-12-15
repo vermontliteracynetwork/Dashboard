@@ -3,7 +3,8 @@
 // rule: "cases need to actually have clues that need to be used to think critically to solve").
 import { useState } from 'react';
 import { CLUES } from '../../lib/heist/data';
-import { checkAnswer } from '../../lib/heist/hash';
+import { checkAnswer, stepCheck } from '../../lib/heist/hash';
+import { HASHES } from '../../lib/heist/hashes';
 import { sayPlain } from '../../lib/heist/voice';
 import { hs } from '../../lib/heist/sounds';
 import { Keypad, Listen, Px } from './ui';
@@ -81,13 +82,19 @@ export function Order({ def, tryAnswer }: KitProps) {
   const need: number = d.need ?? items.length;
   const clues = d.clues as string[] | undefined;
   const [picked, setPicked] = useState<string[]>([]);
+  const [nope, setNope] = useState<string | null>(null);
   const byId = (id: string) => items.find((i) => i.id === id)!;
+  // Build Queue 916 (her words: "easier ... less ordering steps"): each tap is checked right away. A right pick snaps
+  // into the line; a wrong pick wiggles and bounces off, so nobody has to redo a whole list.
   const tap = (it: OrderItem) => {
     if (picked.includes(it.id) || picked.length >= need) return;
-    hs('festive-click', 0.6); sayPlain(it.label);
-    setPicked([...picked, it.id]);
+    sayPlain(it.label);
+    const next = [...picked, it.id];
+    if (next.length < need && stepCheck(def.id, next, HASHES) === false) { hs('snowball-throw', 0.5); setNope(it.id); window.setTimeout(() => setNope(null), 600); return; }
+    hs('festive-click', 0.6);
+    setPicked(next);
+    if (next.length === need && !tryAnswer(next.join(','))) window.setTimeout(() => setPicked([]), 500);
   };
-  const check = () => { if (!tryAnswer(picked.join(','))) setPicked([]); };
   const grid = d.cols ? { gridTemplateColumns: `repeat(${d.cols}, 1fr)` } : undefined;
   return (
     <div className="hh-pz-order">
@@ -103,14 +110,14 @@ export function Order({ def, tryAnswer }: KitProps) {
       </ol>
       <div className={`hh-order-items${d.cols ? ' grid' : ''}`} style={grid}>
         {items.map((it) => (
-          <button key={it.id} type="button" className={`hh-option${picked.includes(it.id) ? ' used' : ''}`} disabled={picked.includes(it.id)} onClick={() => tap(it)}>
+          <button key={it.id} type="button" className={`hh-option${picked.includes(it.id) ? ' used' : ''}${nope === it.id ? ' nope' : ''}`} disabled={picked.includes(it.id)} onClick={() => tap(it)}>
             {it.pic && <Px src={it.pic} size={d.cols ? 26 : 36} />}{it.color && <i className="hh-swatch" style={{ background: it.color }} />}<span>{it.label}</span>
           </button>
         ))}
       </div>
       <div className="hh-row">
         <button type="button" className="hh-btn ghost" disabled={!picked.length} onClick={() => setPicked([])}>Start over</button>
-        <button type="button" className="hh-btn go" disabled={picked.length < need} onClick={check}>Check</button>
+        <span className="hh-soft">{nope ? 'Not that one yet. Try another!' : 'Each right pick snaps into place.'}</span>
       </div>
     </div>
   );
