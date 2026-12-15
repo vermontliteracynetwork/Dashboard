@@ -166,11 +166,10 @@ export function wrongTry(p0: HeistProgress, pid: string): HeistProgress { const 
 export function takeHint(p0: HeistProgress, pid: string): { p: HeistProgress; ok: boolean; free: boolean } {
   const seen = p0.hintsSeen[pid] ?? 0;
   if (seen >= 3) return { p: p0, ok: false, free: true };
+  // Build Queue 916 (her words: "add unlimited hints for the quests"): hints are free and never run out.
   const p = clone(p0);
-  let free = false;
-  if (p.fog > 0) { p.fog -= 1; free = true; } else if (p.hints > 0) p.hints -= 1; else return { p: p0, ok: false, free: false };
   p.hintsSeen[pid] = seen + 1; p.hintsUsed += 1;
-  return { p, ok: true, free };
+  return { p, ok: true, free: true };
 }
 
 // ---------------------------------------------------------------- "Where next?" and flights

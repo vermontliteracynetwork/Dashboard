@@ -38,13 +38,13 @@ export const HASHES: Record<string, string[]> = {
   "yc5yjmaihvge"
  ],
  "ca-flag": [
-  "146ohhg14flu2w"
+  "12sosvuj03gz8"
  ],
  "ca-sort": [
   "xrt6np1kwdpyx"
  ],
  "ca-code": [
-  "1woq6sq18j5saw"
+  "qqifymoimgn4"
  ],
  "mx-radish": [
   "1ur1mjr1svsne7"
@@ -52,8 +52,20 @@ export const HASHES: Record<string, string[]> = {
  "mx-posadas": [
   "1cjn4qn1u0j3fz"
  ],
+ "mx-posadas#1": [
+  "alnlw8luq20m"
+ ],
+ "mx-posadas#2": [
+  "1biqkbdg29rmd"
+ ],
+ "mx-posadas#3": [
+  "z7f8nf6dazcz"
+ ],
+ "mx-posadas#4": [
+  "eflzry10hba9o"
+ ],
  "mx-pinata": [
-  "1ulbnnh19ac8sd"
+  "1fue1qw15qxt8y"
  ],
  "fr-greet": [
   "1sjjzvgwcayew"
@@ -67,6 +79,18 @@ export const HASHES: Record<string, string[]> = {
  "de-advent": [
   "d8cara1d2wlbm"
  ],
+ "de-advent#1": [
+  "g4rw893w27tp"
+ ],
+ "de-advent#2": [
+  "1geocc1saw3k5"
+ ],
+ "de-advent#3": [
+  "1pfhs5x1o87ogh"
+ ],
+ "de-advent#4": [
+  "10s3l3342kbov"
+ ],
  "is-lads": [
   "15h14eote4dwc"
  ],
@@ -76,8 +100,32 @@ export const HASHES: Record<string, string[]> = {
  "is-books": [
   "1g7ko3l1scgjsl"
  ],
+ "is-books#1": [
+  "1gbai3q1ua16xk"
+ ],
+ "is-books#2": [
+  "o9wrau14yqcgm"
+ ],
+ "is-books#3": [
+  "zkagvf3oo7l7"
+ ],
  "it-befana": [
   "1tnj76f1sly5rj"
+ ],
+ "it-befana#1": [
+  "cukvs4sqrtns"
+ ],
+ "it-befana#2": [
+  "vn49vtv6webx"
+ ],
+ "it-befana#3": [
+  "1vdic2p7ip6tl"
+ ],
+ "it-befana#4": [
+  "ca0sjn1o2zpcr"
+ ],
+ "it-befana#5": [
+  "1ytwr8c36wsri"
  ],
  "it-cats": [
   "pq45no1dirjbk"
@@ -88,26 +136,86 @@ export const HASHES: Record<string, string[]> = {
  "et-coffee": [
   "b76fp91czfnfx"
  ],
+ "et-coffee#1": [
+  "1tcv2801fllvxc"
+ ],
+ "et-coffee#2": [
+  "1cnyz6y1akuhsi"
+ ],
+ "et-coffee#3": [
+  "1oysj35wjpptx"
+ ],
+ "et-coffee#4": [
+  "r0d6esnqidk2"
+ ],
+ "et-coffee#5": [
+  "1rnt1d11q4s3nh"
+ ],
+ "et-coffee#6": [
+  "v1lbve1i3ad7k"
+ ],
  "et-flag": [
-  "1033cidv4p1cl"
+  "1c9z84219e2260"
  ],
  "ph-parol": [
   "1rf6ame15e3enk"
  ],
+ "ph-parol#1": [
+  "34oqlm3cvw0w"
+ ],
+ "ph-parol#2": [
+  "1r16o16iunh46"
+ ],
+ "ph-parol#3": [
+  "1lrvff3xor3an"
+ ],
+ "ph-parol#4": [
+  "hnh00z1lr1b9f"
+ ],
+ "ph-parol#5": [
+  "eghenc17aldy2"
+ ],
+ "ph-parol#6": [
+  "jr5hxcold3ms"
+ ],
  "ph-lemon": [
-  "13z4f7iknzr"
+  "w8ycc618utzhe"
  ],
  "jp-cake": [
   "pxau5gdr24p2"
+ ],
+ "jp-cake#1": [
+  "1jnu72tis2h59"
+ ],
+ "jp-cake#2": [
+  "ycmya81rydv9m"
+ ],
+ "jp-cake#3": [
+  "xi73cgtxue72"
+ ],
+ "jp-cake#4": [
+  "11uk77sdq2itc"
+ ],
+ "jp-cake#5": [
+  "cg3xf1jx76zn"
  ],
  "jp-sock": [
   "1tuj4b916dgzeh"
  ],
  "au-cross": [
-  "3fq69a1mlfgni"
+  "f76uplzili2x"
  ],
  "au-carol": [
   "12ks51k9ctpza"
+ ],
+ "au-carol#1": [
+  "4fm7oz19ld0x7"
+ ],
+ "au-carol#2": [
+  "6gai5634bpn4"
+ ],
+ "au-carol#3": [
+  "1fdfuhf126ef5v"
  ],
  "au-gate#0": [
   "eab7i1oownwh",
@@ -140,7 +248,7 @@ export const HASHES: Record<string, string[]> = {
   "mq1w2mom3k8u"
  ],
  "d1208": [
-  "180w5dc1we7le8"
+  "ucp60c1b9hv94"
  ],
  "d1209": [
   "la0gr3io0swn"
@@ -154,8 +262,32 @@ export const HASHES: Record<string, string[]> = {
  "d1212": [
   "16zevgtxrltq1"
  ],
+ "d1212#1": [
+  "3eycsc1ssag9c"
+ ],
+ "d1212#2": [
+  "rne7lt1gfu6wt"
+ ],
+ "d1212#3": [
+  "1xgh8031hoakub"
+ ],
  "d1213": [
   "iz111cwhyzqa"
+ ],
+ "d1213#1": [
+  "1iyj8871woht6n"
+ ],
+ "d1213#2": [
+  "5qteok1f6slsw"
+ ],
+ "d1213#3": [
+  "1l8286a1lfqlug"
+ ],
+ "d1213#4": [
+  "pgqgp3mb867r"
+ ],
+ "d1213#5": [
+  "1eh6w8h1n66e55"
  ],
  "d1215": [
   "1e8z2resu8xg"
@@ -163,11 +295,35 @@ export const HASHES: Record<string, string[]> = {
  "d1216": [
   "d8je0h1fxh77x"
  ],
+ "d1216#1": [
+  "1b08lzf1fh44sz"
+ ],
+ "d1216#2": [
+  "1wqv4ku8w2mx0"
+ ],
+ "d1216#3": [
+  "3uxn5o19zdpoo"
+ ],
  "d1217": [
   "ccpfpnszb9aj"
  ],
  "d1218": [
   "sal8fz1a0tiev"
+ ],
+ "d1218#1": [
+  "1h0duq51r7n491"
+ ],
+ "d1218#2": [
+  "1qsyu1d1ndupt5"
+ ],
+ "d1218#3": [
+  "ahkw4nbca9h3"
+ ],
+ "d1218#4": [
+  "17j51qy5x2j1y"
+ ],
+ "d1218#5": [
+  "oowz3iym3b28"
  ],
  "d1221": [
   "gaepefh0xfh3"
@@ -175,20 +331,32 @@ export const HASHES: Record<string, string[]> = {
  "d1222": [
   "tyod001iwyb3c"
  ],
+ "d1222#1": [
+  "1onwxyvfpvayv"
+ ],
+ "d1222#2": [
+  "1e6m2kx1r7x9r9"
+ ],
+ "d1222#3": [
+  "n4z2pt1jsabnp"
+ ],
  "d1223": [
-  "16dfhop1x43sf9"
+  "1qm4r9w1j12dsm"
  ],
  "d1224": [
   "cal8ns106mvri"
  ],
+ "d1224#1": [
+  "1ydftdj17t60p3"
+ ],
  "d1226": [
-  "uplsar19tsjab"
+  "jyhsxqsn2tk4"
  ],
  "d1227": [
   "1fv45hhmiov19"
  ],
  "d1228": [
-  "1d6nd9i1y1give"
+  "14gqy801xejghk"
  ],
  "d1229": [
   "1m2weiffrf5z"
@@ -197,7 +365,7 @@ export const HASHES: Record<string, string[]> = {
   "3myi04l56w8a"
  ],
  "d1231": [
-  "pjec5m4euvu0"
+  "1lhmv3z1j05ri7"
  ],
  "d0101": [
   "cwzshyvvv1ak"

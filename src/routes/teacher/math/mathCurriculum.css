@@ -339,7 +339,7 @@
 .pl-freeze-note { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
 .pl-freeze-note input { flex: 1 1 180px; min-width: 0; padding: 5px 8px; border: 1px solid #cfc9ea; border-radius: 8px; font: inherit; font-size: 0.9rem; }
 
-/* Build Queue 916: Concept directory by main concept, then Common Core grade */
+/* Build Queue 918: Concept directory by main concept, then Common Core grade */
 .mc-dir-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .mc-dir-student { display: flex; align-items: center; gap: 8px; flex: none; }
 .mc-dir-student select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #d6d2ea; min-width: 180px; }

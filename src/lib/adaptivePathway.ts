@@ -39,7 +39,7 @@ export interface SkillScore {
 export function readyFor(s: AdaptState | undefined, k: SkillInfo, byId: Map<string, SkillInfo>): boolean {
   if (!k.before) return true;
   const b = s?.skills?.[k.before];
-  const r = b?.r ?? s?.seeds?.[k.before]; // Build Queue 916: an assessment that showed it secure counts too
+  const r = b?.r ?? s?.seeds?.[k.before]; // Build Queue 918: an assessment that showed it secure counts too
   return !!b?.m || (r !== undefined && r >= (byId.get(k.before)?.diff ?? 0) + 0.35) || k.diff <= (s?.theta ?? 4.5);
 }
 
@@ -53,7 +53,7 @@ export function pathway(map: SkillInfo[], s: AdaptState | undefined, assessed: R
   const add = (id: string | undefined, why: StepWhy) => { if (id && ok(id) && !out.some((x) => x.id === id)) out.push({ id, why }); };
   const status = (id: string) => skillStatus(s?.skills?.[id]);
   const easy = (a: string, b: string) => (byId.get(a)!.diff - byId.get(b)!.diff);
-  // Build Queue 916: inside a main concept, lower Common Core grades first (the Concept directory's progression)
+  // Build Queue 918: inside a main concept, lower Common Core grades first (the Concept directory's progression)
   const byGrade = (a: string, b: string) => ((byId.get(a)!.grade ?? 9) - (byId.get(b)!.grade ?? 9)) || easy(a, b);
   // recent practice outweighs an older assessment miss: 80% or more right over 5 or more practice answers is not a gap
   const practicedWell = (id: string) => { const h = s?.skills?.[id]?.h ?? []; return h.length >= 5 && h.reduce((a, [x]) => a + x, 0) / h.length >= 0.8; };
@@ -73,7 +73,7 @@ export function pathway(map: SkillInfo[], s: AdaptState | undefined, assessed: R
   for (const k of learning) add(k.id, 'learning');
   // then the new skills that are ready, nearest the level, easiest first
   const cand = map.filter((k) => status(k.id) === 'new' && readyFor(s, k, byId) && k.diff >= level - 0.6);
-  // Build Queue 916: each concept's lowest grade new skill (its frontier) comes before higher grade ones in that concept
+  // Build Queue 918: each concept's lowest grade new skill (its frontier) comes before higher grade ones in that concept
   const low = new Map<string, number>();
   for (const k of cand) if (k.concept) low.set(k.concept, Math.min(low.get(k.concept) ?? 99, k.grade ?? 99));
   const frontier = (k: SkillInfo) => (k.concept && (k.grade ?? 99) > (low.get(k.concept) ?? 99) ? 1 : 0);

@@ -224,11 +224,32 @@ describe('Holiday Heist: the whole quest can be played', () => {
     expect(isDone(p, 'de-ecard')).toBe(true);
     expect(phoneAsks(p, 'grinch').some((a) => a.ask.needsEcard)).toBe(true);
   });
-  it('hints cost a token, and a Fog Clearer makes one free', () => {
-    let p = { ...newProgress(), hints: 1, fog: 1 };
-    let r = takeHint(p, 'ca-flag'); expect(r.free).toBe(true); p = r.p;
-    r = takeHint(p, 'ca-flag'); expect(r.ok && !r.free).toBe(true); p = r.p;
-    expect(takeHint(p, 'ca-flag').ok).toBe(false);
+  it('hints are free and never run out (Build Queue 916)', () => {
+    let p = { ...newProgress(), hints: 0, fog: 0 };
+    for (let i = 0; i < 3; i++) { const r = takeHint(p, 'ca-flag'); expect(r.ok && r.free).toBe(true); p = r.p; }
+    expect(p.hints).toBe(0);
+    expect(takeHint(p, 'ca-flag').ok).toBe(false); // all 3 hints for this puzzle are showing
+    expect(takeHint(p, 'ca-sort').ok).toBe(true);
+  });
+  it('order and tile puzzles check each tap (Build Queue 916)', async () => {
+    const { stepCheck } = await import('../heist/hash');
+    const { HASHES } = await import('../heist/hashes');
+    const { PUZZLES } = await import('../heist/data');
+    const key: Record<string, string> = {
+      'au-carol': 'BRIGHT,NIGHT,SAND,BAND', d1212: 'in,pipe,dry,out', d1213: 'jingle,conga,slow,house,deck,wish',
+      d1216: 's900,s915,s930,s945', d1222: 'full,half,sliver,water', 'de-advent': '4,7,12,18,24',
+      'et-coffee': 'wash,roast,grind,boil,abol,tona,baraka', 'is-books': 'reindeer,toes,dog,cat',
+      'it-befana': 'bakery,blue,red,twochim,cat,lemon', 'jp-cake': 'thick,plain,straw,thin,pink,crown',
+      'mx-posadas': 'star,poinsettia,redroof,bluedoor,greengate', 'ph-parol': 'ca,mx,fr,de,is,it,et',
+    };
+    for (const d of Object.values(PUZZLES)) {
+      if (d.type !== 'order' && d.type !== 'tiles') continue;
+      expect(HASHES[`${d.id}#1`]).toBeTruthy();
+      expect(stepCheck(d.id, ['nope'], HASHES)).toBe(false);
+      if (!key[d.id]) continue;
+      const parts = key[d.id].split(',');
+      for (let n = 1; n < parts.length; n++) expect(stepCheck(d.id, parts.slice(0, n), HASHES)).toBe(true);
+    }
   });
   it('chapters wait for their day unless the teacher opens them all', () => {
     expect(chapterOpen(cfg, 'ca', '2026-12-09')).toBe(false);

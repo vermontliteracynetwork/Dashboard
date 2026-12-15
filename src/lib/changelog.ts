@@ -16,11 +16,25 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
-    id: "2026-12-10-math-pathway",
-    date: "2026-12-10",
+    id: "2026-12-15-math-pathway",
+    date: "2026-12-15",
     icon: "🧭",
     title: "Math practice that follows your path",
     body: "Your math practice now learns from your practice questions and your math checks together. If a check shows a skill needs more work, practice goes back to it, and it fills in the easier skills of a topic before the harder ones.",
+  },
+  {
+    id: "2026-12-15-heist-videos",
+    date: "2026-12-15",
+    icon: "🎬",
+    title: "Country videos in the Holiday Heist",
+    body: "Every country in the Holiday Heist now has its own short video. Watch the sleigh fly there, see the flag wave, and hear hello in a new language. Counting locks are a tap game now: tap each thing in the picture and the lock counts for you.",
+  },
+  {
+    id: "2026-12-15-heist-easier",
+    date: "2026-12-15",
+    icon: "💡",
+    title: "Free hints in the Holiday Heist",
+    body: "Hints in the Holiday Heist are now free, and you can use as many as you want. The first hint is already showing on every puzzle. No more secret codes to decode: puzzles use pictures and taps, and a wrong pick bounces right off so you can try again.",
   },
   {
     id: "2026-12-10-join-app",

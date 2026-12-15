@@ -61,7 +61,7 @@ function useCtx(data: McData, bank: PlacementBank, studentId: string, name: stri
   const runs = useMemo(() => looks.filter((r) => r.ownerId.startsWith(`adaptrun:${studentId}:`)).map((r) => r.look as unknown as AdaptiveRun).filter((r) => r && r.log), [looks, studentId]);
   const scores = useMemo(() => skillScores(map, look, assessed, (id) => itemById(id)?.topic, runs), [map, look, assessed, runs]);
   const ml = monthsLeft();
-  // Build Queue 916: the pathway reads the engine's live state (newer assessments folded in, assessment seeds), the same as practice
+  // Build Queue 918: the pathway reads the engine's live state (newer assessments folded in, assessment seeds), the same as practice
   const live = useMemo(() => stateFor(studentId), [studentId, looks]);
   const path = useMemo(() => pathway(map, live, assessed, level, ml.length * PER_MONTH), [map, live, assessed, level, ml.length]);
   const months = ml.map((month, i) => ({ month, steps: path.slice(i * PER_MONTH, (i + 1) * PER_MONTH) })).filter((m) => m.steps.length);

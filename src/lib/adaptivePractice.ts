@@ -66,8 +66,8 @@ export interface Skill {
   m?: string;                // the day it was mastered
   nr?: boolean;              // was mastered, then missed twice in review: needs review
   by?: 'teacher';            // the teacher marked it by hand
-  t?: string;                // Build Queue 916: when it was last practiced (ISO time)
-  a?: string;                // Build Queue 916: the newest assessment (finishedAt) already folded into it
+  t?: string;                // Build Queue 918: when it was last practiced (ISO time)
+  a?: string;                // Build Queue 918: the newest assessment (finishedAt) already folded into it
 }
 export type SkillStatus = 'new' | 'learning' | 'mastered' | 'review';
 export const skillStatus = (k?: Skill): SkillStatus => !k || (!k.n && !k.m) ? 'new' : k.m ? 'mastered' : k.nr ? 'review' : 'learning';
@@ -121,7 +121,7 @@ function buildSkillMap(b: PlacementBank) {
   skillMap = [...b.topics].sort((x, y) => x.diff - y.diff).map((t) => ({ id: t.id, title: t.title, header: t.header, diff: t.diff, before: extra[t.id] ?? before[t.id] ?? EXTRA_BEFORE[t.id], concept: conceptOf(t.id), grade: ccGradeOf(t.id) }));
   progression = progressions(skillMap);
 }
-/** Build Queue 916: one main concept's skills, lowest Common Core grade first (the directory's order). */
+/** Build Queue 918: one main concept's skills, lowest Common Core grade first (the directory's order). */
 export const conceptProgression = (c: ConceptId) => progression.get(c) ?? [];
 export const skills = () => skillMap;
 const info = (id: string) => skillMap.find((k) => k.id === id);
@@ -134,7 +134,7 @@ function seedsFrom(studentId: string): Record<string, number> {
   const ev = conceptEvidence(assessBank, (look?.sessions ?? []).filter((x) => x.answers.length));
   return Object.fromEntries(Object.entries(ev).map(([k, [r, w]]) => [k, (info(k)?.diff ?? 4.5) + 0.5 * ((r - w) / (r + w))]));
 }
-/** Build Queue 916 (her words: "students individual learning pathway should change evlove based on the data collected in
+/** Build Queue 918 (her words: "students individual learning pathway should change evlove based on the data collected in
  *  practice questions and assessments"): an assessment finished after a skill was last practiced moves that skill's
  *  estimate toward what the assessment showed (a fifth of the way per answer, at most 60%), and a mastered skill
  *  missed more than right on it goes back to review. Each assessment is folded in once (`a`), so nothing counts twice. */
@@ -162,7 +162,7 @@ function withNewAssessments(studentId: string, skillsIn: Record<string, Skill> |
   }
   return out ?? skillsIn;
 }
-/** Build Queue 916: right and missed per skill across every finished or running assessment, for the directory's pathway view. */
+/** Build Queue 918: right and missed per skill across every finished or running assessment, for the directory's pathway view. */
 export function assessmentEvidence(studentId: string): Record<string, [number, number]> {
   if (!assessBank) return {};
   const look = useStore.getState().styleLooks.find((r) => r.ownerId === `mp:${studentId}`)?.look as { sessions?: PlacementSession[] } | undefined;
@@ -172,11 +172,11 @@ const skillOf = (s: AdaptState, topic: string): Skill => s.skills?.[topic] ?? { 
 const ready = (s: AdaptState, k: SkillInfo) => {
   if (!k.before) return true;
   const b = s.skills?.[k.before];
-  // Build Queue 916: an assessment that showed the earlier skill secure counts too, not only practice
+  // Build Queue 918: an assessment that showed the earlier skill secure counts too, not only practice
   const r = b?.r ?? s.seeds?.[k.before];
   return !!b?.m || (r !== undefined && r >= (info(k.before)?.diff ?? 0) + AIM) || k.diff <= s.theta;
 };
-/** Build Queue 916: a lower grade skill in the same main concept that is still weak (practice or assessment below its
+/** Build Queue 918: a lower grade skill in the same main concept that is still weak (practice or assessment below its
  *  level, or back in review). The pathway fills those first, so a 3rd grade fraction gap comes before 4th grade fractions. */
 function weakBelow(s: AdaptState, k: SkillInfo): boolean {
   if (!k.concept || k.grade === undefined) return false;
