@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-15-sky-slap-space",
+    date: "2026-12-15",
+    icon: "🖐️",
+    title: "Sky Slap: the Space Base",
+    body: "A new arena in Sky Slap! The Space Base is an orange planet with low gravity, so you jump super high. Cross the glass tube bridges, climb the crates and domed towers, ride the jump pads up to the ridge, dodge the rovers and fly from the cannons. Pick it in the lobby or in Live.",
+  },
+  {
     id: "2026-12-15-sky-slap-237",
     date: "2026-12-15",
     icon: "🖐️",

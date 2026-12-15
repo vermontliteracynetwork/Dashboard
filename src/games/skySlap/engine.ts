@@ -293,7 +293,7 @@ export interface NetOpts {
 }
 export function liveRoster(n: number, arena: ArenaId) {
   const shop = GLOVES.filter((g) => !g.badge && !g.hidden && g.id !== 'boulder');
-  return Array.from({ length: n }, (_, i) => ({ glove: arena !== 'sky' ? 'classic' : shop[Math.floor(Math.random() * shop.length)].id, name: BOT_NAMES[i % BOT_NAMES.length] }));
+  return Array.from({ length: n }, (_, i) => ({ glove: arena !== 'sky' && arena !== 'space' ? 'classic' : shop[Math.floor(Math.random() * shop.length)].id, name: BOT_NAMES[i % BOT_NAMES.length] }));
 }
 export interface GameOpts { net?: NetOpts; arena: ArenaId; gloveId: string; botLevel: BotLevel; bots: number; roundSeconds: number; calm: boolean; on: (e: GameEvent) => void; owned?: string[]; played?: number; oofsTotal?: number }
 
@@ -355,12 +355,15 @@ export class SkySlapGame {
   stats = { bumps: 0, slaps: 0, falls: 0, pears: 0, visited: new Set<string>(), bells: 0, rockBlocks: 0, streak: 0 };
   lastInput = performance.now();
   private o: GameOpts;
+  private g = GRAV;
+  private rovers: { obj: THREE.Group; ob: { x: number; z: number; r: number }; cx: number; cz: number; rad: number; sp: number; a: number }[] = [];
   private camPos = new THREE.Vector3();
   private ended = false;
 
   private canvas: HTMLCanvasElement;
   constructor(canvas: HTMLCanvasElement, opts: GameOpts) {
     this.canvas = canvas; this.o = opts;
+    if (opts.arena === 'space') this.g = GRAV * 0.5; // 932: low gravity on the planet
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.r.outputColorSpace = THREE.SRGBColorSpace;
@@ -382,10 +385,11 @@ export class SkySlapGame {
   }
 
   async start() {
-    const [geo, kit] = await Promise.all([loadGloveGeo().catch(() => null), this.o.arena === 'sky' ? loadKit().catch(() => ({})) : Promise.resolve({})]);
+    const [geo, kit] = await Promise.all([loadGloveGeo().catch(() => null), this.o.arena === 'sky' || this.o.arena === 'space' ? loadKit().catch(() => ({})) : Promise.resolve({})]);
     this.geo = geo; this.kit = kit;
     if (this.disposed) return;
     if (this.o.arena === 'sky') this.buildParkour();
+    if (this.o.arena === 'space') this.spaceKit();
     this.spawnAll();
     this.last = performance.now();
     const loop = (t: number) => {
@@ -464,7 +468,7 @@ export class SkySlapGame {
   private buildWorld() {
     // clouds below and around
     const cloudMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, transparent: true, opacity: 0.92 });
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < (this.o.arena === 'space' ? 0 : 22); i++) {
       const c = new THREE.Group();
       for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(3 + Math.random() * 3, 10, 8), cloudMat); b.position.set(j * 4 - 6, Math.random() * 1.5, Math.random() * 3); c.add(b); }
       const a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 70;
@@ -472,7 +476,8 @@ export class SkySlapGame {
       this.scene.add(c); this.clouds.push(c);
     }
     const ar = this.o.arena;
-    if (ar === 'sky') {
+    if (ar === 'space') this.buildSpace();
+    else if (ar === 'sky') {
       this.island('main', 0, 0, 16, 0);
       this.island('bell', 0, -36, 9, 0, '#7fd07a');
       this.island('orchard', 36, 0, 10, 0, '#8bd36a');
@@ -529,6 +534,174 @@ export class SkySlapGame {
       }
       const under = new THREE.Mesh(new THREE.ConeGeometry(5, 8, 10), new THREE.MeshStandardMaterial({ color: '#8a8f98', flatShading: true })); under.rotation.x = Math.PI; under.position.y = -5.2; this.scene.add(under);
     }
+  }
+
+  // ---------- 932: Space Base (an orange low gravity planet, after her KayKit Space Base and Kenney Space Kit pictures) ----------
+  private terrace(id: string, x0: number, x1: number, z0: number, z1: number, y: number, top = '#e8873a', depth = 5) {
+    this.surfs.push({ kind: 'rect', x0, x1, z0, z1, y, island: id });
+    const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(w, 0.6, d), std(top, { roughness: 1 })); cap.position.set(cx, y - 0.3, cz); this.scene.add(cap);
+    const side = new THREE.Mesh(new THREE.BoxGeometry(w * 0.98, depth, d * 0.98), std('#b85a26', { roughness: 1 })); side.position.set(cx, y - 0.6 - depth / 2, cz); this.scene.add(side);
+    const under = new THREE.Mesh(new THREE.ConeGeometry(Math.min(w, d) * 0.55, Math.min(w, d) * 0.8, 6), std('#7a3a1a', { roughness: 1 })); under.rotation.x = Math.PI; under.position.set(cx, y - 0.6 - depth - Math.min(w, d) * 0.4, cz); this.scene.add(under);
+    // little craters and bumps on top so it reads as a planet
+    for (let i = 0; i < Math.round(w * d / 60); i++) {
+      const r = 0.5 + Math.random() * 1.1, x = x0 + r + Math.random() * (w - 2 * r), z = z0 + r + Math.random() * (d - 2 * r);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, 0.12, 14), std(i % 2 ? '#d9742c' : '#f19a4c')); c.position.set(x, y + 0.02, z); this.scene.add(c);
+    }
+  }
+  private tube(x0: number, z0: number, x1: number, z1: number, y: number) {
+    const w = 3.2, along = Math.abs(x1 - x0) > Math.abs(z1 - z0) ? 'x' : 'z';
+    const xa = Math.min(x0, x1), xb = Math.max(x0, x1), za = Math.min(z0, z1), zb = Math.max(z0, z1);
+    const len = along === 'x' ? xb - xa : zb - za, cx = along === 'x' ? (xa + xb) / 2 : x0, cz = along === 'x' ? z0 : (za + zb) / 2;
+    if (along === 'x') this.surfs.push({ kind: 'rect', x0: xa, x1: xb, z0: z0 - w / 2, z1: z0 + w / 2, y, island: 'tube' });
+    else this.surfs.push({ kind: 'rect', x0: x0 - w / 2, x1: x0 + w / 2, z0: za, z1: zb, y, island: 'tube' });
+    const g = new THREE.Group(); g.position.set(cx, y, cz); if (along === 'z') g.rotation.y = Math.PI / 2;
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(len, 0.3, w), std('#c9d2e3', { metalness: 0.3 })); floor.position.y = -0.15; g.add(floor);
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, len, 20, 1, true, 0, Math.PI), new THREE.MeshStandardMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+    glass.rotation.z = Math.PI / 2; glass.rotation.x = -Math.PI / 2; glass.position.y = 0.2; g.add(glass);
+    for (let i = 0; i <= len; i += 2.5) { const ring = new THREE.Mesh(new THREE.TorusGeometry(2, 0.09, 6, 20, Math.PI), std(i % 5 ? '#ffffff' : '#ff9f1c')); ring.rotation.y = Math.PI / 2; ring.position.set(i - len / 2, 0.2, 0); g.add(ring); }
+    this.scene.add(g);
+  }
+  private domeTower(x: number, z: number, y: number, h = 3) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, h, 8), std('#ff8a3d')); l.position.set(Math.cos(a) * 1.3, h / 2, Math.sin(a) * 1.3); g.add(l); }
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 1.6, 20), std('#f4f6fb')); body.position.y = h + 0.8; g.add(body);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.93, 1.93, 0.35, 20), std('#3a7bd5', { emissive: '#1d4a99', emissiveIntensity: 0.6 })); band.position.y = h + 0.9; g.add(band);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.9, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), std('#ffffff')); dome.position.y = h + 1.6; g.add(dome);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 6), std('#9aa3b5')); ant.position.y = h + 3.9; g.add(ant);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff5a3c' })); tip.position.y = h + 4.5; g.add(tip);
+    this.scene.add(g);
+    // you can stand on top of the dome deck (jump pads and low gravity get you there)
+    this.surfs.push({ kind: 'disc', x, z, r: 1.6, y: y + h + 3.2, island: 'tower' });
+    this.obstacles.push({ x, z, r: 1.95, top: y + h + 3.2 });
+  }
+  private solar(x: number, z: number, y: number, rot: number) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.4, 8), std('#9aa3b5')); post.position.y = 0.7; g.add(post);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.5), std('#1d3a8a', { metalness: 0.5, roughness: 0.3, emissive: '#0d1f55', emissiveIntensity: 0.4 })); panel.position.y = 1.45; panel.rotation.x = -0.5; g.add(panel);
+    for (let i = -1; i <= 1; i++) { const line = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 1.52), std('#c9d2e3')); line.position.set(i * 0.65, 1.46, 0); line.rotation.x = -0.5; g.add(line); }
+    this.scene.add(g); this.obstacles.push({ x, z, r: 0.6 });
+  }
+  private crate(x: number, z: number, y: number, color: string, size = 1.2) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = Math.random() * 0.6;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), std(color)); box.position.y = size / 2; g.add(box);
+    for (const s of [-1, 1]) { const strip = new THREE.Mesh(new THREE.BoxGeometry(size * 1.02, size * 0.16, size * 1.02), std('#e8f0ff')); strip.position.y = size / 2 + s * size * 0.3; g.add(strip); }
+    this.scene.add(g);
+    // crates are steps: walk into the side, jump on top
+    const h = size / 2; this.surfs.push({ kind: 'rect', x0: x - h, x1: x + h, z0: z - h, z1: z + h, y: y + size, island: 'crate' });
+    this.obstacles.push({ x, z, r: h * 1.05, top: y + size });
+  }
+  private rocket(x: number, z: number, y: number) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.2, 0.3, 24), std('#5a5f68')); pad.position.y = 0.15; g.add(pad);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 7, 20), std('#f4f6fb')); body.position.y = 4.3; g.add(body);
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.13, 1.2, 0.6, 20), std('#e53935')); stripe.position.y = 3; g.add(stripe);
+    const win = new THREE.Mesh(new THREE.CircleGeometry(0.38, 16), new THREE.MeshStandardMaterial({ color: '#5bb8ff', emissive: '#2a6fb0', emissiveIntensity: 0.6 })); win.position.set(0, 5.6, 1.13); g.add(win);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.4, 20), std('#e53935')); nose.position.y = 9; g.add(nose);
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; const fin = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2, 1.3), std('#e53935')); fin.position.set(Math.sin(a) * 1.3, 1.5, Math.cos(a) * 1.3); fin.rotation.y = a; g.add(fin); }
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.4, 12), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.85 })); flame.rotation.x = Math.PI; flame.position.y = 0.55; flame.name = 'flame'; g.add(flame);
+    // rails out to the pad edge
+    for (const s of [-0.7, 0.7]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 9), std('#9aa3b5', { metalness: 0.5 })); rail.position.set(s, 0.06, 7.5); g.add(rail); }
+    this.scene.add(g); this.obstacles.push({ x, z, r: 1.5 });
+    this.rocketObj = g;
+  }
+  private rocketObj: THREE.Group | null = null;
+  private hangar(x: number, z: number, y: number, rot: number) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot;
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 7, 20, 1, true, Math.PI / 2, Math.PI), std('#c9d2e3', { side: THREE.DoubleSide })); shell.rotation.x = Math.PI / 2; g.add(shell);
+    const door = new THREE.Mesh(new THREE.CircleGeometry(2.6, 20, 0, Math.PI), std('#2a2f45', { side: THREE.DoubleSide })); door.position.z = 3.52; g.add(door);
+    const back = new THREE.Mesh(new THREE.CircleGeometry(3, 20, 0, Math.PI), std('#9aa3b5', { side: THREE.DoubleSide })); back.position.z = -3.5; g.add(back);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, 0.2), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); lamp.position.set(0, 2.85, 3.55); g.add(lamp);
+    this.scene.add(g);
+    const c = Math.cos(rot), s = Math.sin(rot);
+    for (const k of [-2.4, 0, 2.4]) this.obstacles.push({ x: x + s * k, z: z + c * k, r: 2.6 });
+  }
+  private lander(x: number, z: number, y: number) {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 1.3, 8), std('#ffd23f', { metalness: 0.4 })); body.position.y = 1.7; g.add(body);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.1, 0.8, 8), std('#f4f6fb')); top.position.y = 2.75; g.add(top);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2.5), std('#ffffff', { side: THREE.DoubleSide })); dish.rotation.x = 2.3; dish.position.set(0.4, 3.6, 0); g.add(dish);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.9, 6), std('#9aa3b5')); l.position.set(Math.cos(a) * 1.25, 0.85, Math.sin(a) * 1.25); l.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45); g.add(l); const f = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 10), std('#9aa3b5')); f.position.set(Math.cos(a) * 1.65, 0.04, Math.sin(a) * 1.65); g.add(f); }
+    this.scene.add(g); this.obstacles.push({ x, z, r: 1.4 });
+  }
+  private truck(x: number, z: number, y: number, rot: number, rover = false) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, rover ? 2 : 2.8), std(rover ? '#f4f6fb' : '#ff9f1c')); body.position.y = 0.85; g.add(body);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 0.9), std(rover ? '#ff9f1c' : '#f4f6fb')); cab.position.set(0, 1.5, rover ? 0.2 : 0.8); g.add(cab);
+    const glassM = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.4, 0.05), new THREE.MeshStandardMaterial({ color: '#5bb8ff', emissive: '#2a6fb0', emissiveIntensity: 0.4 })); glassM.position.set(0, 1.55, (rover ? 0.2 : 0.8) + 0.46); g.add(glassM);
+    if (!rover) { const box = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.6, 1.4), std('#3f9a4a')); box.position.set(0, 1.5, -0.6); g.add(box); }
+    else { const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 6), std('#9aa3b5')); mast.position.set(0.4, 2.2, -0.5); g.add(mast); const eye = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.22), std('#2a2f45')); eye.position.set(0.4, 2.7, -0.5); g.add(eye); }
+    const n = rover ? 3 : 2;
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 12), std('#2a2f45')); w.rotation.z = Math.PI / 2; w.position.set(s * 0.85, 0.4, (rover ? -0.7 + i * 0.7 : -0.8 + i * 1.6)); g.add(w); }
+    this.scene.add(g);
+    const ob = { x, z, r: 1.2 }; this.obstacles.push(ob);
+    return { g, ob };
+  }
+  private buildSpace() {
+    this.scene.background = new THREE.Color('#120d2e');
+    this.scene.fog = new THREE.Fog('#1d1446', 90, 230);
+    // stars, two planets and a few drifting rocks below
+    const sp = new Float32Array(1800 * 3);
+    for (let i = 0; i < 1800; i++) { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = 190, q = Math.sqrt(1 - u * u); sp.set([Math.cos(a) * q * r, u * r, Math.sin(a) * q * r], i * 3); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: '#ffffff', size: 1.1, sizeAttenuation: false, fog: false })); this.scene.add(stars);
+    const big = new THREE.Mesh(new THREE.SphereGeometry(26, 32, 20), new THREE.MeshStandardMaterial({ color: '#5bb8ff', emissive: '#1d4a99', emissiveIntensity: 0.5, fog: false, flatShading: true })); big.position.set(-90, 55, -140); this.scene.add(big);
+    const ringM = new THREE.Mesh(new THREE.TorusGeometry(40, 2.2, 4, 48), new THREE.MeshBasicMaterial({ color: '#c58bff', fog: false, transparent: true, opacity: 0.7 })); ringM.position.copy(big.position); ringM.rotation.set(1.2, 0.3, 0.2); this.scene.add(ringM);
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(7, 20, 14), new THREE.MeshStandardMaterial({ color: '#e8e2d0', emissive: '#55503f', emissiveIntensity: 0.6, fog: false, flatShading: true })); moon.position.set(110, 40, 60); this.scene.add(moon);
+    for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, d = 45 + Math.random() * 50; const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(1 + Math.random() * 2.5, 0), std('#8a5a3c')); rk.position.set(Math.cos(a) * d, -10 - Math.random() * 20, Math.sin(a) * d); this.scene.add(rk); this.clouds.push(rk as unknown as THREE.Group); }
+    // the planet: a big base terrace with tube bridges out to the landing pad, the crater and the hangar flats; a high ridge to jump up to
+    this.terrace('base', -14, 14, -14, 14, 0);
+    this.terrace('landing', -38, -22, -9, 9, 0, '#e07c34');
+    this.terrace('crater', 22, 40, -10, 10, 0, '#f0913f');
+    this.terrace('hangars', -16, 16, 22, 38, 0, '#e5853c');
+    this.terrace('ridge', -12, 12, -36, -22, 3, '#f2a058', 6);
+    this.tube(-14, 0, -22, 0, 0); this.tube(14, 0, 22, 0, 0); this.tube(0, 14, 0, 22, 0);
+    // stepping rocks up to the ridge, and floating rocks from the crater over to the ridge (parkour)
+    this.surfs.push({ kind: 'disc', x: -6, z: -17.5, r: 1.5, y: 1.5, island: 'rock' });
+    const step = (x: number, z: number, y: number, r: number) => { this.surfs.push({ kind: 'disc', x, z, r, y, island: 'rock' }); const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.6, 1.2, 7), std('#c8692e')); m.position.set(x, y - 0.6, z); this.scene.add(m); const u = new THREE.Mesh(new THREE.ConeGeometry(r * 0.6, r * 1.4, 7), std('#7a3a1a')); u.rotation.x = Math.PI; u.position.set(x, y - 1.2 - r * 0.7, z); this.scene.add(u); };
+    step(-6, -17.5, 1.5, 1.5);
+    // domed towers on orange legs, with decks on top
+    this.domeTower(-9, -9, 0); this.domeTower(9, 9, 0, 2.4); this.domeTower(-6, -30, 3, 3.4); this.domeTower(36, 7, 0);
+    // solar panels on the ridge and by the crater
+    for (let i = 0; i < 4; i++) this.solar(2 + i * 2.8, -31, 3, 0);
+    this.solar(36, -6, 0, 0.4); this.solar(33, -7, 0, 0.4);
+    // red and green crates (step on them)
+    this.crate(-10, 6, 0, '#e53935'); this.crate(-8.8, 6, 0, '#3f9a4a'); this.crate(-9.4, 6, 1.2, '#e53935');
+    this.crate(10, -6, 0, '#3f9a4a', 1.4); this.crate(-36, -7, 0, '#e53935'); this.crate(-34.8, -7.2, 0, '#e53935'); this.crate(28, 6, 0, '#3f9a4a');
+    this.crate(-13, 25, 0, '#3f9a4a', 1.5); this.crate(-13, 25, 1.5, '#e53935', 1.1);
+    // the rocket on the landing pad, landers, the hangars and a truck
+    this.rocket(-32, -3, 0);
+    this.lander(-25, -6, 0); this.lander(25, 7, 0);
+    this.hangar(-8, 33, 0, 0); this.hangar(8, 33, 0, 0);
+    this.truck(12, 25, 0, 0.3);
+    // rovers drive slow loops (bump into them)
+    for (const [cx, cz, rad, spd] of [[0, 0, 6.5, 0.25], [31, 0, 5, -0.3], [0, 29, 4, 0.35]] as const) {
+      const { g, ob } = this.truck(cx + rad, cz, 0, 0, true);
+      this.rovers.push({ obj: g, ob, cx, cz, rad, sp: spd, a: 0 });
+    }
+    // jump pads and cannons
+    this.pad(4, -11, 0, 0, -9, 15);
+    this.pad(4, -24, 3, 0, 9, 10);
+    this.pad(-30, 6, 0, 0, 0, 20);
+    this.launcher(5, 11, 0, Math.PI / 4);
+    this.launcher(-34, 6, 0, Math.PI / 2);
+    this.launcher(38, -2, 0, -Math.PI / 2);
+  }
+  // Pieces from her KayKit Platformer and Prototype zips: floating steps from the crater up to the ridge, and a sliding platform out by the landing pad.
+  private spaceKit() {
+    this.block(25, -13.5, 1, 2, 'blue', 'kit'); this.block(21.5, -18, 2, 2, 'red', 'kit'); this.block(17, -21.5, 3, 2, 'yellow', 'kit');
+    this.mover(-18, -17, 1.5, 3, 0, 0.6, 'green');
+    this.block(-18, -24, 3, 2, 'blue', 'kit');
+  }
+  private tickSpace(dt: number) {
+    for (const r of this.rovers) {
+      if (!this.o.calm) r.a += r.sp * dt;
+      const x = r.cx + Math.cos(r.a) * r.rad, z = r.cz + Math.sin(r.a) * r.rad;
+      r.obj.position.set(x, 0, z); r.obj.rotation.y = -r.a + (r.sp > 0 ? Math.PI : 0);
+      r.ob.x = x; r.ob.z = z;
+    }
+    const fl = this.rocketObj?.getObjectByName('flame');
+    if (fl) fl.scale.y = 0.8 + Math.sin(this.now * 18) * 0.2;
   }
 
   private surfaceAt(x: number, z: number, maxY: number): { y: number; island: string } | null {
@@ -596,7 +769,7 @@ export class SkySlapGame {
       for (const o of [f.group, f.shadow, ...(f.ring ? [f.ring] : [])]) o.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) { if (m.geometry !== this.geo) m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
     }
     this.fighters = [];
-    const forced = this.o.arena !== 'sky';
+    const forced = this.o.arena !== 'sky' && this.o.arena !== 'space';
     const pg = gloveById(forced ? 'classic' : this.o.gloveId);
     this.player = this.makeFighter(0, 'You', true, pg, '#3a4fb0');
     this.player.pos.set(0, 0, this.o.arena === 'ring' ? 0 : 4);
@@ -853,6 +1026,7 @@ export class SkySlapGame {
     }
     const lvl = BOT_LEVELS[this.o.botLevel];
     this.tickMovers(dt);
+    if (this.rovers.length) this.tickSpace(dt);
     this.tickCannon(dt);
     for (const f of this.fighters) {
       if (f.remote) continue;
@@ -908,7 +1082,7 @@ export class SkySlapGame {
       if (hover) f.vel.y = THREE.MathUtils.clamp((f.hoverY - f.pos.y) * 4, -6, 10);
       else if (!drift) {
         const lift = f.float > 0 || this.S(f, 'lift');
-        f.vel.y -= GRAV * (lift ? 0.22 : this.S(f, 'lowgrav') ? 0.35 : 1) * dt;
+        f.vel.y -= this.g * (lift ? 0.22 : this.S(f, 'lowgrav') ? 0.35 : 1) * dt;
         if (lift) f.vel.y = Math.max(f.vel.y, -2.5);
       }
       f.pos.addScaledVector(f.vel, dt);
@@ -961,7 +1135,7 @@ export class SkySlapGame {
     // falling blocks
     for (const d of this.drops) {
       if (!d.landed) {
-        d.vy -= GRAV * dt; d.mesh.position.y += d.vy * dt;
+        d.vy -= this.g * dt; d.mesh.position.y += d.vy * dt;
         const s = this.surfaceAt(d.x, d.z, d.mesh.position.y);
         const floor = s ? s.y + 1.2 : -999;
         if (d.mesh.position.y <= floor) {
@@ -1126,7 +1300,7 @@ export class SkySlapGame {
   // ---------- 933: cannons ----------
   private muzzle(C: NonNullable<SkySlapGame['aiming']>) {
     const d = new THREE.Vector3(Math.sin(C.yaw) * Math.cos(C.pitch), Math.sin(C.pitch), Math.cos(C.yaw) * Math.cos(C.pitch));
-    return { from: new THREE.Vector3(C.c.x, C.c.y + 1.2, C.c.z).addScaledVector(d, 2.6), dir: d, speed: 14 + C.pow * 30 };
+    return { from: new THREE.Vector3(C.c.x, C.c.y + 1.2, C.c.z).addScaledVector(d, 2.6), dir: d, speed: (14 + C.pow * 30) * Math.sqrt(this.g / GRAV) };
   }
   private tickCannon(dt: number) {
     const p = this.player; if (!p) return;
@@ -1152,7 +1326,7 @@ export class SkySlapGame {
     const p = from.clone(), v = dir.clone().multiplyScalar(speed); let n = 0, hit: THREE.Vector3 | null = null;
     for (; n < 60; n++) {
       pos.setXYZ(n, p.x, p.y, p.z);
-      const prevY = p.y; p.addScaledVector(v, 0.05); v.y -= GRAV * 0.05;
+      const prevY = p.y; p.addScaledVector(v, 0.05); v.y -= this.g * 0.05;
       if (v.y < 0) { const s = this.surfaceAt(p.x, p.z, prevY); if (s && p.y <= s.y) { hit = new THREE.Vector3(p.x, s.y, p.z); n++; pos.setXYZ(n, p.x, s.y, p.z); n++; break; } }
       if (p.y < -20) { n++; break; }
     }
@@ -1510,7 +1684,7 @@ export class SkySlapGame {
         let best: THREE.Vector3 | null = null;
         for (let d = 4; d <= 18; d += 1) { const x = p.pos.x + fw.x * d, z = p.pos.z + fw.z * d; const s = this.surfaceAt(x, z, p.pos.y + 2); if (s && s.y > p.pos.y - 3.5) best = new THREE.Vector3(x, s.y, z); }
         if (!best) { if (p.isPlayer) this.o.on({ type: 'toast', text: 'No ground to hook onto ahead.' }); return false; }
-        const T = 0.6; p.vel.set((best.x - p.pos.x) / T, 0.5 * GRAV * T + (best.y - p.pos.y) / T, (best.z - p.pos.z) / T);
+        const T = 0.6; p.vel.set((best.x - p.pos.x) / T, 0.5 * this.g * T + (best.y - p.pos.y) / T, (best.z - p.pos.z) / T);
         p.grounded = false; p.fly = T + 0.2; p.pos.y += 0.1; this.zapLine(p.pos, best, '#e9d8a6'); return true;
       }
       case 'grab': case 'pocket': {
@@ -1545,7 +1719,7 @@ export class SkySlapGame {
     if (fx.roll) {
       const s = this.surfaceAt(pos.x, pos.z, pos.y);
       const lift = fx.shape === 'bus' ? 0.5 : fx.shape === 'car' ? 0.3 : sh.r;
-      if (s && pos.y <= s.y + lift + 0.3) { pos.y = s.y + lift; sh.vel.y = 0; } else sh.vel.y -= GRAV * dt;
+      if (s && pos.y <= s.y + lift + 0.3) { pos.y = s.y + lift; sh.vel.y = 0; } else sh.vel.y -= this.g * dt;
     } else if (!fx.back) sh.vel.y -= (fx.drop ?? 4) * dt;
     if (fx.bounce) { const s = this.surfaceAt(pos.x, pos.z, pos.y); if (s && pos.y - sh.r <= s.y && sh.vel.y < 0) { pos.y = s.y + sh.r; sh.vel.y = Math.abs(sh.vel.y) * 0.72; } }
     if (fx.grow) { sh.r = Math.min(1.7, sh.r + dt * 0.4); sh.mesh.scale.setScalar(sh.r / (fx.size ?? 0.35)); }

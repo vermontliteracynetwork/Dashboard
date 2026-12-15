@@ -81,15 +81,17 @@ export const BADGES: Badge[] = [
   { id: 'collector', name: 'Collector', rule: 'Own 10 gloves.' },
 ];
 
-export type ArenaId = 'sky' | 'classic' | 'ring';
+export type ArenaId = 'sky' | 'space' | 'classic' | 'ring';
 export interface Arena { id: ArenaId; name: string; about: string; bots: number; forced?: string }
 // 933: only the Sky Arena for now (her words: "reduce all arenas to just the sky arena until we've perfected it").
 export const ALL_ARENAS: Arena[] = [
   { id: 'sky', name: 'Sky Arena', about: 'Seven floating islands with bridges, parkour steps, a climbing tower and cannons. Use any glove you own.', bots: 8 },
+  { id: 'space', name: 'Space Base', about: 'An orange planet with low gravity. Jump super high, cross the tube bridges, climb the domed towers and crates, and ride the cannons. Use any glove you own.', bots: 8 },
   { id: 'classic', name: 'Classic Island', about: 'One round island. Everyone uses the Classic glove.', bots: 4, forced: 'classic' },
   { id: 'ring', name: 'Shrinking Ring', about: 'The outer rings drop away one by one. Be the last one standing! Classic glove only.', bots: 6, forced: 'classic' },
 ];
-export const ARENAS: Arena[] = ALL_ARENAS.filter((a) => a.id === 'sky');
+// 932: the Space Base is back on the list as a second arena (her words: "add a space arena to the slap battle as option").
+export const ARENAS: Arena[] = ALL_ARENAS.filter((a) => a.id === 'sky' || a.id === 'space');
 
 // From her kit's config.json (starting values).
 export type BotLevel = 'gentle' | 'normal' | 'tough';

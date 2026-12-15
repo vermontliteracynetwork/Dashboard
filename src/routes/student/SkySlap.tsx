@@ -86,6 +86,7 @@ export default function SkySlap() {
   const key = `skyslap:${studentId}`;
   const [save, setSave] = useState<Save>(() => { try { return { ...FRESH, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch { return FRESH; } });
   const saveRef = useRef(save); saveRef.current = save;
+  const arenaRef = useRef<ArenaId>('sky');
   const persist = useCallback((fn: (s: Save) => Save) => {
     setSave((s) => { const n = fn(s); try { localStorage.setItem(key, JSON.stringify(n)); } catch { /* fine */ } return n; });
   }, [key]);
@@ -230,7 +231,7 @@ export default function SkySlap() {
   const onEvent = useCallback((e: GameEvent) => {
     switch (e.type) {
       case 'slap': persist((s) => ({ ...s, slaps: s.slaps + e.slaps })); setTick((t) => t + 1); break;
-      case 'bump': persist((s) => ({ ...s, slaps: s.slaps + e.slaps })); toast(`+1 Oof! ${e.name} fell into the clouds. +${e.slaps} slaps`, 'oof'); setTick((t) => t + 1); break;
+      case 'bump': persist((s) => ({ ...s, slaps: s.slaps + e.slaps })); toast(`+1 Oof! ${e.name} fell ${arenaRef.current === 'space' ? 'off the planet' : 'into the clouds'}. +${e.slaps} slaps`, 'oof'); setTick((t) => t + 1); break;
       case 'fell': toast('You fell! Back to the main island.', 'fell'); break;
       case 'blocked': toast('Blocked! Rocks cannot be pushed.'); break;
       case 'badge': earnBadge(e.id); break;
@@ -281,6 +282,7 @@ export default function SkySlap() {
     if (runId === 0 || !cv.current) return;
     const s = saveRef.current; const L = live.current;
     const ar = ARENAS.find((a) => a.id === (L ? L.game.arena : s.arena)) ?? ARENAS[0];
+    arenaRef.current = ar.id;
     const net = L ? { role: L.role, team: L.game.team, goal: L.game.goal, byOofs: L.game.byOofs, peer: { name: L.peer.name, glove: L.peer.glove }, roster: L.roster, send: L.room.send } : undefined;
     const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: L ? (L.game.byOofs ? 1e9 : L.game.secs) : 1e9, calm, on: (e) => onEventRef.current(e), owned: s.owned, played: s.played, oofsTotal: s.oofsTotal });
     game.current = g;
@@ -391,8 +393,8 @@ export default function SkySlap() {
   };
   const equip = (g: Glove) => { if (save.owned.includes(g.id)) persist((s) => ({ ...s, equipped: g.id })); };
 
-  const howTo = 'Slap the bots off the floating islands! Move with the joystick, or with the arrow keys or W A S D. Press Slap to slap the closest bot. Each glove has its own power: press the glove button to use it. When a bot falls into the clouds because of your slap, you get an Oof and 5 slaps. Every slap that lands is worth 1 slap. Spend slaps on new gloves in the lobby. Some gloves are hidden: they show up after lots of play, after lots of Oofs, when you slap the trees, in the treasure chests on every island, at the top of the tower, on Peak Isle, or from the friends and things on the islands. The friendly dog on the main island has one for you. Walk into a red cannon to climb inside. Aim with the joystick, watch the power meter, and press Fire to fly to another island. If you fall, you pop back on the main island. Every so often a question pops up: answer it to keep playing. You can pick how often in the lobby. Play as long as you like, and leave when you are done.';
-  const shortHow = 'Slap bots off the islands. A bot that falls into the clouds after your slap is an Oof and 5 slaps. Spend slaps on new gloves.';
+  const howTo = 'Slap the bots off the floating islands! Move with the joystick, or with the arrow keys or W A S D. Press Slap to slap the closest bot. Each glove has its own power: press the glove button to use it. When a bot falls into the clouds because of your slap, you get an Oof and 5 slaps. Every slap that lands is worth 1 slap. Spend slaps on new gloves in the lobby. Some gloves are hidden: they show up after lots of play, after lots of Oofs, when you slap the trees, in the treasure chests on every island, at the top of the tower, on Peak Isle, or from the friends and things on the islands. The friendly dog on the main island has one for you. Walk into a red cannon to climb inside. Aim with the joystick, watch the power meter, and press Fire to fly to another island. If you fall, you pop back on the main island. On the Space Base the gravity is low, so you jump super high: ride the pink jump pads up to the ridge, climb the crates and the domed towers, and cross the glass tube bridges. Every so often a question pops up: answer it to keep playing. You can pick how often in the lobby. Play as long as you like, and leave when you are done.';
+  const shortHow = save.arena === 'space' ? 'Slap bots off the planet. Gravity is low, so you jump super high. A bot that falls off after your slap is an Oof and 5 slaps.' : 'Slap bots off the islands. A bot that falls into the clouds after your slap is an Oof and 5 slaps. Spend slaps on new gloves.';
   const menu = useMemo(() => [
     { id: 'ss-help', icon: '?', label: 'How to play', bg: '#3a4fb0', order: 5, onSelect: () => setHelp(true) },
   ], []);
