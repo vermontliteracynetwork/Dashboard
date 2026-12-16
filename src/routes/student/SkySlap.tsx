@@ -10,6 +10,9 @@ import { ARENAS, BADGES, BOT_LEVELS, CONFIG, CREDITS, GLOVES, glove as gloveById
 import { SkySlapGame, gloveThumbs, liveRoster, type GameEvent, type Hud } from '../../games/skySlap/engine';
 import { liveReady, openRoom, useLiveLobby, type LiveGame, type Room } from '../../lib/skySlapLive';
 import GloveHall from './SkySlapHall';
+import { COIN_PACKS, buyArcadeCoins, packPriceCents, spendArcadeCoins, useArcadeCoins } from '../../lib/arcadeCoins';
+import { formatMoney } from '../../lib/money';
+import { playCashRegister } from '../../lib/chime';
 import './SkySlap.css';
 
 // Sky Slap (Build Queue 920, 2026-12-15): our own slap game made from her Slap Battle build kit. Her glove model,
@@ -47,6 +50,9 @@ const liveWords = (g: { arena: ArenaId; team: boolean; byOofs: boolean; goal: nu
 // work"): the game buttons show drawn icons, not words, so a long press never selects text and breaks a slap.
 const I = (d: React.ReactNode, vb = '0 0 48 48') => <svg className="ss-ico" viewBox={vb} aria-hidden focusable="false">{d}</svg>;
 const ICONS = {
+  // 973: an Arcade Coin (a star coin, so it never looks like the slap counter)
+  acoin: I(<><circle cx="24" cy="24" r="18" fill="#ffb020" stroke="#8a4b00" strokeWidth="3" /><circle cx="24" cy="24" r="12.5" fill="none" stroke="#ffe28a" strokeWidth="2" /><path d="M24 14l3 6.4 7 .8-5.2 4.7 1.5 6.9L24 29.3l-6.3 3.5 1.5-6.9-5.2-4.7 7-.8z" fill="#fff6c9" stroke="#8a4b00" strokeWidth="1.6" strokeLinejoin="round" /></>),
+  bank: I(<><path d="M6 18L24 7l18 11z" fill="currentColor" /><rect x="9" y="20" width="5" height="14" fill="currentColor" /><rect x="21.5" y="20" width="5" height="14" fill="currentColor" /><rect x="34" y="20" width="5" height="14" fill="currentColor" /><rect x="6" y="36" width="36" height="5" rx="1.5" fill="currentColor" /></>),
   slap: I(<><path d="M14 30V14a3 3 0 0 1 6 0v10V10a3 3 0 0 1 6 0v14V12a3 3 0 0 1 6 0v14-8a3 3 0 0 1 6 0v14c0 8-6 13-13 13h-2c-5 0-8-3-10-6l-6-9a3 3 0 0 1 5-3z" fill="#fff" stroke="#7a1d22" strokeWidth="2.5" strokeLinejoin="round" /><path d="M4 12l5 3M3 22h6M6 32l5-2" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" /></>),
   jump: I(<><path d="M24 6L10 22h9v12h10V22h9z" fill="#fff" /><rect x="10" y="38" width="28" height="5" rx="2.5" fill="#fff" opacity="0.8" /></>),
   pause: I(<><rect x="12" y="10" width="8" height="28" rx="3" fill="currentColor" /><rect x="28" y="10" width="8" height="28" rx="3" fill="currentColor" /></>),
@@ -89,6 +95,8 @@ const ICONS = {
 const Txt = ({ t, cls = '' }: { t: string | number; cls?: string }) => { const str = String(t); const w = Math.max(20, str.length * 11 + 8); return <svg className={`ss-txt ${cls}`} viewBox={`0 0 ${w} 26`} style={{ width: `${w / 26}em` }} aria-hidden focusable="false"><text x={w / 2} y="19" textAnchor="middle">{str}</text></svg>; };
 const bars = (n: number) => I(<>{[0, 1, 2].map((i) => <rect key={i} x={8 + i * 12} y={34 - i * 10} width="8" height={8 + i * 10} rx="2" fill="currentColor" opacity={i < n ? 1 : 0.25} />)}</>);
 
+// 973: a shop glove's price in Arcade Coins (1 coin for every 100 slaps it unlocks at)
+const coinPrice = (g: Glove) => Math.max(1, Math.ceil(g.price / 100));
 const fmt = (s: number) => { const t = Math.max(0, Math.ceil(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
 export default function SkySlap() {
@@ -418,15 +426,36 @@ export default function SkySlap() {
   };
   const endStick = () => { stickId.current = null; setKnob({ x: 0, y: 0 }); game.current?.setMove(0, 0); };
 
+  // 973: Arcade Coins, bought with real bank money in the Coin Shop, buy a glove right away
+  const aCoins = useArcadeCoins(studentId);
+  const [shop, setShop] = useState(false);
+  const bank = student?.coins ?? 0;
+  const buyPack = (n: number) => {
+    const r = buyArcadeCoins(studentId, n, 'Sky Slap');
+    const cost = formatMoney(packPriceCents(n));
+    if (r === 'ok') { say(`You bought ${n} Arcade Coins for ${cost} from your bank.`); playCashRegister(); }
+    else if (r === 'poor') say(`${n} coins cost ${cost}, and your bank has ${formatMoney(bank)}. Earn more by answering questions.`);
+    else if (r === 'play') say('Coins can only be bought with real bank money, and Play mode is on.');
+    else say('Sign in as a student to buy coins.');
+  };
+  const coinBuy = (g: Glove) => {
+    if (save.owned.includes(g.id) || g.badge || g.hidden) return;
+    if (aCoins < coinPrice(g)) { setShop(true); say(`${g.name} costs ${coinPrice(g)} Arcade Coins. You have ${aCoins}. Buy more coins in the Coin Shop.`); return; }
+    if (!spendArcadeCoins(studentId, coinPrice(g), 'Sky Slap', g.name)) return;
+    give(g); say(`You bought ${g.name} with ${coinPrice(g)} Arcade Coins. It is on your hand now.`);
+  };
   const buy = (g: Glove) => {
     if (save.owned.includes(g.id) || g.badge || g.hidden || save.slaps < g.price) return;
+    give(g);
+    say(`You got ${g.name}. It is on your hand now, and you kept all your slaps.`);
+  };
+  const give = (g: Glove) => {
     persist((s) => {
       const owned = [...s.owned, g.id]; const badges = [...s.badges];
       if (owned.length >= 10 && !badges.includes('collector')) badges.push('collector');
       const l = (s.loadout ?? [s.equipped]).filter((x) => x !== g.id); const loadout = l.length >= 3 ? [g.id, ...l.slice(0, 2)] : [g.id, ...l];
       return { ...s, owned, equipped: g.id, badges, loadout }; // 946: slaps are a score, not money: getting a glove keeps them
     });
-    say(`You got ${g.name}. It is on your hand now, and you kept all your slaps.`);
   };
   const equip = (g: Glove) => { if (save.owned.includes(g.id)) persist((s) => { const l = (s.loadout ?? [s.equipped]).filter((x) => x !== g.id); return { ...s, equipped: g.id, loadout: [g.id, ...l].slice(0, 3) }; }); };
 
@@ -466,6 +495,7 @@ export default function SkySlap() {
             <LeaveButton plain icon={ICONS.leave} onLeave={leave} note="Your slaps, gloves and badges are saved on this iPad, and your right answers are paid." />
             <h1 className="ss-title">Sky Slap</h1>
             <span className="ss-pill ss-slaps">{save.slaps.toLocaleString()} slaps</span>
+            <button type="button" className="btn ss-btn ss-acoins" aria-label={`${aCoins} Arcade Coins. Open the Coin Shop.`} onClick={() => setShop(true)}>{ICONS.acoin}<b>{aCoins.toLocaleString()}</b></button>
             <span className={`ss-pill${learn ? ' ss-learn' : ''}`}>{learn ? 'Learn mode' : 'Play mode'}</span>
             <button type="button" className={`btn ss-btn ss-playtest${real.playTest ? ' on' : ''}`} aria-pressed={!!real.playTest} aria-label={real.playTest ? 'Play Test is on: every glove and badge is unlocked for testing. Tap to turn it off.' : 'Play Test: unlock every glove and badge for testing'}
               onClick={() => { const on = !real.playTest; persist((s) => ({ ...s, playTest: on })); say(on ? 'Play Test is on. Every glove and badge is unlocked for testing.' : 'Play Test is off. Back to your own gloves.'); }}>Play Test</button>
@@ -647,6 +677,9 @@ export default function SkySlap() {
                   : save.owned.includes(sel.id) ? <button type="button" className="btn btn-primary ss-wide" aria-label="Put it on" onClick={() => equip(sel)}>{ICONS.glove}</button>
                   : sel.badge ? <p className="ss-need">Earn the {BADGES.find((b) => b.id === sel.badge)?.name} badge to unlock it: {BADGES.find((b) => b.id === sel.badge)?.rule}</p>
                   : <button type="button" className="btn btn-primary ss-wide" aria-label={save.slaps < sel.price ? `Unlocks at ${sel.price} slaps. You need ${sel.price - save.slaps} more.` : `Get it. It unlocks at ${sel.price} slaps, and you keep your slaps.`} disabled={save.slaps < sel.price} onClick={() => buy(sel)}>{save.slaps < sel.price ? ICONS.padlock : ICONS.cart}{ICONS.coin}<Txt t={sel.price} /></button>}
+                {!save.owned.includes(sel.id) && !sel.badge && !sel.hidden && (
+                  <button type="button" className="btn ss-wide ss-coinbuy" aria-label={`Buy it now for ${coinPrice(sel)} Arcade Coins. You have ${aCoins}.`} onClick={() => coinBuy(sel)}>{ICONS.cart}{ICONS.acoin}<Txt t={coinPrice(sel)} /></button>
+                )}
               </aside>
               )}
             </div>
@@ -822,6 +855,28 @@ export default function SkySlap() {
               <button type="button" className="btn btn-lg ss-icon-btn" aria-label="Listen" onClick={() => speak(newsLine, tts)}>{ICONS.listen}</button>
               <button type="button" className="btn btn-lg ss-icon-btn" aria-label="See the gloves" onClick={() => closeNews(true)}>{ICONS.glove}</button>
               <button type="button" className="btn btn-primary btn-lg ss-icon-btn" aria-label="Got it" onClick={() => closeNews()}>{ICONS.check}</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {shop && !playing && (
+        <div className="ss-over ss-over-top" onClick={(e) => { if (e.target === e.currentTarget) setShop(false); }}>
+          <div className="ss-panel ss-cshop" role="dialog" aria-label="Coin Shop">
+            <h2>{ICONS.acoin} Coin Shop</h2>
+            <p>Turn your bank money into Arcade Coins, then buy any shop glove right away.</p>
+            <div className="ss-cshop-have">
+              <span>{ICONS.bank}<b>{formatMoney(bank)}</b><small>your bank</small></span>
+              <span>{ICONS.acoin}<b>{aCoins.toLocaleString()}</b><small>your coins</small></span>
+            </div>
+            <div className="ss-packs">
+              {COIN_PACKS.map((n) => { const c = packPriceCents(n); return (
+                <button key={n} type="button" className="btn ss-pack" disabled={bank < c} aria-label={`Buy ${n} coins for ${formatMoney(c)}`} onClick={() => buyPack(n)}>
+                  <span className="ss-pack-n">{ICONS.acoin}<b>{n}</b></span><span className="ss-pack-cost">{formatMoney(c)}</span>
+                </button>); })}
+            </div>
+            <div className="ss-panel-actions">
+              <button type="button" className="btn btn-lg ss-icon-btn" aria-label="Listen" onClick={() => speak(`Coin Shop. Your bank has ${formatMoney(bank)}, and you have ${aCoins} Arcade Coins. Buy coins with your bank money, then buy any shop glove right away. Your coins work in every arcade game.`, tts)}>{ICONS.listen}</button>
+              <button type="button" className="btn btn-primary btn-lg ss-icon-btn" aria-label="Done" onClick={() => setShop(false)}>{ICONS.check}</button>
             </div>
           </div>
         </div>

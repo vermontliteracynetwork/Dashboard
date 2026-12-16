@@ -1008,7 +1008,8 @@ export type TransactionKind =
   | 'game-answers'
   | 'streak-chest'
   | 'purchase-freeze'
-  | 'purchase-supernature';
+  | 'purchase-supernature'
+  | 'purchase-arcade'; // 973: bank money turned into Arcade Coins
 
 // A teacher-defined bonus given the moment a student finishes their WHOLE
 // assignment for the day (both Math and Literacy complete) — separate from

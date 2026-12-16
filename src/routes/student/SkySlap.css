@@ -315,3 +315,25 @@
 /* 968: glove filters and stats */
 .ss-sort-seg { margin-left: 8px; }
 .ss-stat { display: block; color: #3a4a78; font-weight: 900; font-size: 0.8rem; }
+
+/* 973: Arcade Coins and the Coin Shop */
+.ss-acoins { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px 4px 8px; border-radius: 999px; background: #fff4d6; color: #6b3a00; font-weight: 900; font-size: 1.1rem; }
+.ss-acoins svg { width: 30px; height: 30px; }
+.ss-coinbuy { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; background: #fff4d6; color: #6b3a00; font-weight: 900; }
+.ss-coinbuy svg { width: 28px; height: 28px; }
+.ss-cshop { width: min(640px, 100%); text-align: center; }
+.ss-cshop h2 { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1.7rem; font-weight: 900; color: #6b3a00; margin: 2px 0 4px; }
+.ss-cshop h2 svg { width: 38px; height: 38px; }
+.ss-cshop p { font-size: 1.1rem; margin: 0 0 12px; }
+.ss-cshop-have { display: flex; justify-content: center; gap: 14px; margin-bottom: 14px; }
+.ss-cshop-have span { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; padding: 8px 16px; border-radius: 16px; background: #f2f5fb; color: #1f2a44; }
+.ss-cshop-have svg { width: 34px; height: 34px; grid-row: span 2; }
+.ss-cshop-have b { font-size: 1.4rem; text-align: left; }
+.ss-cshop-have small { font-size: 0.85rem; opacity: 0.75; text-align: left; }
+.ss-packs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.ss-pack { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 108px; padding: 12px 6px; border-radius: 18px; background: #fff4d6; border: 3px solid #ffb020; color: #6b3a00; }
+.ss-pack:disabled { opacity: 0.45; }
+.ss-pack-n { display: flex; align-items: center; gap: 4px; font-size: 1.6rem; font-weight: 900; }
+.ss-pack-n svg { width: 34px; height: 34px; }
+.ss-pack-cost { font-size: 1.15rem; font-weight: 800; background: #fff; border-radius: 999px; padding: 2px 12px; }
+@media (max-width: 700px) { .ss-packs { grid-template-columns: repeat(2, 1fr); } }

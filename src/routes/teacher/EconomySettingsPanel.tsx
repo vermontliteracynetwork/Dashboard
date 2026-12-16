@@ -47,6 +47,7 @@ export default function EconomySettingsPanel() {
       <p style={{ margin: 0, opacity: 0.8 }}>The numbers behind game pay, the Daily Streak and the Daily Spin. Each one starts at what the app does today. Changes reach students right away.</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14 }}>
         {row('Game pay per right answer', 'Every native game, Quiz Mode and the Gas Pump.', money(draft.perCorrectCents, (c) => set({ perCorrectCents: c })))}
+        {row('Arcade Coins per $1', 'What $1 of bank money buys in the arcade games (Sky Slap gloves first).', count(draft.arcadeCoinsPerDollar, (n) => set({ arcadeCoinsPerDollar: n })))}
         {row('Daily Streak goal', 'Right answers a day to keep the streak.', count(draft.streakGoal, (n) => set({ streakGoal: n })))}
         {row('Streak Freeze price', 'In the Marketplace.', money(draft.freezePriceCents, (c) => set({ freezePriceCents: c })))}
         {row('Day 1 streak chest', 'The one chest on a 1-day streak.', money(draft.dayOneChestCents, (c) => set({ dayOneChestCents: c })))}

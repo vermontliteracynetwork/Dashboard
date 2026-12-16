@@ -13,6 +13,7 @@ export interface EconomySettings {
   spinCashCents: number[]; // Daily Spin cash wedges are picked from these
   cashbackPcts: number[]; // Daily Spin cashback wedge (one is picked each day)
   freezeSpinPct: number; // chance the Daily Spin lands on a Streak Freeze
+  arcadeCoinsPerDollar: number; // 973: Arcade Coins a student gets for $1 of bank money
 }
 
 export const ECONOMY_DEFAULTS: EconomySettings = {
@@ -24,6 +25,7 @@ export const ECONOMY_DEFAULTS: EconomySettings = {
   spinCashCents: [100, 200, 250, 300, 500, 1000],
   cashbackPcts: [3, 5],
   freezeSpinPct: 5,
+  arcadeCoinsPerDollar: 10,
 };
 
 export const ECONOMY_OWNER = 'economy';
@@ -41,6 +43,7 @@ function clean(raw: Partial<EconomySettings> | undefined): EconomySettings {
     spinCashCents: list(r.spinCashCents, ECONOMY_DEFAULTS.spinCashCents),
     cashbackPcts: list(r.cashbackPcts, ECONOMY_DEFAULTS.cashbackPcts),
     freezeSpinPct: Math.min(100, num(r.freezeSpinPct, ECONOMY_DEFAULTS.freezeSpinPct)),
+    arcadeCoinsPerDollar: Math.round(num(r.arcadeCoinsPerDollar, ECONOMY_DEFAULTS.arcadeCoinsPerDollar, 1)),
   };
 }
 
