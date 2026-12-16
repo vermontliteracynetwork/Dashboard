@@ -14,7 +14,7 @@ const WALK = 7;
 const OUT_Y = -28;
 
 type Surf =
-  | { kind: 'disc'; x: number; z: number; r: number; y: number; island: string; until?: number }
+  | { kind: 'disc'; x: number; z: number; r: number; y: number; island: string; until?: number; sx?: number; sz?: number } // sx/sz: 955 tilt (height change per unit)
   | { kind: 'rect'; x0: number; x1: number; z0: number; z1: number; y: number; island: string; until?: number };
 interface Obstacle { x: number; z: number; r: number; until?: number; top?: number }
 
@@ -527,6 +527,8 @@ export class SkySlapGame {
       // 933: two more islands. The Meadow is the biggest of all; Peak Isle sits up high.
       this.island('meadow', 40, 40, 20, 0, '#9bd86a');
       this.island('peak', -40, -40, 9, 6, '#8fd0a0');
+      // 955: the spinning island, up off Lighthouse Isle
+      this.buildSpinner(-46, 40, 4.5, 12, [[-36, 12, 1], [-37.5, 16.5, 2], [-39, 21, 3], [-40.5, 25.5, 4]], '#5bb8ff');
       this.bridge(36, 9.5, 36, 21.5, 0);
       this.bridge(0, -15.5, 0, -27.5, 0);
       this.bridge(15.5, 0, 26.5, 0, 0);
@@ -699,6 +701,8 @@ export class SkySlapGame {
     this.terrace('hangars', -16, 16, 22, 38, 0, '#e5853c');
     this.terrace('ridge', -12, 12, -36, -22, 3, '#f2a058', 6);
     this.tube(-14, 0, -22, 0, 0); this.tube(14, 0, 22, 0, 0); this.tube(0, 14, 0, 22, 0);
+    // 955: the spinning island, up off the crater
+    this.buildSpinner(40, 34, 4, 11, [[34, 13, 1.5], [35.5, 17, 2.7], [37, 21, 3.6]], '#c58bff');
     // stepping rocks up to the ridge, and floating rocks from the crater over to the ridge (parkour)
     this.surfs.push({ kind: 'disc', x: -6, z: -17.5, r: 1.5, y: 1.5, island: 'rock' });
     const step = (x: number, z: number, y: number, r: number) => { this.surfs.push({ kind: 'disc', x, z, r, y, island: 'rock' }); const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.6, 1.2, 7), std('#c8692e')); m.position.set(x, y - 0.6, z); this.scene.add(m); const u = new THREE.Mesh(new THREE.ConeGeometry(r * 0.6, r * 1.4, 7), std('#7a3a1a')); u.rotation.x = Math.PI; u.position.set(x, y - 1.2 - r * 0.7, z); this.scene.add(u); };
@@ -853,7 +857,8 @@ export class SkySlapGame {
     for (const s of this.surfs) {
       if (s.until !== undefined && s.until < this.now) continue;
       const inside = s.kind === 'disc' ? (x - s.x) ** 2 + (z - s.z) ** 2 <= s.r * s.r : x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1;
-      if (inside && s.y <= maxY + 0.6 && (!best || s.y > best.y)) best = { y: s.y, island: s.island };
+      const y = s.kind === 'disc' && (s.sx || s.sz) ? s.y + (x - s.x) * (s.sx ?? 0) + (z - s.z) * (s.sz ?? 0) : s.y; // 955: the tilting island
+      if (inside && y <= maxY + 0.6 && (!best || y > best.y)) best = { y, island: s.island };
     }
     return best;
   }
@@ -1212,6 +1217,7 @@ export class SkySlapGame {
     const lvl = BOT_LEVELS[this.o.botLevel];
     this.tickMovers(dt);
     if (this.rovers.length) this.tickSpace(dt);
+    if (this.spinner) this.tickSpinner(dt);
     this.tickCannon(dt);
     for (const f of this.fighters) {
       if (f.remote) continue;
@@ -1697,6 +1703,42 @@ export class SkySlapGame {
     f.target = null; f.wander = this.localSpot(f); f.think = 1.5 + Math.random() * 1.5;
   }
   private hopHeight() { return 121 / (2 * this.g); }
+  // 955: a big flat round island that turns clockwise and tips toward whoever stands on it; get too near the edge and you slide off.
+  // Floating steps climb up to it, and the cannons can fire you onto it.
+  private spinner: { x: number; z: number; y: number; r: number; surf: Extract<Surf, { kind: 'disc' }>; tilt: THREE.Group; spin: THREE.Group } | null = null;
+  private buildSpinner(x: number, z: number, y: number, r: number, steps: [number, number, number][], rim: string) {
+    const surf: Extract<Surf, { kind: 'disc' }> = { kind: 'disc', x, z, r, y, island: 'spinner', sx: 0, sz: 0 };
+    this.surfs.push(surf);
+    const tilt = new THREE.Group(); tilt.position.set(x, y, z); this.scene.add(tilt);
+    const spin = new THREE.Group(); tilt.add(spin);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 56), std('#ffe9a8', { flatShading: false })); top.position.y = -0.3; spin.add(top);
+    for (let k = 0; k < 8; k++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.999, r * 0.999, 0.62, 56, 1, false, k * Math.PI / 4, Math.PI / 8), std(k % 2 ? rim : '#ffffff', { flatShading: false })); w.position.y = -0.29; spin.add(w); }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.2, 24), std('#ff5a3c')); hub.position.y = 0.05; spin.add(hub);
+    const edge = new THREE.Mesh(new THREE.TorusGeometry(r, 0.18, 8, 64), std('#ffd23f', { metalness: 0.4 })); edge.rotation.x = Math.PI / 2; spin.add(edge);
+    const under = new THREE.Mesh(new THREE.ConeGeometry(r * 0.5, r * 0.9, 16), std('#8a8f98')); under.rotation.x = Math.PI; under.position.y = -0.6 - r * 0.45; tilt.add(under);
+    this.spinner = { x, z, y, r, surf, tilt, spin };
+    const cols = ['yellow', 'blue', 'red', 'green'] as const;
+    steps.forEach(([sx, sz, top], k) => this.block(sx, sz, top, 2, cols[k % 4], 'steps'));
+  }
+  private tickSpinner(dt: number) {
+    const S = this.spinner!; const w = (this.o.calm ? 0.12 : 0.32) * dt;
+    let wx = 0, wz = 0;
+    for (const f of this.fighters) {
+      if (f.out || f.remote || f.island !== 'spinner' || !f.grounded) continue;
+      const dx = f.pos.x - S.x, dz = f.pos.z - S.z;
+      // turn clockwise (seen from above) with the island
+      const c = Math.cos(-w), s = Math.sin(-w);
+      f.pos.x = S.x + dx * c - dz * s; f.pos.z = S.z + dx * s + dz * c; f.yaw -= w;
+      wx += dx / S.r * (f.boss ? 2 : 1); wz += dz / S.r * (f.boss ? 2 : 1);
+      // slide downhill
+      f.pos.x -= (S.surf.sx ?? 0) * 7 * dt; f.pos.z -= (S.surf.sz ?? 0) * 7 * dt;
+    }
+    const tx = THREE.MathUtils.clamp(-wx * 0.06, -0.22, 0.22), tz = THREE.MathUtils.clamp(-wz * 0.06, -0.22, 0.22);
+    S.surf.sx = (S.surf.sx ?? 0) + (tx - (S.surf.sx ?? 0)) * Math.min(1, dt * 1.2);
+    S.surf.sz = (S.surf.sz ?? 0) + (tz - (S.surf.sz ?? 0)) * Math.min(1, dt * 1.2);
+    S.spin.rotation.y -= w;
+    S.tilt.rotation.set(-Math.atan(S.surf.sz ?? 0), 0, Math.atan(S.surf.sx ?? 0), 'XYZ');
+  }
   // 953: Rob, a big heavy boss bot who comes once a round; slap him off for the Little Robs glove
   private robT = 0; private robOn = false; private robOut = false;
   private spawnRob() {
