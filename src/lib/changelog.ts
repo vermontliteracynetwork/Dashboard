@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: '2026-12-16-sky-slap-opponents',
+    date: '2026-12-16',
+    icon: '🖐️',
+    title: 'Sky Slap: pick how many bots',
+    body: 'Pick how many bots you play against: 1v1, Low, Medium, Hard, Pro, Expert, or CHAOS with 50 bots! There is also a Play Test button that unlocks every glove so you can try them all.',
+  },
+  {
     id: '2026-12-16-sky-slap-glove-hall',
     date: '2026-12-16',
     icon: '🖐️',

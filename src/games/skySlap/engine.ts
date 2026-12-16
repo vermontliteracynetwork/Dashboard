@@ -903,7 +903,9 @@ export class SkySlapGame {
       if (this.fighters.some((f) => !f.out && f.pos.distanceTo(p) < 1.6)) continue;
       return p;
     }
-    return new THREE.Vector3(0, 0, 0);
+    // 944: a crowded island (lots of opponents): any open-ish spot away from the middle
+    const a = Math.random() * Math.PI * 2, d = R * (0.4 + Math.random() * 0.6);
+    return new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d);
   }
   private shirt(f: Fighter, color: string) { f.color = color; (f.mats[0] as THREE.MeshStandardMaterial).color.set(color); }
   private tag(f: Fighter, text: string, color: string, y: number) {

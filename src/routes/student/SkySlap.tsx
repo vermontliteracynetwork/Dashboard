@@ -17,7 +17,7 @@ import './SkySlap.css';
 // and names are original. Slap bots off floating sky islands, earn slaps, buy gloves, and answer questions between
 // rounds. iPad landscape first: joystick bottom left, big action buttons bottom right (clear of the main menu).
 
-type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string; askEvery: number; loadout?: string[]; playTest?: boolean };
+type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string; askEvery: number; loadout?: string[]; playTest?: boolean; opponents?: number };
 const FRESH: Save = { slaps: 0, owned: ['classic'], equipped: 'classic', badges: [], botLevel: 'normal', roundSeconds: CONFIG.defaultRound, arena: 'sky', best: 0, played: 0, oofsTotal: 0, askEvery: 90 };
 type Shelf = 'all' | 'owned' | 'hidden';
 type Tab = 'play' | 'live' | 'gloves' | 'badges' | 'credits';
@@ -28,6 +28,11 @@ type Session = { role: 'host' | 'guest'; game: LiveGame; peer: { id: string; nam
 const GOALS = [5, 10, 15];
 // 934: no timed rounds. Questions pop up on a timer the student picks; Live games end by Oofs or by time (3 minutes to start).
 const ASK_EVERY = [30, 60, 90, 120];
+// 944: how many bots you play against at a time (they pop back after an Oof, so the count stays)
+const OPPONENTS: { n: number; label: string; words: string }[] = [
+  { n: 1, label: '1v1', words: 'One on one: just 1 bot' }, { n: 5, label: 'Low', words: 'Low: about 5 bots' }, { n: 10, label: 'Medium', words: 'Medium: about 10 bots' },
+  { n: 15, label: 'Hard', words: 'Hard: about 15 bots' }, { n: 20, label: 'Pro', words: 'Pro: 20 bots' }, { n: 25, label: 'Expert', words: 'Expert: 25 bots' }, { n: 50, label: 'CHAOS', words: 'CHAOS: 50 bots' },
+];
 const LIVE_SECS = [60, 120, 180, 300];
 const secWords = (n: number) => n === 60 ? '1 minute' : n === 120 ? '2 minutes' : n === 180 ? '3 minutes' : n === 300 ? '5 minutes' : `${n} seconds`;
 const liveWords = (g: { arena: ArenaId; team: boolean; byOofs: boolean; goal: number; secs: number }) => `${ARENAS.find((a) => a.id === g.arena)?.name}. ${g.team ? 'Team up against the bots' : 'One against one'}. ${g.byOofs ? `First to ${g.goal} Oofs wins` : `The game ends after ${secWords(g.secs)}`}.`;
@@ -295,7 +300,7 @@ export default function SkySlap() {
     const ar = ARENAS.find((a) => a.id === (L ? L.game.arena : s.arena)) ?? ARENAS[0];
     arenaRef.current = ar.id;
     const net = L ? { role: L.role, team: L.game.team, goal: L.game.goal, byOofs: L.game.byOofs, peer: { name: L.peer.name, glove: L.peer.glove }, roster: L.roster, me: myName, send: L.room.send } : undefined;
-    const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: L ? (L.game.byOofs ? 1e9 : L.game.secs) : 1e9, calm, on: (e) => onEventRef.current(e), owned: realRef.current.owned, played: s.played, oofsTotal: s.oofsTotal });
+    const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.forced ? ar.bots : (s.opponents ?? ar.bots), roundSeconds: L ? (L.game.byOofs ? 1e9 : L.game.secs) : 1e9, calm, on: (e) => onEventRef.current(e), owned: realRef.current.owned, played: s.played, oofsTotal: s.oofsTotal });
     game.current = g;
     if (import.meta.env.DEV) (window as unknown as { __ss?: SkySlapGame }).__ss = g;
     void g.start().then(() => {
@@ -483,6 +488,12 @@ export default function SkySlap() {
                     <span className="ss-label">Bots</span>
                     <div className="ss-seg">
                       {(Object.keys(BOT_LEVELS) as BotLevel[]).map((l) => <button key={l} type="button" className={save.botLevel === l ? 'on' : ''} aria-pressed={save.botLevel === l} aria-label={`${BOT_LEVELS[l].label} bots`} onClick={() => persist((s) => ({ ...s, botLevel: l }))}>{bars(l === 'gentle' ? 1 : l === 'normal' ? 2 : 3)}</button>)}
+                    </div>
+                  </div>
+                  <div className="ss-field">
+                    <span className="ss-label">Opponents</span>
+                    <div className="ss-seg ss-seg-wrap">
+                      {OPPONENTS.map((o) => <button key={o.n} type="button" className={(save.opponents ?? arena.bots) === o.n ? 'on' : ''} aria-pressed={(save.opponents ?? arena.bots) === o.n} aria-label={o.words} onClick={() => { persist((s) => ({ ...s, opponents: o.n })); say(o.words); }}><Txt t={o.label} /></button>)}
                     </div>
                   </div>
                   <div className="ss-field">
