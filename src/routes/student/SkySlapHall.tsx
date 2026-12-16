@@ -6,6 +6,7 @@ import type { Glove } from '../../games/skySlap/data';
 // the bottom to take one out. Our own hall: white stands, a gold carpet edge, sky windows and a glowing gate.
 
 const GAP = 240; // distance between stands along the hall
+const AHEAD = 200; // 966: the row you are on stands this far in front of you, so it is always in full view
 const SIDE = 250; // how far a stand is from the middle of the path
 
 export default function GloveHall(props: {
@@ -16,7 +17,7 @@ export default function GloveHall(props: {
 }) {
   const { gloves, picked, thumb } = props;
   const rows = Math.ceil(gloves.length / 2);
-  const maxZ = Math.max(0, (rows - 2) * GAP);
+  const maxZ = Math.max(0, (rows - 1) * GAP); // 966: you can walk right up to the last row
   const [z, setZ] = useState(0);
   const clamp = (v: number) => Math.max(0, Math.min(maxZ, v));
   const drag = useRef<{ id: number; y: number; z: number; moved: boolean } | null>(null);
@@ -39,13 +40,13 @@ export default function GloveHall(props: {
           <div className="ss-hall-floor" style={{ height: `${rows * GAP + 1600}px`, transform: `translateZ(${700 - z}px) rotateX(-90deg)`, backgroundPosition: `0 ${-z}px, 0 0` }} />
           <div className="ss-hall-gate" style={{ transform: `translate3d(-50%, 0, ${-(rows * GAP + 300)}px)` }} />
           {shown.map(({ g, row, side }) => {
-            const d = row * GAP - z; if (d < -200 || d > 2800) return null;
+            const d = row * GAP - z; if (d < -AHEAD + 20 || d > 2800) return null;
             const on = picked.includes(g.id);
             return (
               <button key={g.id} type="button" data-gid={g.id} tabIndex={0} aria-pressed={on}
                 aria-label={`${g.name}. ${on ? 'In your 3. Tap to take it out.' : 'Tap to put it in your 3.'}`}
                 className={`ss-stand${on ? ' on' : ''}`}
-                style={{ transform: `translate3d(calc(-50% + ${side * SIDE}px), 0, ${-row * GAP}px) rotateY(${side * -24}deg)` }}
+                style={{ transform: `translate3d(calc(-50% + ${side * SIDE}px), 0, ${-row * GAP - AHEAD}px) rotateY(${side * -24}deg)` }}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); props.onToggle(g.id); } }}>
                 <span className="ss-stand-glove">{thumb(g)}</span>
                 <span className="ss-stand-base"><b>{g.name}</b></span>
@@ -61,8 +62,9 @@ export default function GloveHall(props: {
         <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Listen" onClick={props.onListen}>{props.icons.listen}</button>
       </header>
       <div className="ss-hall-walk">
-        <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Walk forward" disabled={z >= maxZ} onClick={() => setZ((v) => clamp(v + GAP * 2))}>{props.icons.up}</button>
-        <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Walk back" disabled={z <= 0} onClick={() => setZ((v) => clamp(v - GAP * 2))}>{props.icons.down}</button>
+        <span className="ss-hall-count" aria-live="polite">{(() => { const a = Math.round(z / GAP) * 2 + 1, b = Math.min(gloves.length, a + 1); return a === b ? `${a} of ${gloves.length}` : `${a}-${b} of ${gloves.length}`; })()}</span>
+        <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Walk forward" disabled={z >= maxZ} onClick={() => setZ((v) => clamp(Math.round(v / GAP) * GAP + GAP))}>{props.icons.up}</button>
+        <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Walk back" disabled={z <= 0} onClick={() => setZ((v) => clamp(Math.round(v / GAP) * GAP - GAP))}>{props.icons.down}</button>
       </div>
       <footer className="ss-hall-bar">
         <div key={shake} className={`ss-hall-slots${shake ? ' shake' : ''}`}>
