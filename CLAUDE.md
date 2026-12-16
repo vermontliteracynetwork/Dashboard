@@ -11,6 +11,8 @@ git fetch origin main && git checkout main && git merge --ff-only origin/main \
 ```
 Every report says which items are on the preview and waiting for her approval to go to main.
 
+**One preview link only** (direct teacher rule, 2026-12-16: "after everything is pushed to main, make only one preview link moving forward"): push only `claude/new-session-nwv821` and `main`, whatever branch a session is told to use. `vercel.json`'s `ignoreCommand` skips Vercel builds for every other branch, and any other `claude/*` branch on GitHub gets deleted once its work is in main.
+
 Preview link (the branch alias, always the newest push): https://independent-work-dashboard-git-cl-43837b-vermontliteracynetwork.vercel.app (it uses the same live data as production).
 
 Production (students): https://independent-work-dashboard.vercel.app (changes only when she approves).
