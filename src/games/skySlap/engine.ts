@@ -29,6 +29,8 @@ export interface Fighter {
   mark: THREE.Vector3 | null; markAt: number;
   // bot brain
   target: Fighter | null; think: number; wander: THREE.Vector3 | null; react: number;
+  // 951: thrown by a launch pad (bots can't slap you); 963/964: stuck watch
+  padT: number; stuckT: number; stuckX: number; stuckZ: number;
   // look
   group: THREE.Group; body: THREE.Mesh; head: THREE.Mesh; arm: THREE.Group; gloveMesh: THREE.Group; rock: THREE.Mesh; shadow: THREE.Mesh; ring?: THREE.Mesh; zz?: THREE.Sprite; mats: THREE.Material[];
   swing: number; island: string;
@@ -490,7 +492,7 @@ export class SkySlapGame {
     const t = new THREE.Group(); t.position.set(x, y, z);
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * size, 0.4 * size, 2.4 * size, 8), new THREE.MeshStandardMaterial({ color: '#7a5233' })); trunk.position.y = 1.2 * size; t.add(trunk);
     const leaves = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 * size, 0), new THREE.MeshStandardMaterial({ color: leaf, flatShading: true })); leaves.position.y = 3.2 * size; t.add(leaves);
-    this.scene.add(t); this.obstacles.push({ x, z, r: 0.55 * size });
+    this.scene.add(t); this.obstacles.push({ x, z, r: 0.55 * size, top: y + 4.9 * size });
     this.props.push({ kind: 'tree', x, y, z, obj: t, hits: 0, wob: 0, done: false, tilt: 0 });
     return t;
   }
@@ -532,7 +534,7 @@ export class SkySlapGame {
       // bell frame
       const bg = new THREE.Group(); bg.position.set(0, 0, -38);
       const postM = new THREE.MeshStandardMaterial({ color: '#7a5233' });
-      for (const s of [-1.8, 1.8]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 0.4), postM); p.position.set(s, 2.1, 0); bg.add(p); this.obstacles.push({ x: s, z: -38, r: 0.4 }); }
+      for (const s of [-1.8, 1.8]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 0.4), postM); p.position.set(s, 2.1, 0); bg.add(p); this.obstacles.push({ x: s, z: -38, r: 0.4, top: 4.4 }); }
       const beam = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.4, 0.5), postM); beam.position.y = 4.2; bg.add(beam);
       const swing = new THREE.Group(); swing.position.y = 4;
       const pts = [new THREE.Vector2(0.05, 0), new THREE.Vector2(0.5, -0.2), new THREE.Vector2(0.7, -1), new THREE.Vector2(1.1, -1.8), new THREE.Vector2(1.15, -1.95), new THREE.Vector2(0, -1.95)];
@@ -543,7 +545,7 @@ export class SkySlapGame {
       const lh = new THREE.Group(); lh.position.set(-37, 0, -2);
       for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(1.4 - i * 0.15, 1.5 - i * 0.15, 1.6, 20), new THREE.MeshStandardMaterial({ color: i % 2 ? '#ffffff' : '#e53935' })); s.position.y = 0.8 + i * 1.6; lh.add(s); }
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12), new THREE.MeshStandardMaterial({ color: '#fff6a8', emissive: '#ffd23f', emissiveIntensity: 0.9 })); lamp.position.y = 7.2; lh.add(lamp);
-      this.scene.add(lh); this.obstacles.push({ x: -37, z: -2, r: 1.6 });
+      this.scene.add(lh); this.obstacles.push({ x: -37, z: -2, r: 1.6, top: 8.1 });
       // the hiding snail (behind the lighthouse, on the far side)
       const sn = new THREE.Group(); sn.position.set(-41.5, 0, 3.5);
       const shell = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.16, 8, 16), new THREE.MeshStandardMaterial({ color: '#c97b3a' })); shell.position.y = 0.4; sn.add(shell);
@@ -616,7 +618,7 @@ export class SkySlapGame {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.4, 8), std('#9aa3b5')); post.position.y = 0.7; g.add(post);
     const panel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.5), std('#1d3a8a', { metalness: 0.5, roughness: 0.3, emissive: '#0d1f55', emissiveIntensity: 0.4 })); panel.position.y = 1.45; panel.rotation.x = -0.5; g.add(panel);
     for (let i = -1; i <= 1; i++) { const line = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 1.52), std('#c9d2e3')); line.position.set(i * 0.65, 1.46, 0); line.rotation.x = -0.5; g.add(line); }
-    this.scene.add(g); this.obstacles.push({ x, z, r: 0.6 });
+    this.scene.add(g); this.obstacles.push({ x, z, r: 0.6, top: y + 1.8 });
   }
   private crate(x: number, z: number, y: number, color: string, size = 1.2) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = Math.random() * 0.6;
@@ -638,7 +640,7 @@ export class SkySlapGame {
     const flame = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.4, 12), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.85 })); flame.rotation.x = Math.PI; flame.position.y = 0.55; flame.name = 'flame'; g.add(flame);
     // rails out to the pad edge
     for (const s of [-0.7, 0.7]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 9), std('#9aa3b5', { metalness: 0.5 })); rail.position.set(s, 0.06, 7.5); g.add(rail); }
-    this.scene.add(g); this.obstacles.push({ x, z, r: 1.5 });
+    this.scene.add(g); this.obstacles.push({ x, z, r: 1.5, top: y + 10.4 });
     this.rocketObj = g;
   }
   private rocketObj: THREE.Group | null = null;
@@ -650,7 +652,8 @@ export class SkySlapGame {
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, 0.2), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); lamp.position.set(0, 2.85, 3.55); g.add(lamp);
     this.scene.add(g);
     const c = Math.cos(rot), s = Math.sin(rot);
-    for (const k of [-2.4, 0, 2.4]) this.obstacles.push({ x: x + s * k, z: z + c * k, r: 2.6 });
+    // 960: solid all the way up, and you can stand on the round roof
+    for (const k of [-2.4, 0, 2.4]) { this.obstacles.push({ x: x + s * k, z: z + c * k, r: 2.6, top: y + 3 }); this.surfs.push({ kind: 'disc', x: x + s * k, z: z + c * k, r: 1.9, y: y + 3, island: 'hangar' }); }
   }
   private lander(x: number, z: number, y: number) {
     const g = new THREE.Group(); g.position.set(x, y, z);
@@ -658,7 +661,7 @@ export class SkySlapGame {
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.1, 0.8, 8), std('#f4f6fb')); top.position.y = 2.75; g.add(top);
     const dish = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2.5), std('#ffffff', { side: THREE.DoubleSide })); dish.rotation.x = 2.3; dish.position.set(0.4, 3.6, 0); g.add(dish);
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.9, 6), std('#9aa3b5')); l.position.set(Math.cos(a) * 1.25, 0.85, Math.sin(a) * 1.25); l.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45); g.add(l); const f = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 10), std('#9aa3b5')); f.position.set(Math.cos(a) * 1.65, 0.04, Math.sin(a) * 1.65); g.add(f); }
-    this.scene.add(g); this.obstacles.push({ x, z, r: 1.4 });
+    this.scene.add(g); this.obstacles.push({ x, z, r: 1.4, top: y + 3.15 }); this.surfs.push({ kind: 'disc', x, z, r: 0.9, y: y + 3.15, island: 'lander' });
   }
   private truck(x: number, z: number, y: number, rot: number, rover = false) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot;
@@ -670,7 +673,8 @@ export class SkySlapGame {
     const n = rover ? 3 : 2;
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 12), std('#2a2f45')); w.rotation.z = Math.PI / 2; w.position.set(s * 0.85, 0.4, (rover ? -0.7 + i * 0.7 : -0.8 + i * 1.6)); g.add(w); }
     this.scene.add(g);
-    const ob = { x, z, r: 1.2 }; this.obstacles.push(ob);
+    const ob = { x, z, r: 1.2, top: y + (rover ? 2.9 : 1.85) }; this.obstacles.push(ob);
+    if (!rover) this.surfs.push({ kind: 'disc', x, z, r: 1, y: y + 1.85, island: 'truck' });
     return { g, ob };
   }
   private buildSpace() {
@@ -742,11 +746,19 @@ export class SkySlapGame {
     const ray = new THREE.Raycaster();
     for (const [id, x, z, r] of P) {
       const wx = O.x + x * S, wz = O.z + z * S;
-      ray.set(new THREE.Vector3(wx, 200, wz), new THREE.Vector3(0, -1, 0));
-      const hit = ray.intersectObject(g, true)[0];
+      // 965: look around the planet for its real top, so you stand on it (never inside it) and the pads sit on the top layer
+      let hit: THREE.Vector3 | null = null; const R = r * S;
+      for (let ix = -2; ix <= 2; ix++) for (let iz = -2; iz <= 2; iz++) {
+        const sx = wx + ix * R * 0.12, sz = wz + iz * R * 0.12;
+        ray.set(new THREE.Vector3(sx, 200, sz), new THREE.Vector3(0, -1, 0));
+        const h = ray.intersectObject(g, true)[0];
+        if (h && (!hit || h.point.y > hit.y)) hit = h.point.clone();
+      }
       if (!hit) continue;
-      top[id] = new THREE.Vector3(wx, hit.point.y, wz);
-      this.surfs.push({ kind: 'disc', x: wx, z: wz, r: Math.max(2.4, r * S * 0.6), y: hit.point.y, island: id });
+      top[id] = hit;
+      this.surfs.push({ kind: 'disc', x: hit.x, z: hit.z, r: Math.max(2.4, R * 0.6), y: hit.y, island: id });
+      // 965: the planet is solid: you can't fall into it or walk through it
+      this.obstacles.push({ x: hit.x, z: hit.z, r: R * 0.85, top: hit.y });
     }
     const hop = (from: THREE.Vector3, to: THREE.Vector3, edge = 1.5) => this.hopPad(from, to, edge);
     const base = new THREE.Vector3(-2, 0, 9);
@@ -759,9 +771,19 @@ export class SkySlapGame {
   private hopPad(from: THREE.Vector3, to: THREE.Vector3, edge = 1.5, T = 1.8) {
     const d = new THREE.Vector3(to.x - from.x, 0, to.z - from.z).normalize();
     const px = from.x + d.x * edge, pz = from.z + d.z * edge;
+    // 965: the planets are solid now, so pick a flight time whose arc goes over every planet in the way
+    const clear = (t: number) => {
+      const vy = (to.y - from.y) / t + 0.5 * this.g * t;
+      for (let i = 1; i < 40; i++) {
+        const u = (i / 40) * t, x = px + (to.x - px) * (u / t), z = pz + (to.z - pz) * (u / t), y = from.y + vy * u - 0.5 * this.g * u * u;
+        for (const ob of this.obstacles) if (ob.top !== undefined && Math.hypot(x - ob.x, z - ob.z) < ob.r + 0.45 && y < ob.top - 0.25 && y > ob.top - 12) return false;
+      }
+      return true;
+    };
+    for (let t = T; t <= T + 2.5; t += 0.1) if (clear(t)) { T = t; break; }
     this.pad(px, pz, from.y, (to.x - px) / T, (to.z - pz) / T, (to.y - from.y) / T + 0.5 * this.g * T);
-    this.pads[this.pads.length - 1].r = 0.9;
-    this.pads[this.pads.length - 1].mesh.scale.set(0.65, 1, 0.65);
+    this.pads[this.pads.length - 1].r = 1.1; // 965: a bit bigger so it always catches you
+    this.pads[this.pads.length - 1].mesh.scale.set(0.75, 1, 0.75);
   }
   // Make a model something you can stand on: look straight down on a grid and keep the upward facing spots as floor.
   private landable(obj: THREE.Object3D, id: string, cell = 1) {
@@ -858,7 +880,7 @@ export class SkySlapGame {
       id, name, isPlayer, glove: g, color, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, grounded: true, move: { x: 0, z: 0 },
       cool: 0, abilityCool: 0, ragdoll: 0, frozen: 0, slow: 0, grace: 2, out: false, respawnIn: 0, lastHitBy: null, lastHitAt: -99,
       boost: 0, fly: 0, stone: false, snooze: 0, tall: 0, fade: 0, float: 0, granite: 0, champ: 0, dash: 0, dashSpeed: 0, twirl: 0, mark: null, markAt: 0,
-      target: null, think: 0, wander: null, react: 0,
+      target: null, think: 0, wander: null, react: 0, padT: 0, stuckT: 0, stuckX: 0, stuckZ: 0,
       group, body, head, arm, gloveMesh: gl, rock, shadow, ring, zz, mats: [mat, skin], swing: 0, island: 'main',
       st: {}, by: {}, rdir: new THREE.Vector3(1, 0, 0), hoverY: 0, hideAs: '', ang: 0, carryPow: 50, spdN: 2,
       temp: 0, team: null, decoy: false, gone: false,
@@ -1103,6 +1125,7 @@ export class SkySlapGame {
 
   private hit(a: Fighter, o: Fighter, scale: number, quiet: boolean) {
     if (this.friends(a, o)) return;
+    if (o.padT > 0 && !a.isPlayer && !a.remote) return; // 951
     let power = a.glove.power * scale;
     if (!a.isPlayer) power *= BOT_LEVELS[this.o.botLevel].slapPower;
     if (a.glove.ability === 'lucky') power *= [0.4, 0.7, 1, 1.3, 2.2][Math.floor(Math.random() * 5)];
@@ -1147,6 +1170,7 @@ export class SkySlapGame {
 
   private knock(o: Fighter, dx: number, dz: number, power: number, by: Fighter | null, force = false): boolean {
     if (by && by === o) return false; // 948: your own powers never push or move you
+    if (by && !by.isPlayer && !by.remote && o.padT > 0) return false; // 951: bots can't knock you while a launch pad throws you
     if (o.remote) { this.o.net?.send('hit', { to: o.nid, by: by?.nid ?? '', dx, dz, p: power, f: force }); return true; }
     if (o.stone || o.granite > 0 || this.S(o, 'gold') || this.S(o, 'megarock')) return false;
     if (!force && (this.S(o, 'carry') || this.S(o, 'swing') || this.S(o, 'jockey'))) return false;
@@ -1190,7 +1214,7 @@ export class SkySlapGame {
         if (f.respawnIn > 0) { f.respawnIn -= dt; if (f.respawnIn <= 0) this.respawn(f); }
         continue;
       }
-      for (const k of ['cool', 'abilityCool', 'fly', 'ragdoll', 'frozen', 'slow', 'grace', 'boost', 'tall', 'fade', 'float', 'granite', 'champ', 'twirl', 'swing'] as const) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
+      for (const k of ['cool', 'abilityCool', 'fly', 'ragdoll', 'frozen', 'slow', 'grace', 'boost', 'tall', 'fade', 'float', 'granite', 'champ', 'twirl', 'swing', 'padT'] as const) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
       if (f.snooze > 0) { f.snooze -= dt; if (f.snooze <= 0) { f.snooze = 0; f.boost = 2; } }
       for (const k in f.st) { const v = f.st[k]; if (v > 0) { f.st[k] = Math.max(0, v - dt); if (f.st[k] === 0) this.endStatus(f, k); } }
       if (f.temp > 0) { f.temp -= dt; if (f.temp <= 0) { this.puff(f.pos); this.removeFighter(f); continue; } }
@@ -1242,7 +1266,7 @@ export class SkySlapGame {
       }
       f.pos.addScaledVector(f.vel, dt);
       // obstacles
-      for (const ob of this.obstacles) { if (ob.until !== undefined && ob.until < this.now) continue; const dx = f.pos.x - ob.x, dz = f.pos.z - ob.z, d = Math.hypot(dx, dz), min = ob.r + 0.45; if (d < min && d > 0.0001 && f.pos.y < (ob.top ?? 4) - 0.25 && f.pos.y > (ob.top === undefined ? -99 : (ob.top - 12))) { f.pos.x = ob.x + (dx / d) * min; f.pos.z = ob.z + (dz / d) * min; } }
+      for (const ob of this.obstacles) { if (ob.until !== undefined && ob.until < this.now) continue; const dx = f.pos.x - ob.x, dz = f.pos.z - ob.z, d = Math.hypot(dx, dz), min = ob.r + 0.45; if (d < min && d > 0.0001 && f.pos.y < (ob.top ?? 4) - 0.25 && prevY < (ob.top ?? 4) - 0.25 && f.pos.y > (ob.top === undefined ? -99 : (ob.top - 12))) { f.pos.x = ob.x + (dx / d) * min; f.pos.z = ob.z + (dz / d) * min; } }
       // ground
       const s = this.surfaceAt(f.pos.x, f.pos.z, prevY);
       if (s && f.pos.y <= s.y && prevY >= s.y - 0.5) {
@@ -1252,14 +1276,20 @@ export class SkySlapGame {
           if (this.stats.visited.size === ISLES.length) this.o.on({ type: 'badge', id: 'cloud_hopper' });
         }
       } else f.grounded = false;
+      if (f.grounded) f.padT = 0;
       if (f.grounded && wasAir && this.S(f, 'slam')) { f.st.slam = 0; this.shock(f, 4.5, 50); }
       if (f === this.player && this.flying) { f.twirl = Math.max(f.twirl, 0.1); this.trailT -= dt; if (this.trailT <= 0) { this.trailT = 0.07; this.puff(f.pos.clone().setY(f.pos.y + 0.8)); } if (f.grounded) this.landed(f); }
       if (f.grounded && this.S(f, 'pogo') && can) { if (wasAir) this.shock(f, 2.8, 30); f.vel.y = 10; f.grounded = false; f.pos.y += 0.02; }
       this.contactFx(f);
       // jump pads
       if (f.grounded) for (const pd of this.pads) if (Math.hypot(f.pos.x - pd.x, f.pos.z - pd.z) < pd.r && Math.abs(f.pos.y - pd.mesh.position.y) < 0.6) {
-        f.vel.set(pd.vx, pd.vy, pd.vz); f.fly = 1.3; f.grounded = false; f.pos.y += 0.1; f.yaw = Math.atan2(pd.vx, pd.vz); f.ragdoll = 0; if (f.isPlayer) sfx.boing();
+        f.vel.set(pd.vx, pd.vy, pd.vz); f.fly = 1.3; f.padT = 4; f.grounded = false; f.pos.y += 0.1; f.yaw = Math.atan2(pd.vx, pd.vz); f.ragdoll = 0; if (f.isPlayer) sfx.boing();
       }
+      // 963/964: trying to move but not getting anywhere? Pop up out of whatever you're stuck in
+      if ((mx || mz) && f.fly <= 0 && f.dash <= 0) {
+        f.stuckT += dt;
+        if (f.stuckT >= 0.9) { if (Math.hypot(f.pos.x - f.stuckX, f.pos.z - f.stuckZ) < 0.35) this.unstick(f); f.stuckT = 0; f.stuckX = f.pos.x; f.stuckZ = f.pos.z; }
+      } else { f.stuckT = 0; f.stuckX = f.pos.x; f.stuckZ = f.pos.z; }
       if (f.pos.y < OUT_Y) this.fall(f);
     }
     this.fighters = this.fighters.filter((f) => !f.gone);
@@ -1364,7 +1394,7 @@ export class SkySlapGame {
     const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.8, 3, 16), std('#e53935', { metalness: 0.2 })); tube.rotation.x = Math.PI / 2; tube.position.z = 0.9; barrel.add(tube);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.14, 8, 18), std('#ffd23f', { metalness: 0.5 })); rim.position.z = 2.4; barrel.add(rim);
     for (const zz of [0.2, 1.4]) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.08, 6, 18), std('#ffffff')); b.position.z = zz; barrel.add(b); }
-    this.scene.add(g); this.obstacles.push({ x, z, r: 1.1 });
+    this.scene.add(g); this.obstacles.push({ x, z, r: 1.1, top: y + 2 });
     this.launchers.push({ x, y, z, obj: g, pivot, barrel, recoil: 0 });
   }
   private mover(cx: number, cz: number, top: number, ax: number, az: number, sp: number, color: 'yellow' | 'blue' | 'red' | 'green') {
@@ -1596,14 +1626,15 @@ export class SkySlapGame {
   private brain(f: Fighter, dt: number, speed: number, targetsStudent: number) {
     f.think -= dt; f.react -= dt;
     if (f.decoy) { f.move.x = 0; f.move.z = 0; return; }
-    const alive = (o: Fighter | null) => !!o && !o.out && !o.gone && !this.sneaky(o) && !this.friends(f, o);
+    const alive = (o: Fighter | null) => !!o && !o.out && !o.gone && o.padT <= 0 && !this.sneaky(o) && !this.friends(f, o);
     if (f.team) {
       // a helper made by a glove: chase the nearest foe, or stay near its owner
       if (f.think <= 0 || !alive(f.target)) { f.think = 0.5; const t = this.nearestFoe(f, 24); f.target = alive(t) ? t : null; }
       this.chase(f, alive(f.target) ? f.target!.pos : f.team.pos, alive(f.target), speed);
       return;
     }
-    if (f.think <= 0 || !alive(f.target)) {
+    // 964: a bot that is wandering keeps going where it chose until it thinks again (it used to pick a new spot every frame and twitch)
+    if (f.think <= 0 || (f.target && !alive(f.target))) {
       f.think = 0.8 + Math.random() * 1.2;
       const p = this.player;
       const decoy = this.fighters.find((o) => o.decoy && !o.out && !o.gone && this.flatDist(f, o) < 25);
@@ -1641,8 +1672,36 @@ export class SkySlapGame {
       const nx = f.pos.x + Math.sin(a) * look, nz = f.pos.z + Math.cos(a) * look;
       const s = this.surfaceAt(nx, nz, f.pos.y);
       if (s && Math.abs(s.y - f.pos.y) < 0.5) { f.move.x = Math.sin(a) * 0.9; f.move.z = Math.cos(a) * 0.9; return; }
+      // 949/964: a step up (a block, a crate): hop onto it
+      if (s && s.y > f.pos.y && s.y - f.pos.y < this.hopHeight() - 0.3) { f.move.x = Math.sin(a) * 0.9; f.move.z = Math.cos(a) * 0.9; if (f.grounded && f.ragdoll <= 0) { f.vel.y = 11; f.grounded = false; } return; }
     }
-    f.wander = null; f.target = null; f.think = 0.3;
+    // 964: no way forward from this edge: turn around and walk somewhere this island can reach, instead of twitching at the edge
+    f.target = null; f.wander = this.localSpot(f); f.think = 1.5 + Math.random() * 1.5;
+  }
+  private hopHeight() { return 121 / (2 * this.g); }
+  /** 964: a spot on the ground a few steps away that a bot can walk to. */
+  private localSpot(f: Fighter): THREE.Vector3 | null {
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * Math.PI * 2, d = 3 + Math.random() * 6;
+      const x = f.pos.x + Math.sin(a) * d, z = f.pos.z + Math.cos(a) * d;
+      const s = this.surfaceAt(x, z, f.pos.y), m = this.surfaceAt(f.pos.x + Math.sin(a) * d / 2, f.pos.z + Math.cos(a) * d / 2, f.pos.y);
+      if (s && m && Math.abs(s.y - f.pos.y) < 0.5 && Math.abs(m.y - f.pos.y) < 0.5) return new THREE.Vector3(x, s.y, z);
+    }
+    return null;
+  }
+  /** 963/964: someone trying to move but stuck. Inside something with a top: stand on the top. A bot: pick somewhere new to go. */
+  private unstick(f: Fighter) {
+    const s = this.surfaceAt(f.pos.x, f.pos.z, f.pos.y + 6);
+    if (s && s.y > f.pos.y + 0.3) { f.pos.y = s.y + 0.02; f.vel.set(0, 0, 0); f.grounded = true; f.island = s.island; this.puff(f.pos); return; }
+    for (const ob of this.obstacles) {
+      if (ob.until !== undefined && ob.until < this.now) continue;
+      const d = Math.hypot(f.pos.x - ob.x, f.pos.z - ob.z);
+      if (d < ob.r + 0.5 && ob.top !== undefined && ob.top > f.pos.y && ob.top - f.pos.y < this.hopHeight() + 0.5) {
+        const t = this.surfaceAt(ob.x, ob.z, ob.top);
+        if (t && Math.abs(t.y - ob.top) < 0.3) { f.pos.set(ob.x, t.y + 0.02, ob.z); f.vel.set(0, 0, 0); f.grounded = true; f.island = t.island; this.puff(f.pos); return; }
+      }
+    }
+    if (!f.isPlayer) { f.target = null; f.wander = this.localSpot(f); f.think = 1.5 + Math.random(); }
   }
 
   private fall(f: Fighter) {
@@ -1924,7 +1983,7 @@ export class SkySlapGame {
     const walls = (cx: number, cz: number, along: THREE.Vector3, w: number) => {
       const m = add(new THREE.BoxGeometry(w, 2.4, 0.7), std(color, { map: patternTexture('wallbricks', { base: color, accent: '#f3d6c7', kind: 'bricks' }) }), cx - pos.x, 1.2, cz - pos.z);
       m.rotation.y = Math.atan2(along.x, along.z) + Math.PI / 2;
-      for (let s = -w / 2 + 0.6; s <= w / 2 - 0.5; s += 1.1) this.obstacles.push({ x: cx + along.x * s, z: cz + along.z * s, r: 0.65, until: this.now + time });
+      for (let s = -w / 2 + 0.6; s <= w / 2 - 0.5; s += 1.1) this.obstacles.push({ x: cx + along.x * s, z: cz + along.z * s, r: 0.65, until: this.now + time, top: pos.y + 2.4 });
     };
     switch (thing) {
       case 'wall': walls(pos.x, pos.z, right, 4.2); break;
@@ -2146,7 +2205,7 @@ export class SkySlapGame {
   private addProp(kind: PropKind, x: number, z: number, y: number, obj: THREE.Object3D, block = 0) {
     obj.position.set(x, y, z); this.scene.add(obj);
     this.props.push({ kind, x, y, z, obj, hits: 0, wob: 0, done: false, tilt: 0 });
-    if (block) this.obstacles.push({ x, z, r: block });
+    if (block) this.obstacles.push({ x, z, r: block, top: y + 2.4 });
   }
   private cherryTree(x: number, z: number, y: number) {
     const t = new THREE.Group();

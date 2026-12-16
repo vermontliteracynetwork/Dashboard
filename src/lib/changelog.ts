@@ -15,6 +15,7 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  { id: 'skyslap-round2', date: '2026-12-16', icon: '🖐️', title: 'Sky Slap: solid planets and no more getting stuck', body: 'Every planet and model in Sky Slap is solid now, and you can stand on top of the hangars, landers and crates. Launch pads sit on top of each planet and carry you all the way around the solar system. Bots cannot slap you while a launch pad throws you. If you ever get stuck inside something, keep walking and you pop up on top. Bots stop getting stuck at island edges, and the Spoon glove now lets you fly and slap.' },
   {
     id: '2026-12-16-sky-slap-round1',
     date: '2026-12-16',
