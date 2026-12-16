@@ -17,7 +17,7 @@ import './SkySlap.css';
 // and names are original. Slap bots off floating sky islands, earn slaps, buy gloves, and answer questions between
 // rounds. iPad landscape first: joystick bottom left, big action buttons bottom right (clear of the main menu).
 
-type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string; askEvery: number; loadout?: string[] };
+type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string; askEvery: number; loadout?: string[]; playTest?: boolean };
 const FRESH: Save = { slaps: 0, owned: ['classic'], equipped: 'classic', badges: [], botLevel: 'normal', roundSeconds: CONFIG.defaultRound, arena: 'sky', best: 0, played: 0, oofsTotal: 0, askEvery: 90 };
 type Shelf = 'all' | 'owned' | 'hidden';
 type Tab = 'play' | 'live' | 'gloves' | 'badges' | 'credits';
@@ -87,8 +87,11 @@ export default function SkySlap() {
   const tts = student?.ttsSettings;
   const calm = !!student?.worldReduceMotion;
   const key = `skyslap:${studentId}`;
-  const [save, setSave] = useState<Save>(() => { try { return { ...FRESH, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch { return FRESH; } });
+  const [real, setSave] = useState<Save>(() => { try { return { ...FRESH, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch { return FRESH; } });
+  // 943: Play Test unlocks every glove and badge on screen (for testing); the real save underneath is kept as it was
+  const save = useMemo<Save>(() => real.playTest ? { ...real, owned: GLOVES.map((g) => g.id), badges: BADGES.map((b) => b.id) } : real, [real]);
   const saveRef = useRef(save); saveRef.current = save;
+  const realRef = useRef(real); realRef.current = real;
   const arenaRef = useRef<ArenaId>('sky');
   const persist = useCallback((fn: (s: Save) => Save) => {
     setSave((s) => { const n = fn(s); try { localStorage.setItem(key, JSON.stringify(n)); } catch { /* fine */ } return n; });
@@ -292,7 +295,7 @@ export default function SkySlap() {
     const ar = ARENAS.find((a) => a.id === (L ? L.game.arena : s.arena)) ?? ARENAS[0];
     arenaRef.current = ar.id;
     const net = L ? { role: L.role, team: L.game.team, goal: L.game.goal, byOofs: L.game.byOofs, peer: { name: L.peer.name, glove: L.peer.glove }, roster: L.roster, me: myName, send: L.room.send } : undefined;
-    const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: L ? (L.game.byOofs ? 1e9 : L.game.secs) : 1e9, calm, on: (e) => onEventRef.current(e), owned: s.owned, played: s.played, oofsTotal: s.oofsTotal });
+    const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: L ? (L.game.byOofs ? 1e9 : L.game.secs) : 1e9, calm, on: (e) => onEventRef.current(e), owned: realRef.current.owned, played: s.played, oofsTotal: s.oofsTotal });
     game.current = g;
     if (import.meta.env.DEV) (window as unknown as { __ss?: SkySlapGame }).__ss = g;
     void g.start().then(() => {
@@ -450,6 +453,8 @@ export default function SkySlap() {
             <h1 className="ss-title">Sky Slap</h1>
             <span className="ss-pill ss-slaps">{save.slaps.toLocaleString()} slaps</span>
             <span className={`ss-pill${learn ? ' ss-learn' : ''}`}>{learn ? 'Learn mode' : 'Play mode'}</span>
+            <button type="button" className={`btn ss-btn ss-playtest${real.playTest ? ' on' : ''}`} aria-pressed={!!real.playTest} aria-label={real.playTest ? 'Play Test is on: every glove and badge is unlocked for testing. Tap to turn it off.' : 'Play Test: unlock every glove and badge for testing'}
+              onClick={() => { const on = !real.playTest; persist((s) => ({ ...s, playTest: on })); say(on ? 'Play Test is on. Every glove and badge is unlocked for testing.' : 'Play Test is off. Back to your own gloves.'); }}>Play Test</button>
             <SfxToggle plain />
             <button type="button" className="btn ss-btn ss-icon-btn" aria-pressed={readOn} aria-label={readOn ? 'Read aloud is on. Tap to turn it off.' : 'Read aloud is off. Tap to turn it on.'} onClick={() => setReadOn((r) => !r)}>{readOn ? ICONS.readOn : ICONS.readOff}</button>
           </header>

@@ -36,7 +36,7 @@ export default function GloveHall(props: {
         onPointerCancel={() => { drag.current = null; }}
         onWheel={(e) => setZ((v) => clamp(v + e.deltaY))}>
         <div className="ss-hall-world" style={{ transform: `translateZ(${z}px)` }}>
-          <div className="ss-hall-floor" style={{ height: `${rows * GAP + 1600}px` }} />
+          <div className="ss-hall-floor" style={{ height: `${rows * GAP + 1600}px`, transform: `translateZ(${700 - z}px) rotateX(-90deg)`, backgroundPosition: `0 ${-z}px, 0 0` }} />
           <div className="ss-hall-gate" style={{ transform: `translate3d(-50%, 0, ${-(rows * GAP + 300)}px)` }} />
           {shown.map(({ g, row, side }) => {
             const d = row * GAP - z; if (d < -200 || d > 2800) return null;

@@ -265,7 +265,7 @@
 /* 958: the Glove Hall (pick your 3 gloves) and the in-game glove hot bar */
 .ss-hall { position: fixed; inset: 0; z-index: 40; background: linear-gradient(#8fd3f4 0%, #d9f1fb 45%, #f6fbff 60%); overflow: hidden; }
 .ss-hall-stage { position: absolute; inset: 0; perspective: 820px; perspective-origin: 50% 30%; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
-.ss-hall-world { position: absolute; left: 50%; bottom: 24%; width: 0; height: 0; transform-style: preserve-3d; transition: transform 0.18s ease-out; }
+.ss-hall-world { position: absolute; z-index: 1; left: 50%; bottom: 24%; width: 0; height: 0; transform-style: preserve-3d; transition: transform 0.18s ease-out; }
 .ss-hall-floor { position: absolute; left: -720px; top: 0; width: 1440px; transform-origin: top center; transform: translateZ(700px) rotateX(-90deg);
   background:
     repeating-linear-gradient(180deg, transparent 0 228px, rgba(255,255,255,0.55) 228px 240px),
@@ -278,7 +278,7 @@
 .ss-stand-base b { font-size: 1.05rem; color: #24324f; line-height: 1.1; text-align: center; }
 .ss-stand.on .ss-stand-glove { transform: translateY(-14px) scale(1.08); filter: drop-shadow(0 0 18px #ffd23f) drop-shadow(0 0 8px #ffd23f); }
 .ss-stand.on .ss-stand-base { box-shadow: 0 10px 0 #c99b17, 0 0 0 6px #ffd23f, 0 0 30px #ffd23f; }
-.ss-hall-kid { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); width: 90px; height: 170px; pointer-events: none; }
+.ss-hall-kid { position: absolute; z-index: 3; left: 50%; bottom: 112px; transform: translateX(-50%); width: 90px; height: 170px; pointer-events: none; }
 .ss-hall-kid i { position: absolute; left: 10px; bottom: 0; width: 70px; height: 110px; border-radius: 35px; box-shadow: inset -10px -6px 0 rgba(0,0,0,0.18); }
 .ss-hall-kid b { position: absolute; left: 17px; bottom: 98px; width: 56px; height: 56px; border-radius: 50%; background: #7a4a2a; box-shadow: inset -6px -4px 0 rgba(0,0,0,0.2); }
 .ss-hall-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; align-items: center; gap: 12px; }
@@ -307,3 +307,6 @@
 @media (prefers-reduced-motion: reduce) { .ss-hall-world, .ss-stand-glove { transition: none; } .ss-hall-slots.shake { animation: none; } }
 .ss-left-note { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 10px; border-radius: 14px; background: #fff4d1; border: 2px solid #f3c44a; color: #4a3b00; font-weight: 700; }
 .ss-left-note span { flex: 1; }
+/* 943: Play Test switch */
+.ss-playtest { min-height: 40px; padding: 4px 14px; border-radius: 999px; font-weight: 900; background: #eef2ff; color: #3a4a78; border: 2px dashed #8b97c9; }
+.ss-playtest.on { background: #2fb36a; color: #fff; border: 2px solid #1d7f48; }
