@@ -6,7 +6,7 @@ import type { Glove } from './data';
 // friends and things (the dog gives the leash glove).
 
 export type Status = 'ink' | 'freeze' | 'ice' | 'stone' | 'dance' | 'flip' | 'disarm' | 'bubble' | 'float' | 'rocket' | 'leash' | 'swing' | 'stick' | 'slow' | 'zap' | 'lift' | 'tiny' | 'doll' | 'carry';
-export type Buff = 'speed' | 'chunky' | 'gold' | 'lowgrav' | 'invis' | 'shield' | 'mirror' | 'parry' | 'phase' | 'wisp' | 'jet' | 'hide' | 'ball' | 'pogo' | 'ride' | 'ufo' | 'golem' | 'titan' | 'megarock' | 'mower' | 'orbit' | 'save' | 'spy' | 'homer' | 'power';
+export type Buff = 'drift' | 'speed' | 'chunky' | 'gold' | 'lowgrav' | 'invis' | 'shield' | 'mirror' | 'parry' | 'phase' | 'wisp' | 'jet' | 'hide' | 'ball' | 'pogo' | 'ride' | 'ufo' | 'golem' | 'titan' | 'megarock' | 'mower' | 'orbit' | 'save' | 'spy' | 'homer' | 'power';
 export type Thing = 'wall' | 'fort' | 'pushwall' | 'turret' | 'belt' | 'oil' | 'tacks' | 'trap' | 'glue' | 'spikes' | 'hole' | 'twister' | 'platform' | 'portal' | 'table' | 'mine' | 'meteor';
 export type Shape = 'ball' | 'ice' | 'boomerang' | 'bomb' | 'barrel' | 'car' | 'bus' | 'snow' | 'coconut' | 'beach' | 'crystal' | 'ink' | 'bubble' | 'cannon';
 export type Mod = 'patience' | 'streak' | 'combo' | 'kinetic' | 'dodge' | 'mark' | 'rage' | 'rogue';
@@ -160,8 +160,8 @@ const HIDDEN: [Row, Hidden][] = [
   [['craterpop', 'Crater Pop', { k: 'burst', r: 9, power: 40, up: 8 }, 10, pat('#f19a4c', '#7a3a1a', 'dots'), 'Pop like a crater. Everyone near you bounces up high.'], { how: 'chest', at: 'crater', hint: 'On the Space Base, find the treasure chest in the middle of the crater, where the rover drives around.' }],
   [['moonwalk', 'Moon Walk', { k: 'self', buff: 'lowgrav', time: 7 }, 9, pat('#c9d2e3', '#5b7fe0', 'stars'), 'Walk like you are on the moon. Big, floaty jumps.'], { how: 'chest', at: 'ridge', hint: 'On the Space Base, ride a jump pad up to the high ridge and find the treasure chest by the solar panels.' }],
   [['domehop', 'Dome Hopper', { k: 'move', how: 'moonslam' }, 8, pat('#ffffff', '#3a7bd5', 'rings'), 'Jump way up and slam down on the bots.'], { how: 'chest', at: 'tower', hint: 'On the Space Base, climb the crates next to a domed tower and find the treasure chest on top of the dome.' }],
-  [['spacetruck', 'Space Truck', { k: 'self', buff: 'mower', time: 6 }, 12, pat('#ff9f1c', '#3f9a4a', 'checks'), 'Drive a planet truck and bump bots out of the way.'], { how: 'chest', at: 'hangars', hint: 'On the Space Base, find the treasure chest in front of the hangars.' }],
-  [['stargazer', 'Stargazer', { k: 'aim', status: 'float', time: 3, range: 12 }, 10, pat('#1d2238', '#ffd23f', 'galaxy'), 'Send the closest bot floating up to look at the stars.'], { how: 'chest', at: 'kitstep', hint: 'On the Space Base, hop the sliding green platform to the blue step and find the treasure chest on it.' }],
+  [['spacetruck', 'Space Glove', { k: 'self', buff: 'ufo', time: 6 }, 12, pat('#c9d2e3', '#7ad36b', 'galaxy'), 'Fly a flying saucer. Its beam lifts bots up off the ground.'], { how: 'chest', at: 'hangars', hint: 'On the Space Base, find the treasure chest in front of the hangars.' }],
+  [['stargazer', 'Stargazer', { k: 'self', buff: 'drift', time: 6 }, 10, pat('#1d2238', '#ffd23f', 'galaxy'), 'Float up high and fly around among the stars.'], { how: 'chest', at: 'kitstep', hint: 'On the Space Base, hop the sliding green platform to the blue step and find the treasure chest on it.' }],
 ];
 
 export const NEW_GLOVES: Glove[] = [

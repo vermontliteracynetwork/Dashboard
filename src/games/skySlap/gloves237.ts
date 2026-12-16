@@ -138,7 +138,7 @@ const ROWS: R[] = [
   ['copycatty', 'Copy Cat', S('speed', 5, { pick: ['speed', 'chunky', 'jet', 'pogo', 'golem', 'ball'] }), 10, '#9aa3b5', '#ff6fa3', 'checks', 'A copy of another glove power, picked at random.'],
   ['chilly', 'Chilly', A('ice', 2.5, 10), 9, '#bfe6ff', '#3a7bd5', 'stars', 'Freeze the closest bot in a block of ice.'],
   ['plankwalk', 'Plank Walk', P('platform', '#c9a26b', 8), 9, '#c9a26b', '#7a5233', 'wood', 'Lay down wooden planks to walk on.'],
-  ['bigspoon', 'Big Spoon', A('lift', 1, 6, { power: 36 }), 7, '#c9d2e3', '#ffffff', 'rings', 'Scoop up the closest bot and fling it.'],
+  ['bigspoon', 'Spoon', A('lift', 1, 6, { power: 36 }), 7, '#c9d2e3', '#ffffff', 'rings', 'Slap with a giant spoon. Its power scoops up the closest bot and flings it.', { prop: 'spoon', reach: 3.4 }],
   ['blob', 'Blob', S('chunky', 6), 9, '#7ad36b', '#3f9a4a', 'drops', 'Turn into a big squishy blob that is hard to push.'],
   ['sipper', 'Sipper', X('kinetic'), 0, '#5bb8ff', '#c58bff', 'drops', 'Always on: soak up power from slaps and let it out on your next one.'],
   ['fixit', 'Fix It', P('wall', '#ff9f1c', 7), 8, '#ff9f1c', '#5a5f68', 'grid', 'Build a quick wall with your trusty wrench.'],

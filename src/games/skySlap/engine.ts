@@ -75,6 +75,25 @@ function loadGloveGeo() {
   });
   return gloveGeo;
 }
+// 940: her Spoon and Flying Saucer models (poly.pizza, CC BY)
+let propP: Promise<Record<string, THREE.Object3D>> | null = null;
+let solarP: Promise<THREE.Object3D | null> | null = null;
+function loadSolar() {
+  solarP ??= new Promise((res) => new GLTFLoader().load(`${A}props/solar.glb`, (g) => res(g.scene), undefined, () => res(null)));
+  return solarP;
+}
+// 942: the space station, the asteroid belt and the space rover (Space Base only)
+let spaceP: Promise<Record<string, THREE.Object3D>> | null = null;
+function loadSpace() {
+  spaceP ??= Promise.all(['station', 'asteroids', 'rover'].map((n) => new Promise<[string, THREE.Object3D | null]>((res) => new GLTFLoader().load(`${A}props/${n}.glb`, (g) => res([n, g.scene]), undefined, () => res([n, null])))))
+    .then((list) => Object.fromEntries(list.filter((x): x is [string, THREE.Object3D] => !!x[1])));
+  return spaceP;
+}
+function loadProps() {
+  propP ??= Promise.all(['spoon', 'saucer'].map((n) => new Promise<[string, THREE.Object3D | null]>((res) => new GLTFLoader().load(`${A}props/${n}.glb`, (g) => res([n, g.scene]), undefined, () => res([n, null])))))
+    .then((list) => Object.fromEntries(list.filter((x): x is [string, THREE.Object3D] => !!x[1])));
+  return propP;
+}
 const texCache: Record<string, THREE.Texture> = {};
 const texReady: Record<string, Promise<void>> = {};
 function tex(url: string, srgb = true) {
@@ -312,6 +331,7 @@ export class SkySlapGame {
   private props: Prop[] = [];
   private dog: Dog | null = null;
   private kit: Record<string, THREE.Object3D> = {};
+  private pm: Record<string, THREE.Object3D> = {};
   private launchers: Launcher[] = [];
   private movers: Mover[] = [];
   private coins: THREE.Object3D[] = [];
@@ -385,11 +405,11 @@ export class SkySlapGame {
   }
 
   async start() {
-    const [geo, kit] = await Promise.all([loadGloveGeo().catch(() => null), this.o.arena === 'sky' || this.o.arena === 'space' ? loadKit().catch(() => ({})) : Promise.resolve({})]);
-    this.geo = geo; this.kit = kit;
+    const [geo, kit, pm] = await Promise.all([loadGloveGeo().catch(() => null), this.o.arena === 'sky' || this.o.arena === 'space' ? loadKit().catch(() => ({})) : Promise.resolve({}), loadProps().catch(() => ({}))]);
+    this.geo = geo; this.kit = kit; this.pm = pm;
     if (this.disposed) return;
     if (this.o.arena === 'sky') this.buildParkour();
-    if (this.o.arena === 'space') this.spaceKit();
+    if (this.o.arena === 'space') { this.spaceKit(); const [sol, sp] = await Promise.all([loadSolar(), loadSpace().catch(() => ({} as Record<string, THREE.Object3D>))]); if (this.disposed) return; if (sol) this.spaceSolar(sol); this.spaceStation(sp); }
     this.spawnAll();
     this.last = performance.now();
     const loop = (t: number) => {
@@ -696,6 +716,86 @@ export class SkySlapGame {
     this.chest(-25, 3, 0, 'rocketboost'); this.chest(31, 0, 0, 'craterpop'); this.chest(-8, -34, 3, 'moonwalk');
     this.chest(9, 9, 5.6, 'domehop'); this.chest(0, 36, 0, 'spacetruck'); this.chest(-18, -24.8, 3, 'stargazer');
   }
+  // 941: her solar system model hangs in the sky over the Space Base. Each planet has a spot on top to stand on,
+  // and pads on the planets hop you from one to the next (a pad on the base sends you up to Mars).
+  private spaceSolar(model: THREE.Object3D) {
+    const S = 14, O = new THREE.Vector3(0, 22, 0);
+    const g = model.clone(); g.scale.setScalar(S); g.position.copy(O); this.scene.add(g); g.updateMatrixWorld(true);
+    const P: [string, number, number, number][] = [['sun', 0.45, 4.1, 1.05], ['mercury', 1.1, 2.96, 0.12], ['venus', -0.58, 2.6, 0.14], ['earth', 0.28, 1.72, 0.17], ['mars', 0.19, 0.6, 0.14], ['jupiter', 1.67, -1.08, 0.57], ['saturn', -1.62, -1.95, 0.45], ['uranus', 0.95, -2.97, 0.25], ['neptune', -0.46, -3.77, 0.25]];
+    const top: Record<string, THREE.Vector3> = {};
+    const ray = new THREE.Raycaster();
+    for (const [id, x, z, r] of P) {
+      const wx = O.x + x * S, wz = O.z + z * S;
+      ray.set(new THREE.Vector3(wx, 200, wz), new THREE.Vector3(0, -1, 0));
+      const hit = ray.intersectObject(g, true)[0];
+      if (!hit) continue;
+      top[id] = new THREE.Vector3(wx, hit.point.y, wz);
+      this.surfs.push({ kind: 'disc', x: wx, z: wz, r: Math.max(2.4, r * S * 0.6), y: hit.point.y, island: id });
+    }
+    const hop = (from: THREE.Vector3, to: THREE.Vector3, edge = 1.5) => this.hopPad(from, to, edge);
+    const base = new THREE.Vector3(-2, 0, 9);
+    const chain: [string, string][] = [['mars', 'earth'], ['earth', 'venus'], ['venus', 'mercury'], ['mercury', 'sun'], ['mars', 'jupiter'], ['jupiter', 'uranus'], ['uranus', 'neptune'], ['neptune', 'saturn'], ['saturn', 'mars']];
+    if (top.mars) hop(base, top.mars, 0);
+    for (const [a, b] of chain) if (top[a] && top[b]) hop(top[a], top[b]);
+    if (top.sun) hop(top.sun, new THREE.Vector3(0, 0, 2), 3);
+  }
+  // A small pad at the edge of a spot that throws you in an arc to land on another spot.
+  private hopPad(from: THREE.Vector3, to: THREE.Vector3, edge = 1.5, T = 1.8) {
+    const d = new THREE.Vector3(to.x - from.x, 0, to.z - from.z).normalize();
+    const px = from.x + d.x * edge, pz = from.z + d.z * edge;
+    this.pad(px, pz, from.y, (to.x - px) / T, (to.z - pz) / T, (to.y - from.y) / T + 0.5 * this.g * T);
+    this.pads[this.pads.length - 1].r = 0.9;
+    this.pads[this.pads.length - 1].mesh.scale.set(0.65, 1, 0.65);
+  }
+  // Make a model something you can stand on: look straight down on a grid and keep the upward facing spots as floor.
+  private landable(obj: THREE.Object3D, id: string, cell = 1) {
+    obj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(obj), ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), n = new THREE.Vector3();
+    const tops: THREE.Vector3[] = [];
+    for (let z = box.min.z + cell / 2; z < box.max.z; z += cell) {
+      let run: { x0: number; x1: number; y: number } | null = null;
+      const flush = () => { if (run) this.surfs.push({ kind: 'rect', x0: run.x0, x1: run.x1, z0: z - cell / 2, z1: z + cell / 2, y: run.y, island: id }); run = null; };
+      for (let x = box.min.x + cell / 2; x < box.max.x; x += cell) {
+        ray.set(new THREE.Vector3(x, box.max.y + 1, z), down);
+        const h = ray.intersectObject(obj, true)[0];
+        if (!h || !h.face) { flush(); continue; }
+        n.copy(h.face.normal).transformDirection(h.object.matrixWorld);
+        if (Math.abs(n.y) < 0.6) { flush(); continue; }
+        const y = h.point.y; tops.push(h.point.clone());
+        if (run && Math.abs(y - run.y) < 0.2) { run.x1 = x + cell / 2; run.y = Math.max(run.y, y); }
+        else { flush(); run = { x0: x - cell / 2, x1: x + cell / 2, y }; }
+      }
+      flush();
+    }
+    return tops;
+  }
+  private spaceStation(m: Record<string, THREE.Object3D>) {
+    // the asteroid belt climbs from the landing pad side up toward the station
+    if (m.asteroids) {
+      const a = m.asteroids.clone(); a.scale.setScalar(8); a.position.set(-44, 8, -8); a.rotation.set(0, Math.PI / 2, 0.24); this.scene.add(a);
+      const tops = this.landable(a, 'asteroid', 0.7);
+      if (tops.length) {
+        const low = tops.reduce((p, c) => (c.y < p.y ? c : p)), high = tops.reduce((p, c) => (c.y > p.y ? c : p));
+        this.hopPad(new THREE.Vector3(-36, 0, 7), low, 0, 1.4);
+        this.spaceEnds = { low, high };
+      }
+    }
+    if (m.station) {
+      const s = m.station.clone(); s.scale.setScalar(0.6); s.position.set(-46, 12, -50); this.scene.add(s);
+      const tops = this.landable(s, 'station', 1);
+      if (tops.length) {
+        const deck = tops.reduce((p, c) => (Math.hypot(c.x + 46, c.z + 50) < Math.hypot(p.x + 46, p.z + 50) ? c : p));
+        if (this.spaceEnds) this.hopPad(this.spaceEnds.high, deck, 0);
+        this.hopPad(deck, new THREE.Vector3(-30, 0, 0), 1.6, 2.2);
+      }
+    }
+    // her rover model drives the rover loops
+    if (m.rover) for (const r of this.rovers) {
+      for (const c of [...r.obj.children]) c.visible = false;
+      const v = m.rover.clone(); v.scale.setScalar(0.42); v.rotation.y = Math.PI; r.obj.add(v);
+    }
+  }
+  private spaceEnds: { low: THREE.Vector3; high: THREE.Vector3 } | null = null;
   private tickSpace(dt: number) {
     for (const r of this.rovers) {
       if (!this.o.calm) r.a += r.sp * dt;
@@ -730,6 +830,7 @@ export class SkySlapGame {
     const gl = this.geo ? gloveObject(this.geo, g) : new THREE.Group();
     if (!this.geo) gl.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), new THREE.MeshStandardMaterial({ color: g.tint ?? '#ffffff' })));
     gl.position.set(0, 0, 0.15); arm.add(gl);
+    if (g.prop === 'spoon' && this.pm.spoon) { const sp = this.pm.spoon.clone(); sp.scale.setScalar(0.6); sp.rotation.x = Math.PI / 2; sp.position.set(0, 0.05, 1.5); arm.add(sp); }
     if (g.ability === 'twin' && this.geo) { const g2 = gloveObject(this.geo, g); g2.position.set(-1.7, 0, 0.15); g2.scale.x = -1; arm.add(g2); }
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 0), new THREE.MeshStandardMaterial({ color: '#9aa3b5', flatShading: true, roughness: 1 })); rock.position.y = 1; rock.visible = false; group.add(rock);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 20), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.25, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; this.scene.add(shadow);
@@ -1057,7 +1158,7 @@ export class SkySlapGame {
       let sp = WALK * f.glove.speed * (f.isPlayer ? 1 : lvl.speed);
       if (f.boost > 0) sp *= 1.7; if (f.slow > 0) sp *= 0.45; if (f.granite > 0) sp *= 0.5; if (f.tall > 0) sp *= 1.15;
       sp *= this.speedMul(f);
-      const hover = (this.S(f, 'ride') || this.S(f, 'ufo') || this.S(f, 'jet')) && f.ragdoll <= 0;
+      const hover = (this.S(f, 'ride') || this.S(f, 'ufo') || this.S(f, 'jet') || this.S(f, 'drift')) && f.ragdoll <= 0;
       const slip = this.S(f, 'slip');
       const wasAir = !f.grounded;
       if (mx || mz) f.yaw = Math.atan2(mx, mz);
@@ -1546,7 +1647,7 @@ export class SkySlapGame {
     return {
       time: this.time, bumps: this.stats.bumps, slaps: this.stats.slaps, falls: this.stats.falls,
       abilityFrac: !g || g.passive ? 1 : g.abilityCooldown ? 1 - Math.min(1, p.abilityCool / g.abilityCooldown) : 1,
-      abilityActive: !!p && (p.stone || p.boost > 0 || p.tall > 0 || p.fade > 0 || p.float > 0 || p.granite > 0 || p.champ > 0 || p.snooze > 0 || !!p.mark || ['speed', 'chunky', 'gold', 'lowgrav', 'invis', 'shield', 'mirror', 'parry', 'phase', 'wisp', 'jet', 'hide', 'ball', 'pogo', 'ride', 'ufo', 'golem', 'titan', 'megarock', 'mower', 'orbit', 'save', 'spy', 'homer', 'power'].some((k) => this.S(p, k))),
+      abilityActive: !!p && (p.stone || p.boost > 0 || p.tall > 0 || p.fade > 0 || p.float > 0 || p.granite > 0 || p.champ > 0 || p.snooze > 0 || !!p.mark || ['speed', 'chunky', 'gold', 'lowgrav', 'invis', 'shield', 'mirror', 'parry', 'phase', 'wisp', 'jet', 'drift', 'hide', 'ball', 'pogo', 'ride', 'ufo', 'golem', 'titan', 'megarock', 'mower', 'orbit', 'save', 'spy', 'homer', 'power'].some((k) => this.S(p, k))),
       out: !!p?.out, left: this.fighters.filter((f) => !f.isPlayer && !f.out && !f.team && !f.nid.match(/^[hg]$/)).length, marked: !!p?.mark, peer: this.peerBumps, cannon: this.aiming ? this.aiming.pow : null,
     };
   }
@@ -1618,7 +1719,7 @@ export class SkySlapGame {
         const b = fx.pick ? fx.pick[Math.floor(Math.random() * fx.pick.length)] : fx.buff;
         p.st[b] = fx.time;
         if (b === 'speed') p.spdN = fx.pick ? 1.9 : fx.n ?? 2;
-        if (b === 'ride' || b === 'ufo' || b === 'jet') { p.hoverY = p.pos.y + (b === 'jet' ? 4 : 2.5); p.grounded = false; p.vel.y = 6; }
+        if (b === 'ride' || b === 'ufo' || b === 'jet' || b === 'drift') { p.hoverY = p.pos.y + (b === 'jet' ? 4 : b === 'drift' ? 5 : 2.5); p.grounded = false; p.vel.y = 6; }
         if (b === 'hide') p.hideAs = fx.as ?? 'bush';
         if (fx.pick && p.isPlayer && POTION[b]) this.o.on({ type: 'toast', text: POTION[b] });
         this.ringWave(p.pos, 1.6); return true;
@@ -2184,7 +2285,7 @@ export class SkySlapGame {
   private speedMul(f: Fighter) {
     let m = 1;
     if (this.S(f, 'speed')) m *= f.spdN || 2;
-    const T: [string, number][] = [['chunky', 0.85], ['golem', 0.8], ['titan', 0.95], ['megarock', 0.6], ['gold', 0.5], ['hide', 0.65], ['ball', 1.5], ['mower', 1.35], ['jet', 1.4], ['ride', 1.3], ['ufo', 1.3], ['tiny', 1.1]];
+    const T: [string, number][] = [['chunky', 0.85], ['golem', 0.8], ['titan', 0.95], ['megarock', 0.6], ['gold', 0.5], ['hide', 0.65], ['ball', 1.5], ['mower', 1.35], ['jet', 1.4], ['ride', 1.3], ['ufo', 1.3], ['drift', 1.25], ['tiny', 1.1]];
     for (const [k, v] of T) if (this.S(f, k)) m *= v;
     if (this.modOf(f) === 'rogue') m *= 1 + f.rogue.s;
     return m;
@@ -2225,8 +2326,9 @@ export class SkySlapGame {
     if (S('float')) this.part(f, 'balloons', () => { const g = new THREE.Group(); ['#e53935', '#ffd23f', '#5bb8ff'].forEach((c, i) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), std(c, { roughness: 0.3 })); b.scale.y = 1.2; b.position.set((i - 1) * 0.55, 3.6 + (i % 2) * 0.3, 0); g.add(b); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.6, 3), std('#ffffff')); s.position.set((i - 1) * 0.27, 2.8, 0); s.rotation.z = -(i - 1) * 0.3; g.add(s); }); return g; });
     if (S('shield')) this.part(f, 'shield', () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.8, 16, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: '#8fd3ff', transparent: true, opacity: 0.5, side: THREE.DoubleSide, emissive: '#3a7bd5', emissiveIntensity: 0.4 })); m.position.y = 1; return m; });
     if (S('orbit')) this.part(f, 'orbit', () => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), std('#9aa6ff', { emissive: '#5b7fe0', emissiveIntensity: 0.6 })); const a = (i / 3) * Math.PI * 2; m.position.set(Math.cos(a) * 1.9, 1.1, Math.sin(a) * 1.9); g.add(m); } return g; }).rotation.y = t * 5;
+    if (S('drift')) this.part(f, 'drift', () => { const g = new THREE.Group(); for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); const a = i * Math.PI / 3; s.position.set(Math.cos(a) * 0.9, 0.2 + (i % 2) * 0.5, Math.sin(a) * 0.9); g.add(s); } const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), new THREE.MeshBasicMaterial({ color: '#fff6a8', transparent: true, opacity: 0.35, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.y = -0.05; g.add(glow); return g; });
     if (S('ride')) this.part(f, 'cloud', () => { const g = new THREE.Group(); for (const [x, z, r] of [[0, 0, 0.7], [0.6, 0.2, 0.5], [-0.6, -0.1, 0.55], [0.1, -0.5, 0.45]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), std('#ffffff')); b.position.set(x, -0.1, z); g.add(b); } return g; });
-    if (S('ufo')) this.part(f, 'ufo', () => { const g = new THREE.Group(); const d = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 0.6, 0.35, 16), std('#9aa3b5', { metalness: 0.5 })); d.position.y = -0.1; g.add(d); const beam = new THREE.Mesh(new THREE.ConeGeometry(1.6, 4, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#c8ffb0', transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = -2.2; g.add(beam); return g; });
+    if (S('ufo')) this.part(f, 'ufo', () => { const g = new THREE.Group(); if (this.pm.saucer) { const d = this.pm.saucer.clone(); d.scale.setScalar(1.25); d.position.y = 0.45; g.add(d); } else { const d = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 0.6, 0.35, 16), std('#9aa3b5', { metalness: 0.5 })); d.position.y = -0.1; g.add(d); } const beam = new THREE.Mesh(new THREE.ConeGeometry(1.6, 4, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#c8ffb0', transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = -2.2; g.add(beam); return g; });
     if (S('jet')) this.part(f, 'jet', () => { const g = new THREE.Group(); const pack = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 0.3), std('#9aa3b5')); pack.position.set(0, 1.1, -0.5); g.add(pack); for (const s of [-0.18, 0.18]) { const fl = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.6, 8), new THREE.MeshBasicMaterial({ color: '#ff9f1c' })); fl.rotation.x = Math.PI; fl.position.set(s, 0.5, -0.5); fl.name = 'flame'; g.add(fl); } return g; }).children.forEach((c) => { if (c.name === 'flame') c.scale.y = 0.8 + Math.random() * 0.6; });
     if (S('pogo')) this.part(f, 'pogo', () => { const g = new THREE.Group(); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6), std('#e53935')); st.position.set(0, 0.2, 0.25); g.add(st); const sp = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 6, 10), std('#c9ced8')); sp.rotation.x = Math.PI / 2; sp.position.set(0, -0.3, 0.25); g.add(sp); return g; });
     if (S('rocket')) this.part(f, 'rocket', () => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.9, 8), new THREE.MeshBasicMaterial({ color: '#ff9f1c' })); m.rotation.x = -Math.PI / 2; m.position.set(0, 1, -0.7); return m; });

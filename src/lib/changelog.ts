@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-16-sky-slap-solar",
+    date: "2026-12-16",
+    icon: "🖐️",
+    title: "Sky Slap: planets, a space station and a giant spoon",
+    body: "Look up on the Space Base! A whole solar system floats in the sky. Ride the pink pads to hop from planet to planet. Climb the asteroids to a real space station. A space rover drives around. There is a Spoon glove, the Space Glove flies a flying saucer, and Stargazer floats you up into the stars.",
+  },
+  {
     id: "2026-12-16-sky-slap-space-hidden",
     date: "2026-12-16",
     icon: "🖐️",

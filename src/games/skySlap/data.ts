@@ -25,6 +25,7 @@ export interface Glove {
   fx?: Fx; // 929: what a new glove's power does
   pat?: Pat; // 929: its drawn pattern texture
   hidden?: Hidden; // 929: found in the world, not bought
+  prop?: 'spoon'; // 940: slaps with one of her models instead of a bare glove
 }
 
 import { NEW_GLOVES, type Fx, type Pat, type Hidden } from './gloves100';
@@ -121,5 +122,6 @@ export const CREDITS = [
   'Heavy slap: "kung fu punch.aif" by nextmaking (freesound.org/s/86019), Sampling+ 1.0. Trimmed and level matched.',
   'CC0 sounds, with thanks: Firecat_the_potato_YT, MootMcnoodles, Rodzuz, unfa, fotoshop and LucyTheDev on freesound.org.',
   'Glove textures and the sound set were put together by your teacher.',
+  'Spoon by MilkAndBanana and Flying saucer by Poly by Google (poly.pizza), CC BY.',
   'The 100 newer gloves, their patterns, and the island friends and things (the dog, mailbox, beehive, snowman, cannon, picnic table and shed) were made for Sky Slap.',
 ];
