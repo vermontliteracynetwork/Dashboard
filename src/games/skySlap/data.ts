@@ -122,6 +122,6 @@ export const CREDITS = [
   'Heavy slap: "kung fu punch.aif" by nextmaking (freesound.org/s/86019), Sampling+ 1.0. Trimmed and level matched.',
   'CC0 sounds, with thanks: Firecat_the_potato_YT, MootMcnoodles, Rodzuz, unfa, fotoshop and LucyTheDev on freesound.org.',
   'Glove textures and the sound set were put together by your teacher.',
-  'Spoon by MilkAndBanana and Flying saucer by Poly by Google (poly.pizza), CC BY.',
+  'Spoon by MilkAndBanana, Flying saucer, Space station and Space rover by Poly by Google, Solar system and Asteroids by Jarlan Perez (poly.pizza), CC BY. Santa hat by Joe Dorman.',
   'The 100 newer gloves, their patterns, and the island friends and things (the dog, mailbox, beehive, snowman, cannon, picnic table and shed) were made for Sky Slap.',
 ];
