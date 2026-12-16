@@ -2084,6 +2084,8 @@ export class SkySlapGame {
       }
       case 'summon': {
         if (fx.who === 'bees') { for (let i = 0; i < fx.n; i++) this.spawnBee(p, fx.time); return true; }
+        // 971: no bots or copies ever fight on your side; helper gloves give you super strong slaps instead (a still decoy copy is kept)
+        if (fx.who !== 'decoy') { p.st.power = fx.time; if (p.isPlayer) this.o.on({ type: 'toast', text: 'Super strong slaps!' }); return true; }
         for (let i = 0; i < fx.n; i++) this.spawnAlly(p, fx.who, fx.time, i);
         return true;
       }
@@ -2120,7 +2122,8 @@ export class SkySlapGame {
       }
       case 'grab': case 'pocket': {
         const t = this.nearestFoe(p, 4.2); if (!t) { if (p.isPlayer) this.o.on({ type: 'toast', text: 'Get closer to grab someone.' }); return false; }
-        this.applyStatus(t, 'carry', how === 'grab' ? 2.2 : 1.2, p); t.carryPow = how === 'grab' ? 52 : 72; return true;
+        // 971: nobody is ever picked up or put in a pocket: snatch the closest bot and fling it away at once
+        const fw = this.fwd(p); this.puff(t.pos); this.knock(t, fw.x, fw.z, how === 'grab' ? 52 : 72, p, true); return true;
       }
       case 'jockey': {
         const t = this.nearestFoe(p, 4.2); if (!t) { if (p.isPlayer) this.o.on({ type: 'toast', text: 'Get closer to hop on.' }); return false; }
