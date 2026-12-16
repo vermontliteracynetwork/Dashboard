@@ -283,7 +283,7 @@ export default function SkySlap() {
     const s = saveRef.current; const L = live.current;
     const ar = ARENAS.find((a) => a.id === (L ? L.game.arena : s.arena)) ?? ARENAS[0];
     arenaRef.current = ar.id;
-    const net = L ? { role: L.role, team: L.game.team, goal: L.game.goal, byOofs: L.game.byOofs, peer: { name: L.peer.name, glove: L.peer.glove }, roster: L.roster, send: L.room.send } : undefined;
+    const net = L ? { role: L.role, team: L.game.team, goal: L.game.goal, byOofs: L.game.byOofs, peer: { name: L.peer.name, glove: L.peer.glove }, roster: L.roster, me: myName, send: L.room.send } : undefined;
     const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.bots, roundSeconds: L ? (L.game.byOofs ? 1e9 : L.game.secs) : 1e9, calm, on: (e) => onEventRef.current(e), owned: s.owned, played: s.played, oofsTotal: s.oofsTotal });
     game.current = g;
     if (import.meta.env.DEV) (window as unknown as { __ss?: SkySlapGame }).__ss = g;

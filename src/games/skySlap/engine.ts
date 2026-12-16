@@ -258,6 +258,15 @@ function shapeMesh(shape: Shape, color: string, size: number): THREE.Object3D {
   }
   return g;
 }
+// 956: name tag over a live student player
+const tagTex = (text: string, color: string) => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d')!;
+  x.font = 'bold 64px system-ui, sans-serif'; const w = Math.min(496, x.measureText(text).width + 64);
+  x.fillStyle = color; x.strokeStyle = '#ffffff'; x.lineWidth = 8;
+  x.beginPath(); x.roundRect((512 - w) / 2, 12, w, 104, 52); x.fill(); x.stroke();
+  x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 66, 460);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
 const heartTex = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; x.fillStyle = '#ff6fa3'; x.strokeStyle = '#ffffff'; x.lineWidth = 6; x.beginPath(); x.moveTo(64, 108); x.bezierCurveTo(-10, 60, 20, 8, 64, 40); x.bezierCurveTo(108, 8, 138, 60, 64, 108); x.fill(); x.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 type PropKind = 'tree' | 'cherry' | 'palm' | 'mailbox' | 'hive' | 'snowman' | 'cannon' | 'table' | 'shed' | 'chest' | 'star' | 'flag';
@@ -289,6 +298,7 @@ interface Drop { mesh: THREE.Mesh; vy: number; landed: boolean; until: number; x
 export interface NetOpts {
   role: 'host' | 'guest'; team: boolean; goal: number; byOofs: boolean;
   peer: { name: string; glove: string }; roster: { glove: string; name: string }[];
+  me?: string;
   send: (ev: string, p: Record<string, unknown>) => void;
 }
 export function liveRoster(n: number, arena: ArenaId) {
@@ -766,6 +776,11 @@ export class SkySlapGame {
     }
     return new THREE.Vector3(0, 0, 0);
   }
+  private shirt(f: Fighter, color: string) { f.color = color; (f.mats[0] as THREE.MeshStandardMaterial).color.set(color); }
+  private tag(f: Fighter, text: string, color: string, y: number) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(text, color), transparent: true, depthTest: false }));
+    s.scale.set(3, 0.75, 1); s.position.y = y; s.renderOrder = 10; s.name = 'nameTag'; f.group.add(s);
+  }
   private spawnAll() {
     for (const f of this.fighters) {
       this.scene.remove(f.group, f.shadow); if (f.ring) this.scene.remove(f.ring);
@@ -780,7 +795,12 @@ export class SkySlapGame {
     const net = this.o.net;
     if (net) {
       const host = net.role === 'host', side = net.team ? 1 : 0;
-      const peer = this.makeFighter(50, net.peer.name, false, gloveById(forced ? 'classic' : net.peer.glove), '#e0457b');
+      // 956: 1v1 host blue, joiner red; same team both blue and the bots red
+      const BLUE = '#2f6fe0', RED = '#e53935';
+      const myShirt = net.team || host ? BLUE : RED, peerShirt = net.team || !host ? BLUE : RED;
+      this.shirt(this.player, myShirt);
+      const peer = this.makeFighter(50, net.peer.name, false, gloveById(forced ? 'classic' : net.peer.glove), peerShirt);
+      this.tag(this.player, net.me || 'You', myShirt, 3.7); this.tag(peer, net.peer.name, peerShirt, 2.9);
       this.player.nid = host ? 'h' : 'g'; peer.nid = host ? 'g' : 'h'; peer.remote = true; this.player.side = side; peer.side = side;
       const hx = -3, gx = 3; this.player.pos.set(host ? hx : gx, 0, 4); peer.pos.set(host ? gx : hx, 0, 4);
       this.fighters.push(peer);
@@ -789,7 +809,7 @@ export class SkySlapGame {
     const nb = net ? net.roster.length : this.o.bots;
     for (let i = 0; i < nb; i++) {
       const g = net ? gloveById(net.roster[i].glove) : forced ? gloveById('classic') : shop[Math.floor(Math.random() * shop.length)];
-      const f = this.makeFighter(i + 1, net ? net.roster[i].name : BOT_NAMES[i % BOT_NAMES.length], false, g, BOT_COLORS[i % BOT_COLORS.length]);
+      const f = this.makeFighter(i + 1, net ? net.roster[i].name : BOT_NAMES[i % BOT_NAMES.length], false, g, net?.team ? ['#e53935', '#c62828', '#ef5350'][i % 3] : BOT_COLORS[i % BOT_COLORS.length]);
       if (net) { f.nid = `b${i}`; f.remote = net.role === 'guest'; }
       if (this.o.arena === 'ring') { const a = (i / this.o.bots) * Math.PI * 2; f.pos.set(Math.cos(a) * 10, 0, Math.sin(a) * 10); }
       else f.pos.copy(this.spawnPoint(this.player.pos));
