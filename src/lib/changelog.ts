@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "2026-12-16-sky-slap-space-hidden",
+    date: "2026-12-16",
+    icon: "🖐️",
+    title: "Sky Slap: hidden gloves in space",
+    body: "There are 6 treasure chests hidden on the Space Base, and each one has a new glove inside. Look by the rocket, in the crater, up on the ridge, on top of a domed tower, by the hangars and on a floating step. Slap a chest twice to open it.",
+  },
+  {
     id: "2026-12-15-sky-slap-space",
     date: "2026-12-15",
     icon: "🖐️",

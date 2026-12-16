@@ -667,7 +667,7 @@ export class SkySlapGame {
     this.solar(36, -6, 0, 0.4); this.solar(33, -7, 0, 0.4);
     // red and green crates (step on them)
     this.crate(-10, 6, 0, '#e53935'); this.crate(-8.8, 6, 0, '#3f9a4a'); this.crate(-9.4, 6, 1.2, '#e53935');
-    this.crate(10, -6, 0, '#3f9a4a', 1.4); this.crate(-36, -7, 0, '#e53935'); this.crate(-34.8, -7.2, 0, '#e53935'); this.crate(28, 6, 0, '#3f9a4a');
+    this.crate(10, -6, 0, '#3f9a4a', 1.4); this.crate(11.6, 9, 0, '#e53935', 1.4); this.crate(11.6, 9, 1.4, '#3f9a4a', 1.2); this.crate(-36, -7, 0, '#e53935'); this.crate(-34.8, -7.2, 0, '#e53935'); this.crate(28, 6, 0, '#3f9a4a');
     this.crate(-13, 25, 0, '#3f9a4a', 1.5); this.crate(-13, 25, 1.5, '#e53935', 1.1);
     // the rocket on the landing pad, landers, the hangars and a truck
     this.rocket(-32, -3, 0);
@@ -691,7 +691,10 @@ export class SkySlapGame {
   private spaceKit() {
     this.block(25, -13.5, 1, 2, 'blue', 'kit'); this.block(21.5, -18, 2, 2, 'red', 'kit'); this.block(17, -21.5, 3, 2, 'yellow', 'kit');
     this.mover(-18, -17, 1.5, 3, 0, 0.6, 'green');
-    this.block(-18, -24, 3, 2, 'blue', 'kit');
+    this.block(-18, -24, 3, 4, 'blue', 'kit');
+    // 936: hidden glove chests on the Space Base
+    this.chest(-25, 3, 0, 'rocketboost'); this.chest(31, 0, 0, 'craterpop'); this.chest(-8, -34, 3, 'moonwalk');
+    this.chest(9, 9, 5.6, 'domehop'); this.chest(0, 36, 0, 'spacetruck'); this.chest(-18, -24.8, 3, 'stargazer');
   }
   private tickSpace(dt: number) {
     for (const r of this.rovers) {
@@ -1937,7 +1940,7 @@ export class SkySlapGame {
   private giftSpot(near: THREE.Vector3, toward?: THREE.Vector3) {
     const p = near.clone();
     if (toward) { const d = new THREE.Vector3(toward.x - near.x, 0, toward.z - near.z); if (d.lengthSq() > 0.01) p.addScaledVector(d.normalize(), 1.8); }
-    const s = this.surfaceAt(p.x, p.z, p.y + 2); if (!s) { p.copy(this.player.pos); p.y = this.player.pos.y; } else p.y = s.y;
+    const s = this.surfaceAt(p.x, p.z, p.y + 2); if (!s || s.y < near.y - 1) { p.copy(this.player.pos); p.y = this.player.pos.y; } else p.y = s.y;
     return p;
   }
   spawnGift(id: string, at: THREE.Vector3) {
