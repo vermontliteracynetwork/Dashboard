@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { sfxOn } from '../../lib/miniSfx';
-import { GLOVES, glove as gloveById, BOT_LEVELS, BOT_NAMES, BOT_COLORS, CONFIG, type ArenaId, type BotLevel, type Glove } from './data';
+import { GLOVES, glove as gloveById, BOT_LEVELS, BOT_NAMES, BOT_COLORS, CONFIG, freeGloves, type ArenaId, type BotLevel, type Glove } from './data';
 import type { Fx, Pat, Shape, Status, Thing } from './gloves100';
 
 // Sky Slap engine: plain three.js, no physics library. Everyone stands on simple shapes (round
@@ -91,6 +91,14 @@ function loadSpace() {
   spaceP ??= Promise.all(['station', 'asteroids', 'rover'].map((n) => new Promise<[string, THREE.Object3D | null]>((res) => new GLTFLoader().load(`${A}props/${n}.glb`, (g) => res([n, g.scene]), undefined, () => res([n, null])))))
     .then((list) => Object.fromEntries(list.filter((x): x is [string, THREE.Object3D] => !!x[1])));
   return spaceP;
+}
+// 959: her Kenney Castle Kit and Nature Kit (CC0) for Castle Keep
+const CASTLE = ['tower-square-base', 'tower-square-mid', 'tower-square-mid-windows', 'tower-square-top-roof-high', 'tower-hexagon-base', 'tower-hexagon-mid', 'tower-hexagon-roof', 'wall', 'flag', 'flag-banner-long', 'tree-large', 'tree-small', 'siege-catapult', 'siege-trebuchet', 'siege-ballista', 'rocks-large', 'stairs-stone', 'n_tree_oak', 'n_tree_default', 'n_tree_pineRoundA', 'n_flower_redA', 'n_flower_yellowA', 'n_flower_purpleA', 'n_rock_largeA', 'n_plant_bushLarge', 'n_mushroom_red', 'n_log'];
+let castleP: Promise<Record<string, THREE.Object3D>> | null = null;
+function loadCastle() {
+  castleP ??= Promise.all(CASTLE.map((n) => new Promise<[string, THREE.Object3D | null]>((res) => new GLTFLoader().load(`${A}castle/${n}.glb`, (g) => res([n, g.scene]), undefined, () => res([n, null])))))
+    .then((list) => Object.fromEntries(list.filter((x): x is [string, THREE.Object3D] => !!x[1])));
+  return castleP;
 }
 function loadProps() {
   propP ??= Promise.all(['spoon', 'saucer', 'santahat'].map((n) => new Promise<[string, THREE.Object3D | null]>((res) => new GLTFLoader().load(`${A}props/${n}.glb`, (g) => res([n, g.scene]), undefined, () => res([n, null])))))
@@ -328,7 +336,7 @@ export interface NetOpts {
 }
 export function liveRoster(n: number, arena: ArenaId) {
   const shop = GLOVES.filter((g) => !g.badge && !g.hidden && g.id !== 'boulder');
-  return Array.from({ length: n }, (_, i) => ({ glove: arena !== 'sky' && arena !== 'space' ? 'classic' : shop[Math.floor(Math.random() * shop.length)].id, name: BOT_NAMES[i % BOT_NAMES.length] }));
+  return Array.from({ length: n }, (_, i) => ({ glove: !freeGloves(arena) ? 'classic' : shop[Math.floor(Math.random() * shop.length)].id, name: BOT_NAMES[i % BOT_NAMES.length] }));
 }
 export interface GameOpts { net?: NetOpts; arena: ArenaId; gloveId: string; botLevel: BotLevel; bots: number; roundSeconds: number; calm: boolean; on: (e: GameEvent) => void; owned?: string[]; played?: number; oofsTotal?: number }
 
@@ -428,6 +436,7 @@ export class SkySlapGame {
     if (this.disposed) return;
     if (this.o.arena === 'sky') this.buildParkour();
     if (this.o.arena === 'space') { this.spaceKit(); const [sol, sp] = await Promise.all([loadSolar(), loadSpace().catch(() => ({} as Record<string, THREE.Object3D>))]); if (this.disposed) return; if (sol) this.spaceSolar(sol); this.spaceStation(sp); }
+    if (this.o.arena === 'castle') { const cm = await loadCastle(); if (this.disposed) return; this.buildCastle(cm); }
     this.spawnAll();
     this.last = performance.now();
     const loop = (t: number) => {
@@ -560,6 +569,8 @@ export class SkySlapGame {
       this.pad(0, 12.5, 0, 0, 16.5, 16);
       this.pad(0, 30, -3, 0, -20, 18);
       this.buildFriends();
+    } else if (ar === 'castle') {
+      this.scene.background = new THREE.Color('#9fd6ff'); // 959: the castle itself is built in start(), once her models load
     } else if (ar === 'classic') {
       this.island('main', 0, 0, 14, 0);
       this.tree(-6, -6, 0); this.tree(7, 5, 0, '#4caf50', 0.8);
@@ -840,6 +851,113 @@ export class SkySlapGame {
       const v = m.rover.clone(); v.scale.setScalar(0.42); v.rotation.y = Math.PI; r.obj.add(v);
     }
   }
+
+  // ---------- 959: Castle Keep, from her Kenney Castle Kit and Nature Kit ----------
+  /** Put one of her castle models down: `w` is how wide it ends up, `h` (if given) how tall. Its bottom sits at `y`. */
+  private cput(m: Record<string, THREE.Object3D>, name: string, x: number, y: number, z: number, w: number, ry = 0, h?: number, fallback?: () => THREE.Object3D) {
+    const src = m[name];
+    const o = src ? src.clone() : fallback ? fallback() : new THREE.Mesh(new THREE.BoxGeometry(w, h ?? w, w), std('#a7adb8'));
+    o.rotation.y = ry; o.updateMatrixWorld(true);
+    let b = new THREE.Box3().setFromObject(o); const sz = b.getSize(new THREE.Vector3());
+    const s = w / Math.max(0.001, Math.max(sz.x, sz.z));
+    o.scale.set(s, h ? h / Math.max(0.001, sz.y) : s, s); o.updateMatrixWorld(true);
+    b = new THREE.Box3().setFromObject(o);
+    o.position.set(x - (b.min.x + b.max.x) / 2, y - b.min.y, z - (b.min.z + b.max.z) / 2);
+    this.scene.add(o);
+    return { o, h: b.max.y - b.min.y };
+  }
+  /** A stone step or block you can stand on, solid from the ground up. */
+  private stone(x: number, z: number, top: number, size = 2, from = 0) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(size, top - from, size), std('#b9bec8', { roughness: 1 })); mesh.position.set(x, from + (top - from) / 2, z); this.scene.add(mesh);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(size * 1.02, 0.12, size * 1.02), std('#d6dae2')); cap.position.set(x, top - 0.05, z); this.scene.add(cap);
+    const h = size / 2; this.surfs.push({ kind: 'rect', x0: x - h, x1: x + h, z0: z - h, z1: z + h, y: top, island: 'stairs' });
+    this.obstacles.push({ x, z, r: h * 1.05, top });
+  }
+  /** A straight stretch of castle wall you can walk along the top of. */
+  private wallRun(m: Record<string, THREE.Object3D>, x0: number, z0: number, x1: number, z1: number, H: number) {
+    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 3.6)), seg = len / n, ry = Math.abs(x1 - x0) > Math.abs(z1 - z0) ? 0 : Math.PI / 2;
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; this.cput(m, 'wall', x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t, seg, ry, H); }
+    for (let d = 0; d <= len; d += 1.2) { const t = d / len; this.obstacles.push({ x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, r: 0.95, top: H }); }
+    const T = 0.9; // half the walkway
+    this.surfs.push({ kind: 'rect', x0: Math.min(x0, x1) - (ry ? T : 0), x1: Math.max(x0, x1) + (ry ? T : 0), z0: Math.min(z0, z1) - (ry ? 0 : T), z1: Math.max(z0, z1) + (ry ? 0 : T), y: H, island: 'wall' });
+  }
+  /** A tower: a base, `mids` middle floors and a pointed roof (or a flat top you can stand on). Returns the height of its top. */
+  private towerAt(m: Record<string, THREE.Object3D>, kind: 'square' | 'hexagon', x: number, z: number, y: number, w: number, mids: number, roof: boolean) {
+    let at = y;
+    const base = this.cput(m, `tower-${kind}-base`, x, at, z, w, 0, kind === 'square' ? w * 0.9 : undefined, () => new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, w, kind === 'square' ? 4 : 6), std('#b9bec8'))); at += base.h;
+    for (let i = 0; i < mids; i++) at += this.cput(m, kind === 'square' ? (i % 2 ? 'tower-square-mid' : 'tower-square-mid-windows') : 'tower-hexagon-mid', x, at, z, w, 0, kind === 'square' ? w * 0.9 : undefined, () => new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, w, kind === 'square' ? 4 : 6), std('#c4c9d2'))).h;
+    const flat = at;
+    if (roof) at += this.cput(m, kind === 'square' ? 'tower-square-top-roof-high' : 'tower-hexagon-roof', x, at, z, w * (kind === 'square' ? 1 : 1.05), 0, undefined, () => new THREE.Mesh(new THREE.ConeGeometry(w / 1.6, w, kind === 'square' ? 4 : 6), std('#3a6fd8'))).h;
+    // solid all the way up; the flat top (or the roof point) is a spot to stand on
+    this.obstacles.push({ x, z, r: w / 2 + 0.15, top: roof ? at : flat });
+    if (roof) this.surfs.push({ kind: 'disc', x, z, r: 0.9, y: at, island: 'tower' });
+    else this.surfs.push({ kind: 'rect', x0: x - w / 2, x1: x + w / 2, z0: z - w / 2, z1: z + w / 2, y: flat, island: 'tower' });
+    return flat;
+  }
+  /** A nature or castle model that is solid and can be stood on (trees, bushes, rocks, siege engines). */
+  private solid(m: Record<string, THREE.Object3D>, name: string, x: number, z: number, y: number, w: number, r: number, ry = Math.random() * Math.PI * 2) {
+    const { h } = this.cput(m, name, x, y, z, w, ry);
+    this.obstacles.push({ x, z, r, top: y + h });
+    this.surfs.push({ kind: 'disc', x, z, r: Math.max(0.5, r * 0.7), y: y + h, island: 'prop' });
+  }
+  private buildCastle(m: Record<string, THREE.Object3D>) {
+    this.scene.fog = new THREE.Fog('#bfe3ff', 90, 220);
+    const H = 3.2, C = 13, TW = 4.4;
+    // the keep's island, and three more islands around it
+    this.island('keep', 0, 0, 24, 0, '#79c66a');
+    this.island('hex', 0, -46, 10, 0, '#83cc72');
+    this.island('grove', 46, 4, 11, 0, '#8bd36a');
+    this.island('camp', -44, 8, 9, 0, '#7fc479');
+    this.bridge(0, -24.5, 0, -36.5, 0);
+    this.bridge(24.5, 4, 35.5, 4, 0, true);
+    // a courtyard of walls with a gate on the north and south sides and square towers at the corners
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) if (!(sx < 0 && sz < 0)) this.towerAt(m, 'square', sx * C, sz * C, 0, TW, 1, true);
+    const tall = this.towerAt(m, 'square', -C, -C, 0, TW, 2, false); // the tall tower you can stand on, with a cannon on top
+    const e = C - TW / 2, g = 3.4;
+    this.wallRun(m, -C, -e, -C, e, H); this.wallRun(m, C, -e, C, e, H);
+    for (const zz of [-C, C]) {
+      this.wallRun(m, -e, zz, -g, zz, H); this.wallRun(m, g, zz, e, zz, H);
+      // an open archway: a stone beam across the top (you walk underneath, or along the top)
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(g * 2 + 0.6, 0.8, 1.8), std('#c4c9d2', { roughness: 1 })); beam.position.set(0, H + 0.2, zz); this.scene.add(beam);
+      for (let k = -2; k <= 2; k++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 1.8), std('#b0b6c1')); c.position.set(k * 1.6, H + 0.85, zz); this.scene.add(c); }
+      for (const sx of [-1, 1]) this.obstacles.push({ x: sx * (g - 0.3), z: zz, r: 0.7, top: H + 0.6 });
+      this.surfs.push({ kind: 'rect', x0: -g, x1: g, z0: zz - 0.9, z1: zz + 0.9, y: H + 0.6, island: 'wall' });
+    }
+    // stone stairs up to the wall walk (west and east)
+    for (let i = 0; i < 3; i++) { this.stone(-C + 2, 7 - i * 2, i + 1); this.stone(C - 2, -7 + i * 2, i + 1); }
+    // banners on the walls and a flag on the tall tower
+    for (const [x, z, ry] of [[-C, -5, Math.PI / 2], [-C, 5, Math.PI / 2], [C, -5, -Math.PI / 2], [C, 5, -Math.PI / 2], [-7, C, 0], [7, C, 0], [-7, -C, Math.PI], [7, -C, Math.PI]] as const) this.cput(m, 'flag-banner-long', x, H, z, 0.9, ry);
+    this.cput(m, 'flag', -C + 1.4, tall, -C + 1.4, 1.4, 0);
+    // a jump pad in the courtyard throws you up onto the tall tower; its cannon fires you anywhere
+    this.hopPad(new THREE.Vector3(-7, 0, -7), new THREE.Vector3(-C + 0.9, tall, -C + 0.9), 0, 1.6);
+    this.launcher(-C - 0.9, -C - 0.9, tall, Math.PI * 1.25);
+    this.launcher(7, 18, 0, 0);
+    // a trebuchet in the courtyard corner, a catapult outside the south gate
+    this.solid(m, 'siege-trebuchet', 8, -8, 0, 3.2, 1.4, -Math.PI / 4);
+    this.solid(m, 'siege-catapult', -9, 18, 0, 2.6, 1.1, 0.4);
+    // trees, rocks, bushes and flowers around the walls
+    const ring: [string, number, number, number, number][] = [
+      ['n_tree_oak', -18, -18, 3, 0.7], ['tree-large', 18, -17, 3.2, 0.7], ['n_tree_pineRoundA', 19, 16, 2.8, 0.6], ['n_tree_default', -19, 15, 3, 0.7],
+      ['tree-small', -21, -4, 2.2, 0.5], ['n_tree_oak', 20, -6, 2.6, 0.6], ['tree-large', -6, -20, 2.8, 0.6], ['n_tree_pineRoundA', 9, -20.5, 2.4, 0.5],
+      ['n_rock_largeA', -16, 21, 2.6, 1], ['rocks-large', 16, 21, 2.2, 0.9], ['n_plant_bushLarge', -21, 10, 1.8, 0.7], ['n_plant_bushLarge', 21, 10, 1.8, 0.7],
+    ];
+    for (const [n, x, z, w, r] of ring) this.solid(m, n, x, z, 0, w, r);
+    const tiny = (n: string, x: number, z: number, y = 0, w = 0.7) => this.cput(m, n, x, y, z, w, Math.random() * 6);
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2 + 0.1, d = 16.5 + (i % 3) * 2; const x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) < 3 || Math.abs(z - 4) < 2.5 || Math.abs(z - 8) < 2.5) continue; tiny(['n_flower_redA', 'n_flower_yellowA', 'n_flower_purpleA', 'n_mushroom_red'][i % 4], x, z); }
+    for (const [x, z] of [[-4, 4], [5, 6], [-6, -3], [4, -4]] as const) tiny(['n_flower_yellowA', 'n_flower_redA', 'n_flower_purpleA', 'n_flower_redA'][(x + 9) % 4], x, z);
+    this.solid(m, 'n_log', -18, 4, 0, 1.6, 0.6, 0.3);
+    // the hexagon tower on its own island, across the north bridge
+    this.towerAt(m, 'hexagon', 0, -49, 0, 5, 1, true);
+    this.solid(m, 'n_tree_pineRoundA', -6, -44, 0, 2.6, 0.6); this.solid(m, 'n_tree_oak', 6, -43, 0, 2.6, 0.6); this.solid(m, 'siege-ballista', 5, -51, 0, 2.2, 0.9, Math.PI);
+    // the grove: an orchard of trees, and steps up to the spinning island
+    for (const [x, z] of [[42, 0], [50, 2], [44, 9], [51, 8], [47, -3]] as const) this.solid(m, ['n_tree_oak', 'n_tree_default', 'tree-large'][(x + z) % 3 < 0 ? 0 : (x + z) % 3], x, z, 0, 2.8, 0.6);
+    this.buildSpinner(46, -31, 4, 10, [[46, -10.5, 1], [46, -14.5, 2], [46, -18.5, 3]], '#e53935');
+    // the camp: siege engines and a jump pad there and back
+    this.solid(m, 'siege-catapult', -46, 4, 0, 2.6, 1.1, Math.PI / 2); this.solid(m, 'siege-ballista', -42, 12, 0, 2.2, 0.9, Math.PI / 2);
+    this.solid(m, 'n_tree_default', -49, 11, 0, 2.8, 0.6); this.solid(m, 'rocks-large', -40, 3, 0, 1.8, 0.8);
+    this.hopPad(new THREE.Vector3(-21, 0, 8), new THREE.Vector3(-41, 0, 8), 0, 1.8);
+    this.hopPad(new THREE.Vector3(-37.5, 0, 8), new THREE.Vector3(-19, 0, 8), 0, 1.8);
+  }
   private spaceEnds: { low: THREE.Vector3; high: THREE.Vector3 } | null = null;
   private tickSpace(dt: number) {
     for (const r of this.rovers) {
@@ -948,7 +1066,7 @@ export class SkySlapGame {
       for (const o of [f.group, f.shadow, ...(f.ring ? [f.ring] : [])]) o.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) { if (m.geometry !== this.geo) m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
     }
     this.fighters = [];
-    const forced = this.o.arena !== 'sky' && this.o.arena !== 'space';
+    const forced = !freeGloves(this.o.arena);
     const pg = gloveById(forced ? 'classic' : this.o.gloveId);
     this.player = this.makeFighter(0, 'You', true, pg, '#3a4fb0');
     this.player.pos.set(0, 0, this.o.arena === 'ring' ? 0 : 4);
@@ -1307,7 +1425,7 @@ export class SkySlapGame {
     this.fighters = this.fighters.filter((f) => !f.gone);
     this.tickZones(dt); this.tickBees(dt); this.tickGifts(); this.tickProps(); this.tickDog(dt);
     this.played += dt; this.progressT += dt; this.unlockT += dt; this.robT += dt;
-    if (!this.robOn && !this.robOut && !this.o.net && (this.o.arena === 'sky' || this.o.arena === 'space') && this.robT > 40) this.spawnRob();
+    if (!this.robOn && !this.robOut && !this.o.net && freeGloves(this.o.arena) && this.robT > 40) this.spawnRob();
     if (this.unlockT >= 1) { this.unlockT = 0; this.checkUnlocks(); }
     if (this.progressT >= 5) { this.progressT = 0; this.o.on({ type: 'progress', played: this.played, oofs: this.oofsTotal }); }
     // people bump apart

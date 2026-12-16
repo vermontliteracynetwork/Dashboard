@@ -41,6 +41,11 @@
 .ss-arena-space .ss-arena-art i:nth-child(1) { left: 28%; width: 44%; bottom: 22px; }
 .ss-arena-space .ss-arena-art i:nth-child(2) { left: 6%; width: 18%; bottom: 30px; }
 .ss-arena-space .ss-arena-art i:nth-child(3) { right: 6%; width: 18%; bottom: 16px; }
+.ss-arena-castle .ss-arena-art i { border-radius: 50%; background: #79c66a; box-shadow: 0 6px 0 #a9744f; }
+.ss-arena-castle .ss-arena-art i:nth-child(1) { left: 22%; width: 56%; bottom: 18px; }
+.ss-arena-castle .ss-arena-art i:nth-child(1)::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 8px; height: 26px; background: linear-gradient(90deg, #a7adb8 0 16%, #c4c9d2 16% 84%, #a7adb8 84%); clip-path: polygon(0 0, 16% 0, 16% 40%, 84% 40%, 84% 0, 100% 0, 100% 100%, 0 100%); }
+.ss-arena-castle .ss-arena-art i:nth-child(2) { left: 4%; width: 14%; bottom: 30px; }
+.ss-arena-castle .ss-arena-art i:nth-child(3) { right: 4%; width: 14%; bottom: 26px; }
 .ss-arena-classic .ss-arena-art i:nth-child(1) { left: 28%; width: 44%; bottom: 26px; }
 .ss-arena-classic .ss-arena-art i:nth-child(n+2) { display: none; }
 .ss-arena-ring .ss-arena-art i:nth-child(1) { left: 20%; width: 60%; bottom: 26px; background: #5b7fe0; box-shadow: 0 6px 0 #3a4fb0; }

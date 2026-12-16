@@ -82,17 +82,21 @@ export const BADGES: Badge[] = [
   { id: 'collector', name: 'Collector', rule: 'Own 10 gloves.' },
 ];
 
-export type ArenaId = 'sky' | 'space' | 'classic' | 'ring';
+export type ArenaId = 'sky' | 'space' | 'castle' | 'classic' | 'ring';
 export interface Arena { id: ArenaId; name: string; about: string; bots: number; forced?: string }
 // 933: only the Sky Arena for now (her words: "reduce all arenas to just the sky arena until we've perfected it").
 export const ALL_ARENAS: Arena[] = [
   { id: 'sky', name: 'Sky Arena', about: 'Seven floating islands with bridges, parkour steps, a climbing tower and cannons. Use any glove you own.', bots: 8 },
   { id: 'space', name: 'Space Base', about: 'An orange planet with low gravity. Jump super high, cross the tube bridges, climb the domed towers and crates, and ride the cannons. Use any glove you own.', bots: 8 },
+  // 959: her Kenney Castle Kit and Nature Kit (her words: "make a castle arena", "use these for the castle")
+  { id: 'castle', name: 'Castle Keep', about: 'A stone castle on a floating island. Climb the stairs to walk the walls, ride the pad up the tall tower and fire its cannon, cross the bridge to the hexagon tower, and climb the steps to the spinning island. Use any glove you own.', bots: 8 },
   { id: 'classic', name: 'Classic Island', about: 'One round island. Everyone uses the Classic glove.', bots: 4, forced: 'classic' },
   { id: 'ring', name: 'Shrinking Ring', about: 'The outer rings drop away one by one. Be the last one standing! Classic glove only.', bots: 6, forced: 'classic' },
 ];
 // 932: the Space Base is back on the list as a second arena (her words: "add a space arena to the slap battle as option").
-export const ARENAS: Arena[] = ALL_ARENAS.filter((a) => a.id === 'sky' || a.id === 'space');
+export const ARENAS: Arena[] = ALL_ARENAS.filter((a) => a.id === 'sky' || a.id === 'space' || a.id === 'castle');
+/** Arenas where everyone may use any glove they own (the rest use the Classic glove). */
+export const freeGloves = (a: ArenaId) => a === 'sky' || a === 'space' || a === 'castle';
 
 // From her kit's config.json (starting values).
 export type BotLevel = 'gentle' | 'normal' | 'tough';
@@ -123,5 +127,6 @@ export const CREDITS = [
   'CC0 sounds, with thanks: Firecat_the_potato_YT, MootMcnoodles, Rodzuz, unfa, fotoshop and LucyTheDev on freesound.org.',
   'Glove textures and the sound set were put together by your teacher.',
   'Spoon by MilkAndBanana, Flying saucer, Space station and Space rover by Poly by Google, Solar system and Asteroids by Jarlan Perez (poly.pizza), CC BY. Santa hat by Joe Dorman.',
+  'Castle Keep: Castle Kit and Nature Kit by Kenney (kenney.nl), CC0.',
   'The 100 newer gloves, their patterns, and the island friends and things (the dog, mailbox, beehive, snowman, cannon, picnic table and shed) were made for Sky Slap.',
 ];

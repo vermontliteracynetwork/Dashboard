@@ -15,6 +15,7 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  { id: 'skyslap-castle', date: '2026-12-16', icon: '🏰', title: 'Sky Slap: Castle Keep arena', body: 'A new arena! Castle Keep is a stone castle on a floating island. Climb the stairs to walk along the walls, ride the jump pad up the tall tower and fire its cannon, cross the bridge to the hexagon tower, and hop up the steps to its spinning island. Use any glove you own.' },
   { id: 'skyslap-spinner', date: '2026-12-16', icon: '🖐️', title: 'Sky Slap: the Spinning Island', body: 'Both arenas have a big Spinning Island that turns and tips toward whoever stands on it. Too close to the edge and you slide off! Hop up the floating steps, or fire yourself onto it from a cannon.' },
   { id: 'skyslap-round4', date: '2026-12-16', icon: '🖐️', title: 'Sky Slap: Reindeer glove, Rob the boss and a new Glove Hall', body: 'The Reindeer glove throws a Santa hat that flies out like a boomerang and comes back. Watch out for Rob the boss partway through a round. Knock him off to win his Little Robs glove. The Glove Hall has gloves floating on pedestals with their stats, and two moving walkways to ride forward and back.' },
   { id: 'skyslap-round3', date: '2026-12-16', icon: '🖐️', title: 'Sky Slap: smarter bots', body: 'Sky Slap bots now move more like you. They jump, ride the jump pads, take running jumps across gaps and fire themselves out of the cannons to other islands. Bots only slap now, they never use glove powers.' },
