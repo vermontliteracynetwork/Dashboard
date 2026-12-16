@@ -60,7 +60,7 @@ export type GameEvent =
 
 export interface Hud {
   time: number; bumps: number; slaps: number; falls: number; abilityFrac: number; abilityActive: boolean;
-  out: boolean; left: number; marked: boolean; peer: number; cannon: number | null;
+  out: boolean; left: number; marked: boolean; peer: number; cannon: number | null; glove: string;
 }
 
 // ---------- shared assets ----------
@@ -843,11 +843,7 @@ export class SkySlapGame {
     const eyeM = new THREE.MeshBasicMaterial({ color: '#1d2238' });
     for (const s of [-0.14, 0.14]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), eyeM); e.position.set(s, 1.92, 0.35); group.add(e); }
     const arm = new THREE.Group(); arm.position.set(0.85, 1.0, 0); group.add(arm);
-    const gl = this.geo ? gloveObject(this.geo, g) : new THREE.Group();
-    if (!this.geo) gl.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), new THREE.MeshStandardMaterial({ color: g.tint ?? '#ffffff' })));
-    gl.position.set(0, 0, 0.15); arm.add(gl);
-    if (g.prop === 'spoon' && this.pm.spoon) { const sp = this.pm.spoon.clone(); sp.scale.setScalar(0.6); sp.rotation.x = Math.PI / 2; sp.position.set(0, 0.05, 1.5); arm.add(sp); }
-    if (g.ability === 'twin' && this.geo) { const g2 = gloveObject(this.geo, g); g2.position.set(-1.7, 0, 0.15); g2.scale.x = -1; arm.add(g2); }
+    const gl = this.armGlove(arm, g);
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 0), new THREE.MeshStandardMaterial({ color: '#9aa3b5', flatShading: true, roughness: 1 })); rock.position.y = 1; rock.visible = false; group.add(rock);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 20), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.25, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; this.scene.add(shadow);
     let ring: THREE.Mesh | undefined;
@@ -870,6 +866,32 @@ export class SkySlapGame {
       fxg, parts: {},
       nid: '', remote: false, side: 0, net: null,
     };
+  }
+  /** Puts a glove (and its spoon or twin) on an arm; returns the main glove. */
+  private armGlove(arm: THREE.Group, g: Glove): THREE.Group {
+    const gl = this.geo ? gloveObject(this.geo, g) : new THREE.Group();
+    if (!this.geo) gl.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), new THREE.MeshStandardMaterial({ color: g.tint ?? '#ffffff' })));
+    gl.position.set(0, 0, 0.15); arm.add(gl);
+    if (g.prop === 'spoon' && this.pm.spoon) { const sp = this.pm.spoon.clone(); sp.scale.setScalar(0.6); sp.rotation.x = Math.PI / 2; sp.position.set(0, 0.05, 1.5); arm.add(sp); }
+    if (g.ability === 'twin' && this.geo) { const g2 = gloveObject(this.geo, g); g2.position.set(-1.7, 0, 0.15); g2.scale.x = -1; arm.add(g2); }
+    return gl;
+  }
+  /** 958: change a fighter's glove in the middle of a game. */
+  private setGlove(f: Fighter, g: Glove) {
+    if (f.glove.id === g.id) return;
+    for (const c of [...f.arm.children]) { f.arm.remove(c); c.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh && m.geometry !== this.geo) m.geometry.dispose(); }); }
+    f.gloveMesh = this.armGlove(f.arm, g); f.glove = g;
+    f.stone = false; f.mark = null; if (f === this.player) this.markMesh.visible = false;
+    f.abilityCool = Math.min(g.abilityCooldown, 1.5); f.cool = Math.max(f.cool, 0.3);
+    this.puff(f.pos.clone().setY(f.pos.y + 1));
+  }
+  /** 958: the student taps a glove on their hot bar. */
+  swapGlove(id: string): boolean {
+    const p = this.player; if (!p || p.out || this.aiming || this.paused) return false;
+    const g = gloveById(id); if (!g || g.id === p.glove.id) return false;
+    this.setGlove(p, g); this.o.gloveId = g.id; sfx.pop();
+    this.o.net?.send('glove', { to: p.nid, g: g.id });
+    return true;
   }
   private spawnPoint(avoid?: THREE.Vector3): THREE.Vector3 {
     const R = this.o.arena === 'ring' ? this.ringR[this.ringStage] - 2 : this.o.arena === 'classic' ? 11 : 12;
@@ -1558,6 +1580,8 @@ export class SkySlapGame {
     } else if (ev === 'stat') {
       const o = byNid(p.to); if (!o || o.remote) return;
       this.applyStatus(o, p.s as Status, Number(p.t) || 0, byNid(p.by));
+    } else if (ev === 'glove') {
+      const f = byNid(p.to); if (f && f.remote) this.setGlove(f, gloveById(String(p.g)));
     } else if (ev === 'oof') {
       if (p.to === this.player.nid) this.scoreOof(String(p.name || this.o.net?.peer.name || 'Your friend'));
     } else if (ev === 'end') {
@@ -1680,7 +1704,7 @@ export class SkySlapGame {
       time: this.time, bumps: this.stats.bumps, slaps: this.stats.slaps, falls: this.stats.falls,
       abilityFrac: !g || g.passive ? 1 : g.abilityCooldown ? 1 - Math.min(1, p.abilityCool / g.abilityCooldown) : 1,
       abilityActive: !!p && (p.stone || p.boost > 0 || p.tall > 0 || p.fade > 0 || p.float > 0 || p.granite > 0 || p.champ > 0 || p.snooze > 0 || !!p.mark || ['speed', 'chunky', 'gold', 'lowgrav', 'invis', 'shield', 'mirror', 'parry', 'phase', 'wisp', 'jet', 'drift', 'hide', 'ball', 'pogo', 'ride', 'ufo', 'golem', 'titan', 'megarock', 'mower', 'orbit', 'save', 'spy', 'homer', 'power'].some((k) => this.S(p, k))),
-      out: !!p?.out, left: this.fighters.filter((f) => !f.isPlayer && !f.out && !f.team && !f.nid.match(/^[hg]$/)).length, marked: !!p?.mark, peer: this.peerBumps, cannon: this.aiming ? this.aiming.pow : null,
+      out: !!p?.out, left: this.fighters.filter((f) => !f.isPlayer && !f.out && !f.team && !f.nid.match(/^[hg]$/)).length, marked: !!p?.mark, peer: this.peerBumps, cannon: this.aiming ? this.aiming.pow : null, glove: p?.glove.id ?? this.o.gloveId,
     };
   }
 

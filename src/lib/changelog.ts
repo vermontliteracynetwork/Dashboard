@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: '2026-12-16-sky-slap-glove-hall',
+    date: '2026-12-16',
+    icon: '🖐️',
+    title: 'Sky Slap: the Glove Hall',
+    body: 'Press Play and walk down the Glove Hall! All your gloves stand along the carpet. Tap 3 of them to fill your slots. In the game, tap the gold glove button to switch between your 3 gloves any time.',
+  },
+  {
     id: '2026-12-16-sky-slap-live-left',
     date: '2026-12-16',
     icon: '🖐️',

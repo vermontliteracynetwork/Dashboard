@@ -9,6 +9,7 @@ import { MenuItems } from '../../lib/mainMenu';
 import { ARENAS, BADGES, BOT_LEVELS, CONFIG, CREDITS, GLOVES, glove as gloveById, type ArenaId, type BotLevel, type Glove } from '../../games/skySlap/data';
 import { SkySlapGame, gloveThumbs, liveRoster, type GameEvent, type Hud } from '../../games/skySlap/engine';
 import { liveReady, openRoom, useLiveLobby, type LiveGame, type Room } from '../../lib/skySlapLive';
+import GloveHall from './SkySlapHall';
 import './SkySlap.css';
 
 // Sky Slap (Build Queue 920, 2026-12-15): our own slap game made from her Slap Battle build kit. Her glove model,
@@ -16,7 +17,7 @@ import './SkySlap.css';
 // and names are original. Slap bots off floating sky islands, earn slaps, buy gloves, and answer questions between
 // rounds. iPad landscape first: joystick bottom left, big action buttons bottom right (clear of the main menu).
 
-type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string; askEvery: number };
+type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string; askEvery: number; loadout?: string[] };
 const FRESH: Save = { slaps: 0, owned: ['classic'], equipped: 'classic', badges: [], botLevel: 'normal', roundSeconds: CONFIG.defaultRound, arena: 'sky', best: 0, played: 0, oofsTotal: 0, askEvery: 90 };
 type Shelf = 'all' | 'owned' | 'hidden';
 type Tab = 'play' | 'live' | 'gloves' | 'badges' | 'credits';
@@ -67,6 +68,8 @@ const ICONS = {
   duel: I(<><circle cx="13" cy="14" r="6" fill="currentColor" /><path d="M3 40c0-10 4-16 10-16s10 6 10 16z" fill="currentColor" /><circle cx="35" cy="14" r="6" fill="currentColor" opacity="0.6" /><path d="M25 40c0-10 4-16 10-16s10 6 10 16z" fill="currentColor" opacity="0.6" /></>),
   team: I(<><circle cx="11" cy="15" r="5" fill="currentColor" /><path d="M3 38c0-8 3-13 8-13s8 5 8 13z" fill="currentColor" /><circle cx="22" cy="15" r="5" fill="currentColor" /><path d="M14 38c0-8 3-13 8-13s8 5 8 13z" fill="currentColor" /><rect x="32" y="10" width="13" height="11" rx="2" fill="currentColor" opacity="0.55" /><rect x="31" y="24" width="15" height="14" rx="3" fill="currentColor" opacity="0.55" /></>),
   fire: I(<><circle cx="24" cy="24" r="9" fill="#fff" /><path d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l6 6M32 32l6 6M38 10l-6 6M16 32l-6 6" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></>),
+  up: I(<path d="M24 8L8 26h10v14h12V26h10z" fill="currentColor" />),
+  down: I(<path d="M24 40L8 22h10V8h12v14h10z" fill="currentColor" />),
   close: I(<path d="M12 12l24 24M36 12L12 36" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />),
   lock: I(<><circle cx="24" cy="24" r="16" fill="none" stroke="#fff" strokeWidth="4" /><path d="M16 24h16" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></>),
 };
@@ -316,6 +319,20 @@ export default function SkySlap() {
 
   // 934: a question pops up every few seconds of play (the student picks how often), then the game keeps going
   const [askLeft, setAskLeft] = useState(0);
+  // 958: the 3-glove loadout, the Glove Hall and the in-game hot bar
+  const three = (s: Save) => { const l = (s.loadout ?? [s.equipped]).filter((id) => s.owned.includes(id)).slice(0, 3); return l.length ? l : [s.owned.includes(s.equipped) ? s.equipped : 'classic']; };
+  const [hall, setHall] = useState<null | 'play' | 'pick'>(null);
+  const [hallFull, setHallFull] = useState(0);
+  const [hotbar, setHotbar] = useState(false);
+  const toggleThree = (id: string) => {
+    const cur = three(saveRef.current);
+    if (cur.includes(id)) { if (cur.length > 1) { const next = cur.filter((x) => x !== id); persist((s) => ({ ...s, loadout: next, equipped: next[0] })); say(`${gloveById(id).name} is out.`); } else say('Keep at least 1 glove.'); return; }
+    if (cur.length >= 3) { setHallFull((n) => n + 1); say('Your 3 are full. Tap a glove at the bottom to take it out first.'); return; }
+    const next = [...cur, id]; persist((s) => ({ ...s, loadout: next, equipped: next[0] })); say(`${gloveById(id).name}. Slot ${next.length}.`);
+  };
+  const hallWords = 'Glove Hall. Walk down the hall by dragging, or with the arrows. Tap 3 of your gloves to put them in your slots. In the game, the gold glove button lets you switch between your 3.';
+  const openHall = (why: 'play' | 'pick') => { setHall(why); say(hallWords); };
+  const swapTo = (id: string) => { if (game.current?.swapGlove(id)) { persist((s) => ({ ...s, equipped: id })); say(gloveById(id).name); } setHotbar(false); };
   const askRef = useRef(0); askRef.current = askLeft;
   useEffect(() => { if (phase === 'play' && !liveOn) setAskLeft((x) => x || saveRef.current.askEvery); }, [phase, liveOn]);
   useEffect(() => {
@@ -392,11 +409,12 @@ export default function SkySlap() {
     persist((s) => {
       const owned = [...s.owned, g.id]; const badges = [...s.badges];
       if (owned.length >= 10 && !badges.includes('collector')) badges.push('collector');
-      return { ...s, slaps: s.slaps - g.price, owned, equipped: g.id, badges };
+      const l = (s.loadout ?? [s.equipped]).filter((x) => x !== g.id); const loadout = l.length >= 3 ? [g.id, ...l.slice(0, 2)] : [g.id, ...l];
+      return { ...s, slaps: s.slaps - g.price, owned, equipped: g.id, badges, loadout };
     });
     say(`You bought ${g.name}. It is on your hand now.`);
   };
-  const equip = (g: Glove) => { if (save.owned.includes(g.id)) persist((s) => ({ ...s, equipped: g.id })); };
+  const equip = (g: Glove) => { if (save.owned.includes(g.id)) persist((s) => { const l = (s.loadout ?? [s.equipped]).filter((x) => x !== g.id); return { ...s, equipped: g.id, loadout: [g.id, ...l].slice(0, 3) }; }); };
 
   const howTo = 'Slap the bots off the floating islands! Move with the joystick, or with the arrow keys or W A S D. Press Slap to slap the closest bot. Each glove has its own power: press the glove button to use it. When a bot falls into the clouds because of your slap, you get an Oof and 5 slaps. Every slap that lands is worth 1 slap. Spend slaps on new gloves in the lobby. Some gloves are hidden: they show up after lots of play, after lots of Oofs, when you slap the trees, in the treasure chests on every island, at the top of the tower, on Peak Isle, or from the friends and things on the islands. The friendly dog on the main island has one for you. Walk into a red cannon to climb inside. Aim with the joystick, watch the power meter, and press Fire to fly to another island. If you fall, you pop back on the main island. On the Space Base the gravity is low, so you jump super high: ride the pink jump pads up to the ridge, climb the crates and the domed towers, and cross the glass tube bridges. Every so often a question pops up: answer it to keep playing. You can pick how often in the lobby. Play as long as you like, and leave when you are done.';
   const shortHow = save.arena === 'space' ? 'Slap bots off the planet. Gravity is low, so you jump super high. A bot that falls off after your slap is an Oof and 5 slaps.' : 'Slap bots off the islands. A bot that falls into the clouds after your slap is an Oof and 5 slaps. Spend slaps on new gloves.';
@@ -413,11 +431,18 @@ export default function SkySlap() {
   const thumb = (g: Glove, cls = '') => thumbs[g.id] ? <img className={`ss-thumb ${cls}`} src={thumbs[g.id]} alt="" draggable={false} /> : <span className={`ss-thumb ss-thumb-wait ${cls}`} style={{ background: g.tint ?? '#e6ebf5' }} />;
   const playing = phase !== 'lobby';
   const abilityName = game.current && hud ? game.current.abilityLabel() : '';
-  const usedGlove = arena.forced ? gloveById(arena.forced) : eq;
+  const usedGlove = arena.forced ? gloveById(arena.forced) : playing && hud?.glove ? gloveById(hud.glove) : eq;
 
   return (
     <div className="ss" onContextMenu={(e) => e.preventDefault()}>
       <MenuItems items={menu} />
+      {hall && (
+        <GloveHall gloves={GLOVES.filter((g) => save.owned.includes(g.id))} picked={three(save)} thumb={thumb} full={hallFull}
+          onToggle={toggleThree} onClose={() => setHall(null)} onListen={() => speak(hallWords, tts)}
+          onGo={() => { const why = hall; setHall(null); if (why === 'play') play(); }}
+          goIcon={hall === 'play' ? ICONS.play : ICONS.check} goLabel={hall === 'play' ? `Play ${arena.name}` : 'Done'}
+          icons={{ back: ICONS.back, listen: ICONS.listen, up: ICONS.up, down: ICONS.down }} />
+      )}
       {!playing && (
         <div className="ss-lobby">
           <header className="ss-top">
@@ -471,10 +496,11 @@ export default function SkySlap() {
                     <span className="ss-label">Your glove</span>
                     <strong className="ss-hand-name">{usedGlove.name}</strong>
                     <p>{arena.forced ? `${arena.name} uses the Classic glove for everyone.` : usedGlove.about}</p>
-                    {!arena.forced && <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Change glove" onClick={() => { setPick(save.equipped); setTab('gloves'); }}>{ICONS.swap}</button>}
+                    {!arena.forced && <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Change glove" onClick={() => openHall('pick')}>{ICONS.swap}</button>}
+                    {!arena.forced && <div className="ss-hand-three" aria-label="Your 3 gloves">{three(save).map((id) => <span key={id}>{thumb(gloveById(id))}</span>)}</div>}
                   </div>
                 </div>
-                <button type="button" className="btn btn-primary ss-go" aria-label={`Play ${arena.name}`} onClick={play}>{ICONS.play}</button>
+                <button type="button" className="btn btn-primary ss-go" aria-label={`Play ${arena.name}`} onClick={() => openHall('play')}>{ICONS.play}</button>
                 <div className="ss-intro">
                   <p>{shortHow}</p>
                   <div className="ss-intro-actions">
@@ -520,6 +546,7 @@ export default function SkySlap() {
                 </div>
                 <div className="ss-live-host">
                   <button type="button" className="btn btn-primary ss-go" aria-label="Host this game" onClick={host}>{ICONS.live}</button>
+                  <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Pick your 3 gloves" onClick={() => openHall('pick')}>{ICONS.glove}</button>
                   <p>{liveWords(liveSet)}</p>
                   <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Listen" onClick={() => speak(`Live. Host a game, or join a friend's game. ${liveWords(liveSet)}`, tts)}>{ICONS.listen}</button>
                 </div>
@@ -684,7 +711,15 @@ export default function SkySlap() {
                 </button>
                 <button type="button" className="ss-act ss-jump" aria-label="Jump" onPointerDown={(e) => { e.preventDefault(); game.current?.jump(); }}>{ICONS.jump}</button>
                 <button type="button" className="ss-act ss-slap" aria-label="Slap" onPointerDown={(e) => { e.preventDefault(); game.current?.slap(); }}>{ICONS.slap}</button>
+                {!arena.forced && <button type="button" className="ss-act ss-loadout" aria-label="Switch gloves" aria-expanded={hotbar} onPointerDown={(e) => { e.preventDefault(); setHotbar((h) => !h); }}>{ICONS.glove}</button>}
               </div>
+              {hotbar && !arena.forced && (
+                <div className="ss-hotbar" role="group" aria-label="Your 3 gloves">
+                  {three(save).map((id, i) => { const g = gloveById(id); return (
+                    <button key={id} type="button" className={`ss-slot on${usedGlove.id === id ? ' cur' : ''}`} aria-label={`${g.name}${usedGlove.id === id ? ', on your hand' : ''}`} onPointerDown={(e) => { e.preventDefault(); swapTo(id); }}>{thumb(g)}<span>{i + 1}</span></button>
+                  ); })}
+                </div>
+              )}
             </>
           )}
 
