@@ -29,8 +29,11 @@ export interface Hidden { how: HiddenHow; n?: number; hint: string; at?: string 
 export const pat = (base: string, accent: string, kind: PatKind, accent2?: string): Pat => ({ base, accent, kind, accent2 });
 
 export type Row = [id: string, name: string, fx: Fx, cd: number, pat: Pat, about: string, extra?: Partial<Glove>];
+// 968: each glove gets its own small mix of Power, Speed and Reach (fixed from its id), so the shop filters mean something
+const roll = (id: string, salt: number) => { let h = 2166136261 ^ salt; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
 export const make = ([id, name, fx, cd, p, about, extra]: Row, price: number, hidden?: Hidden): Glove => ({
-  id, name, price, ability: 'fx', passive: fx.k === 'passive', about, power: 31, cooldown: 0.58, reach: 2.6, speed: 1,
+  id, name, price, ability: 'fx', passive: fx.k === 'passive', about,
+  power: 26 + Math.round(roll(id, 1) * 14), cooldown: 0.58, reach: Math.round((2.4 + roll(id, 2) * 0.6) * 10) / 10, speed: Math.round((0.9 + roll(id, 3) * 0.25) * 100) / 100,
   abilityCooldown: fx.k === 'passive' ? 0 : cd, texture: '', fx, pat: p, hidden, ...extra,
 });
 

@@ -60,7 +60,7 @@ export type GameEvent =
 
 export interface Hud {
   time: number; bumps: number; slaps: number; falls: number; abilityFrac: number; abilityActive: boolean;
-  out: boolean; left: number; marked: boolean; peer: number; cannon: number | null; glove: string;
+  out: boolean; left: number; marked: boolean; peer: number; cannon: number | null; glove: string; row: number;
 }
 
 // ---------- shared assets ----------
@@ -311,7 +311,7 @@ const POTION: Record<string, string> = { speed: 'Zoom! You are super fast.', chu
 
 interface FxPart { obj: THREE.Object3D; t: number; life: number; kind: 'star' | 'puff' | 'confetti' | 'ringwave' | 'line'; vel?: THREE.Vector3 }
 interface Shot { mesh: THREE.Object3D; vel: THREE.Vector3; life: number; owner: Fighter; kind: 'frost' | 'pear' | 'fx'; fx?: Extract<Fx, { k: 'throw' }>; t: number; r: number; hit: Set<Fighter>; done?: boolean }
-interface Drop { mesh: THREE.Mesh; vy: number; landed: boolean; until: number; x: number; z: number }
+interface Drop { mesh: THREE.Mesh; vy: number; landed: boolean; until: number; x: number; z: number; owner: Fighter }
 
 // 930 Sky Slap Live: two students on two iPads. Each iPad moves its own student (and the host's iPad moves the bots);
 // the other iPad shows them where they were last told. A slap on someone the other iPad moves is sent over to it.
@@ -1078,7 +1078,7 @@ export class SkySlapGame {
         const s = this.surfaceAt(x, z, p.pos.y + 1);
         const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 2.4), new THREE.MeshStandardMaterial({ color: '#c0533a', roughness: 0.9 }));
         m.position.set(x, (s?.y ?? p.pos.y) + 8, z); this.scene.add(m);
-        this.drops.push({ mesh: m, vy: 0, landed: false, until: this.now + 9, x, z }); return true;
+        this.drops.push({ mesh: m, vy: 0, landed: false, until: this.now + 9, x, z, owner: p }); return true;
       }
       case 'fx': return g.fx ? this.useFx(p, g.fx) : false;
       default: return false;
@@ -1146,6 +1146,7 @@ export class SkySlapGame {
   }
 
   private knock(o: Fighter, dx: number, dz: number, power: number, by: Fighter | null, force = false): boolean {
+    if (by && by === o) return false; // 948: your own powers never push or move you
     if (o.remote) { this.o.net?.send('hit', { to: o.nid, by: by?.nid ?? '', dx, dz, p: power, f: force }); return true; }
     if (o.stone || o.granite > 0 || this.S(o, 'gold') || this.S(o, 'megarock')) return false;
     if (!force && (this.S(o, 'carry') || this.S(o, 'swing') || this.S(o, 'jockey'))) return false;
@@ -1293,9 +1294,9 @@ export class SkySlapGame {
         const s = this.surfaceAt(d.x, d.z, d.mesh.position.y);
         const floor = s ? s.y + 1.2 : -999;
         if (d.mesh.position.y <= floor) {
-          d.mesh.position.y = floor; d.landed = true; this.obstacles.push({ x: d.x, z: d.z, r: 1.5, until: d.until });
+          d.mesh.position.y = floor; d.landed = true; this.obstacles.push({ x: d.x, z: d.z, r: 1.5, until: d.until, top: floor + 1.2 }); this.surfs.push({ kind: 'rect', x0: d.x - 1.2, x1: d.x + 1.2, z0: d.z - 1.2, z1: d.z + 1.2, y: floor + 1.2, island: 'block', until: d.until }); // 949: jump onto the block
           playCue('slap_heavy', 0.5); this.puff(d.mesh.position);
-          for (const o of this.fighters) { if (o.out) continue; const dx = o.pos.x - d.x, dz = o.pos.z - d.z, dist = Math.hypot(dx, dz); if (dist < 3.4) this.knock(o, dx / (dist || 1), dz / (dist || 1), 40, this.player); }
+          for (const o of this.fighters) { if (o.out || o === d.owner || this.friends(d.owner, o)) continue; const dx = o.pos.x - d.x, dz = o.pos.z - d.z, dist = Math.hypot(dx, dz); if (dist < 3.4) this.knock(o, dx / (dist || 1), dz / (dist || 1), 40, d.owner); }
         }
         if (d.mesh.position.y < -40) d.until = 0;
       }
@@ -1677,6 +1678,7 @@ export class SkySlapGame {
         if (this.stats.bumps === 1) this.o.on({ type: 'badge', id: 'first_bump' });
         if (this.stats.bumps === 10) this.o.on({ type: 'badge', id: 'ten_in_a_round' });
         const p = this.player; p.streak += 1; this.stats.streak += 1; this.oofsTotal += 1;
+        if ([3, 5, 10, 15, 20, 25, 30, 40, 50].includes(this.stats.streak)) this.o.on({ type: 'toast', text: `${this.stats.streak} Oofs in a row!` });
         if (this.modOf(p) === 'rogue') {
           const k = Math.floor(Math.random() * 3); if (k === 0) p.rogue.p += 0.15; else if (k === 1) p.rogue.s += 0.1; else p.rogue.r += 0.3;
           this.o.on({ type: 'toast', text: ['Upgrade: harder slaps!', 'Upgrade: faster feet!', 'Upgrade: longer reach!'][k] });
@@ -1706,7 +1708,7 @@ export class SkySlapGame {
       time: this.time, bumps: this.stats.bumps, slaps: this.stats.slaps, falls: this.stats.falls,
       abilityFrac: !g || g.passive ? 1 : g.abilityCooldown ? 1 - Math.min(1, p.abilityCool / g.abilityCooldown) : 1,
       abilityActive: !!p && (p.stone || p.boost > 0 || p.tall > 0 || p.fade > 0 || p.float > 0 || p.granite > 0 || p.champ > 0 || p.snooze > 0 || !!p.mark || ['speed', 'chunky', 'gold', 'lowgrav', 'invis', 'shield', 'mirror', 'parry', 'phase', 'wisp', 'jet', 'drift', 'hide', 'ball', 'pogo', 'ride', 'ufo', 'golem', 'titan', 'megarock', 'mower', 'orbit', 'save', 'spy', 'homer', 'power'].some((k) => this.S(p, k))),
-      out: !!p?.out, left: this.fighters.filter((f) => !f.isPlayer && !f.out && !f.team && !f.nid.match(/^[hg]$/)).length, marked: !!p?.mark, peer: this.peerBumps, cannon: this.aiming ? this.aiming.pow : null, glove: p?.glove.id ?? this.o.gloveId,
+      out: !!p?.out, left: this.fighters.filter((f) => !f.isPlayer && !f.out && !f.team && !f.nid.match(/^[hg]$/)).length, marked: !!p?.mark, peer: this.peerBumps, cannon: this.aiming ? this.aiming.pow : null, glove: p?.glove.id ?? this.o.gloveId, row: this.stats.streak,
     };
   }
 
@@ -1869,8 +1871,10 @@ export class SkySlapGame {
     const at = from ?? new THREE.Vector3(p.pos.x + dir.x * 1.3, p.pos.y + (fx.roll ? (fx.shape === 'bus' ? 0.5 : size) : 1.3), p.pos.z + dir.z * 1.3);
     obj.position.copy(at); obj.rotation.y = Math.atan2(dir.x, dir.z); this.scene.add(obj);
     const v = dir.clone().multiplyScalar(fx.speed); if (fx.drop && !fx.roll) v.y = fx.drop * 0.45;
+    const air = !p.grounded && !from; // 952: thrown while flying off a jump pad
+    if (air) { v.x += p.vel.x * 0.6; v.z += p.vel.z * 0.6; }
     const r = fx.shape === 'bus' ? 1.5 : fx.shape === 'car' ? 0.8 : size;
-    this.shots.push({ mesh: obj, vel: v, life: fx.back ? 1.7 : fx.roll ? 3 : fx.fuse ?? 1.8, owner: p, kind: 'fx', fx, t: 0, r, hit: new Set() });
+    this.shots.push({ mesh: obj, vel: v, life: (fx.back ? 1.7 : fx.roll ? 3 : fx.fuse ?? 1.8) + (air && fx.roll ? 2.5 : 0), owner: p, kind: 'fx', fx, t: 0, r, hit: new Set() });
   }
   private tickFxShot(sh: Shot, dt: number) {
     const fx = sh.fx!; const o0 = sh.owner; const pos = sh.mesh.position; sh.t += dt;

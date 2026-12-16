@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: '2026-12-16-sky-slap-round1',
+    date: '2026-12-16',
+    icon: '🖐️',
+    title: 'Sky Slap: keep your slaps, sort your gloves',
+    body: 'Getting a glove does not use up your slaps any more: a glove unlocks when your slaps reach its number. Sort the gloves by Power, Speed, Reach or Cost. Count your Oofs in a row. Your own block never bumps you, and you can stand on top of it. Snow Roller can throw from a jump pad.',
+  },
+  {
     id: '2026-12-16-sky-slap-opponents',
     date: '2026-12-16',
     icon: '🖐️',

@@ -20,6 +20,12 @@ import './SkySlap.css';
 type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string; askEvery: number; loadout?: string[]; playTest?: boolean; opponents?: number };
 const FRESH: Save = { slaps: 0, owned: ['classic'], equipped: 'classic', badges: [], botLevel: 'normal', roundSeconds: CONFIG.defaultRound, arena: 'sky', best: 0, played: 0, oofsTotal: 0, askEvery: 90 };
 type Shelf = 'all' | 'owned' | 'hidden';
+type Sort = '' | 'power' | 'speed' | 'reach' | 'cost';
+const SORTS: { k: Exclude<Sort, ''>; label: string; words: string }[] = [
+  { k: 'power', label: 'Power', words: 'Strongest slap first' }, { k: 'speed', label: 'Speed', words: 'Fastest feet first' },
+  { k: 'reach', label: 'Reach', words: 'Longest reach first' }, { k: 'cost', label: 'Cost', words: 'Fewest slaps first' },
+];
+const statOf = (g: Glove, k: Exclude<Sort, ''>) => k === 'power' ? g.power : k === 'speed' ? Math.round(g.speed * 10) : k === 'reach' ? Math.round(g.reach * 10) : g.price;
 type Tab = 'play' | 'live' | 'gloves' | 'badges' | 'credits';
 type Phase = 'lobby' | 'count' | 'play' | 'paused' | 'roundEnd';
 // 930 Live: what the host picks, and the game two students share
@@ -418,9 +424,9 @@ export default function SkySlap() {
       const owned = [...s.owned, g.id]; const badges = [...s.badges];
       if (owned.length >= 10 && !badges.includes('collector')) badges.push('collector');
       const l = (s.loadout ?? [s.equipped]).filter((x) => x !== g.id); const loadout = l.length >= 3 ? [g.id, ...l.slice(0, 2)] : [g.id, ...l];
-      return { ...s, slaps: s.slaps - g.price, owned, equipped: g.id, badges, loadout };
+      return { ...s, owned, equipped: g.id, badges, loadout }; // 946: slaps are a score, not money: getting a glove keeps them
     });
-    say(`You bought ${g.name}. It is on your hand now.`);
+    say(`You got ${g.name}. It is on your hand now, and you kept all your slaps.`);
   };
   const equip = (g: Glove) => { if (save.owned.includes(g.id)) persist((s) => { const l = (s.loadout ?? [s.equipped]).filter((x) => x !== g.id); return { ...s, equipped: g.id, loadout: [g.id, ...l].slice(0, 3) }; }); };
 
@@ -433,7 +439,10 @@ export default function SkySlap() {
   const sel = gloveById(pick);
   const secret = (g: Glove) => !!g.hidden && !save.owned.includes(g.id);
   const hintIcon = (g: Glove) => { const h = g.hidden?.how; return h === 'time' ? ICONS.clock : h === 'oofs' || h === 'streak' ? ICONS.star : h === 'tree' || h === 'cherry' || h === 'palm' ? ICONS.tree : h === 'dog' ? ICONS.paw : ICONS.house; };
+  const [sort, setSort] = useState<Sort>('');
   const shelfGloves = GLOVES.filter((g) => shelf === 'all' || (shelf === 'owned' ? save.owned.includes(g.id) : !!g.hidden));
+  // 968: filter the shelf by Power, Speed, Reach or Cost (hidden gloves not found yet stay at the end)
+  if (sort) shelfGloves.sort((a, b) => (secret(a) ? 1 : 0) - (secret(b) ? 1 : 0) || (sort === 'cost' ? statOf(a, sort) - statOf(b, sort) : statOf(b, sort) - statOf(a, sort)));
   const hiddenFound = GLOVES.filter((g) => g.hidden && save.owned.includes(g.id)).length, hiddenAll = GLOVES.filter((g) => g.hidden).length;
   const eq = gloveById(save.equipped);
   const thumb = (g: Glove, cls = '') => thumbs[g.id] ? <img className={`ss-thumb ${cls}`} src={thumbs[g.id]} alt="" draggable={false} /> : <span className={`ss-thumb ss-thumb-wait ${cls}`} style={{ background: g.tint ?? '#e6ebf5' }} />;
@@ -592,6 +601,9 @@ export default function SkySlap() {
                     </button>
                   ))}
                 </div>
+                <div className="ss-seg ss-sort-seg" role="group" aria-label="Sort gloves">
+                  {SORTS.map((o) => <button key={o.k} type="button" className={sort === o.k ? 'on' : ''} aria-pressed={sort === o.k} aria-label={`Sort by ${o.label}: ${o.words}`} onClick={() => { const on = sort !== o.k; setSort(on ? o.k : ''); if (on) say(o.words); }}><Txt t={o.label} /></button>)}
+                </div>
               <div className="ss-grid">
                 {shelfGloves.map((g) => {
                   const own = save.owned.includes(g.id);
@@ -605,6 +617,7 @@ export default function SkySlap() {
                     <button key={g.id} type="button" aria-label={`${g.name}. ${save.equipped === g.id ? 'On your hand' : own ? 'Owned' : g.badge ? 'Badge glove' : `${g.price} slaps`}`} className={`ss-card${pick === g.id ? ' on' : ''}${own ? '' : ' locked'}`} onClick={() => setPick(g.id)} aria-pressed={pick === g.id}>
                       {thumb(g)}
                       <Txt t={g.name} cls="ss-card-name" />
+                      {sort && sort !== 'cost' && <span className="ss-stat" aria-hidden><Txt t={`${SORTS.find((o) => o.k === sort)!.label} ${statOf(g, sort)}`} /></span>}
                       <span className="ss-price">{save.equipped === g.id ? ICONS.check : own ? ICONS.glove : g.badge ? <>{ICONS.medal}</> : g.hidden ? hintIcon(g) : <>{ICONS.coin}<Txt t={g.price} /></>}</span>
                     </button>
                   );
@@ -633,7 +646,7 @@ export default function SkySlap() {
                 {save.equipped === sel.id ? <button type="button" className="btn ss-wide" aria-label="On your hand" disabled>{ICONS.check}</button>
                   : save.owned.includes(sel.id) ? <button type="button" className="btn btn-primary ss-wide" aria-label="Put it on" onClick={() => equip(sel)}>{ICONS.glove}</button>
                   : sel.badge ? <p className="ss-need">Earn the {BADGES.find((b) => b.id === sel.badge)?.name} badge to unlock it: {BADGES.find((b) => b.id === sel.badge)?.rule}</p>
-                  : <button type="button" className="btn btn-primary ss-wide" aria-label={save.slaps < sel.price ? `Need ${sel.price - save.slaps} more slaps` : `Buy for ${sel.price} slaps`} disabled={save.slaps < sel.price} onClick={() => buy(sel)}>{save.slaps < sel.price ? ICONS.padlock : ICONS.cart}{ICONS.coin}<Txt t={sel.price} /></button>}
+                  : <button type="button" className="btn btn-primary ss-wide" aria-label={save.slaps < sel.price ? `Unlocks at ${sel.price} slaps. You need ${sel.price - save.slaps} more.` : `Get it. It unlocks at ${sel.price} slaps, and you keep your slaps.`} disabled={save.slaps < sel.price} onClick={() => buy(sel)}>{save.slaps < sel.price ? ICONS.padlock : ICONS.cart}{ICONS.coin}<Txt t={sel.price} /></button>}
               </aside>
               )}
             </div>
@@ -682,6 +695,7 @@ export default function SkySlap() {
             </>) : (<>
             {learn && askLeft > 0 && <span className="ss-pill ss-time" aria-label={`Next question in ${askLeft} seconds`}>{ICONS.question}{fmt(askLeft)}</span>}
             <span className="ss-pill">Oofs {hud?.bumps ?? 0}</span>
+            {(hud?.row ?? 0) >= 2 && <span className="ss-pill ss-row" aria-label={`${hud?.row} Oofs in a row`}>{hud?.row} in a row</span>}
             <span key={tick} className="ss-pill ss-slaps ss-tickpop">{save.slaps.toLocaleString()} slaps</span>
             {save.arena === 'ring' && <span className="ss-pill">Bots left {hud?.left ?? arena.bots}</span>}
             </>)}

@@ -311,3 +311,7 @@
 .ss-playtest { min-height: 40px; padding: 4px 14px; border-radius: 999px; font-weight: 900; background: #eef2ff; color: #3a4a78; border: 2px dashed #8b97c9; }
 .ss-playtest.on { background: #2fb36a; color: #fff; border: 2px solid #1d7f48; }
 .ss-hall-count { justify-self: center; padding: 4px 10px; border-radius: 999px; background: rgba(20,30,60,0.72); color: #fff; font-weight: 900; font-size: 0.95rem; white-space: nowrap; }
+.ss-row { background: #ffd23f; color: #5a3d00; }
+/* 968: glove filters and stats */
+.ss-sort-seg { margin-left: 8px; }
+.ss-stat { display: block; color: #3a4a78; font-weight: 900; font-size: 0.8rem; }
