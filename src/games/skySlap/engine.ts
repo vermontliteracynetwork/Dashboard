@@ -1218,7 +1218,7 @@ export class SkySlapGame {
       if (f.snooze > 0) { f.snooze -= dt; if (f.snooze <= 0) { f.snooze = 0; f.boost = 2; } }
       for (const k in f.st) { const v = f.st[k]; if (v > 0) { f.st[k] = Math.max(0, v - dt); if (f.st[k] === 0) this.endStatus(f, k); } }
       if (f.temp > 0) { f.temp -= dt; if (f.temp <= 0) { this.puff(f.pos); this.removeFighter(f); continue; } }
-      if (!f.isPlayer) this.brain(f, dt, lvl.speed, lvl.targetsStudent);
+      if (!f.isPlayer) { this.brain(f, dt, lvl.speed, lvl.targetsStudent); this.botCannon(f); }
       if (this.S(f, 'steer')) { const r = f.by.steer; if (r && !r.out && this.S(r, 'jockey')) { if (r.isPlayer) { f.move.x = r.move.x; f.move.z = r.move.z; } } else f.st.steer = 0; }
       if (this.S(f, 'ink') && !f.isPlayer) { f.move.x = Math.sin(this.now * 2 + f.id) * 0.5; f.move.z = Math.cos(this.now * 1.3 + f.id) * 0.5; }
       // carried, swung around, or riding piggyback: stuck to someone else
@@ -1646,12 +1646,7 @@ export class SkySlapGame {
         else { f.target = null; f.wander = this.spawnPoint(); }
       }
     }
-    // 929: normal and tough bots sometimes use their glove power too (gentle bots never do)
-    const fx = f.glove.fx;
-    if (this.o.botLevel !== 'gentle' && fx && alive(f.target) && f.abilityCool <= 0 && f.ragdoll <= 0 && f.frozen <= 0 && !this.busy(f) && this.botCanUse(fx) && this.flatDist(f, f.target!) < 8 && Math.random() < dt * 0.5) {
-      f.yaw = Math.atan2(f.target!.pos.x - f.pos.x, f.target!.pos.z - f.pos.z);
-      f.abilityCool = this.useFx(f, fx) ? f.glove.abilityCooldown * 1.6 : 2;
-    }
+    // 947: bots never use glove powers; they only slap with the glove (teacher 2026-12-16)
     this.chase(f, alive(f.target) ? f.target!.pos : f.wander, alive(f.target), speed);
   }
   private chase(f: Fighter, goal: THREE.Vector3 | null, isTarget: boolean, speed: number) {
@@ -1671,14 +1666,43 @@ export class SkySlapGame {
       const a = base + off, look = 1.6;
       const nx = f.pos.x + Math.sin(a) * look, nz = f.pos.z + Math.cos(a) * look;
       const s = this.surfaceAt(nx, nz, f.pos.y);
-      if (s && Math.abs(s.y - f.pos.y) < 0.5) { f.move.x = Math.sin(a) * 0.9; f.move.z = Math.cos(a) * 0.9; return; }
+      if (s && Math.abs(s.y - f.pos.y) < 0.5) { f.move.x = Math.sin(a) * 0.9; f.move.z = Math.cos(a) * 0.9; if (off === 0 && f.grounded && f.ragdoll <= 0 && Math.random() < 0.004) { f.vel.y = 11; f.grounded = false; } return; } // 962: a hop now and then, like a student
       // 949/964: a step up (a block, a crate): hop onto it
       if (s && s.y > f.pos.y && s.y - f.pos.y < this.hopHeight() - 0.3) { f.move.x = Math.sin(a) * 0.9; f.move.z = Math.cos(a) * 0.9; if (f.grounded && f.ragdoll <= 0) { f.vel.y = 11; f.grounded = false; } return; }
+    }
+    // 962: a gap ahead with ground on the other side: run and jump it, like a student
+    if (f.grounded && f.ragdoll <= 0) {
+      const air = 22 / this.g * WALK * 0.9; // how far a running jump carries
+      for (let k = 2.2; k <= Math.min(air, 6); k += 0.4) {
+        const nx = f.pos.x + Math.sin(base) * k, nz = f.pos.z + Math.cos(base) * k, s = this.surfaceAt(nx, nz, f.pos.y + 1);
+        if (s && s.y > f.pos.y - 1.5 && s.y < f.pos.y + this.hopHeight() - 0.4) { f.move.x = Math.sin(base) * 0.9; f.move.z = Math.cos(base) * 0.9; f.vel.x = Math.sin(base) * WALK; f.vel.z = Math.cos(base) * WALK; f.vel.y = 11; f.grounded = false; return; }
+      }
+      // 962: no jump will do: walk to a jump pad on this level and ride it
+      let pad: { x: number; z: number; mesh: THREE.Mesh } | null = null, pd = 16;
+      for (const p of this.pads) { const d = Math.hypot(p.x - f.pos.x, p.z - f.pos.z); if (d < pd && d > 1.6 && Math.abs(p.mesh.position.y - 0.12 - f.pos.y) < 0.7) { pd = d; pad = p; } }
+      if (pad && (!f.wander || Math.hypot(f.wander.x - pad.x, f.wander.z - pad.z) > 0.5)) { f.target = null; f.wander = new THREE.Vector3(pad.x, f.pos.y, pad.z); f.think = 4; return; }
+      // 962: or walk to a cannon on this level and fire across, like a student does
+      let can: { x: number; y: number; z: number } | null = null, cd = 18;
+      for (const l of this.launchers) { const d = Math.hypot(l.x - f.pos.x, l.z - f.pos.z); if (d < cd && Math.abs(l.y - f.pos.y) < 0.7) { cd = d; can = l; } }
+      if (can && Math.random() < 0.5) { f.target = null; f.wander = new THREE.Vector3(can.x, f.pos.y, can.z); f.think = 5; return; }
     }
     // 964: no way forward from this edge: turn around and walk somewhere this island can reach, instead of twitching at the edge
     f.target = null; f.wander = this.localSpot(f); f.think = 1.5 + Math.random() * 1.5;
   }
   private hopHeight() { return 121 / (2 * this.g); }
+  /** 962: a bot that walks into a cannon gets fired to another island. */
+  private botCannon(f: Fighter) {
+    if (f.isPlayer || f.remote || f.team || !f.grounded || f.ragdoll > 0) return;
+    const l = this.launchers.find((c) => Math.hypot(c.x - f.pos.x, c.z - f.pos.z) < 1.7 && Math.abs(c.y - f.pos.y) < 0.7);
+    if (!l) return;
+    const spots = this.surfs.filter((sf) => sf.island !== f.island && sf.until === undefined && (sf.kind === 'disc' ? sf.r >= 4 : (sf.x1 - sf.x0) >= 6 && (sf.z1 - sf.z0) >= 6));
+    const sp = spots[Math.floor(Math.random() * spots.length)]; if (!sp) return;
+    const to = sp.kind === 'disc' ? new THREE.Vector3(sp.x, sp.y, sp.z) : new THREE.Vector3((sp.x0 + sp.x1) / 2, sp.y, (sp.z0 + sp.z1) / 2);
+    const T = THREE.MathUtils.clamp(Math.hypot(to.x - f.pos.x, to.z - f.pos.z) / 14, 1.2, 3);
+    f.pos.y += 1.2; f.vel.set((to.x - f.pos.x) / T, (to.y - f.pos.y) / T + 0.5 * this.g * T, (to.z - f.pos.z) / T);
+    f.grounded = false; f.fly = T + 0.2; f.padT = 4; f.wander = null; f.think = T + 1;
+    l.recoil = 1; this.puff(f.pos); if (this.flatDist(f, this.player) < 25) sfx.boing();
+  }
   /** 964: a spot on the ground a few steps away that a bot can walk to. */
   private localSpot(f: Fighter): THREE.Vector3 | null {
     for (let i = 0; i < 16; i++) {
@@ -2424,12 +2448,7 @@ export class SkySlapGame {
     }
     if (this.S(f, 'ufo')) for (const o of this.foes(f)) if (!this.S(o, 'lift') && this.flatDist(f, o) < 4 && o.pos.y < f.pos.y - 0.5) this.applyStatus(o, 'lift', 1.2, f);
   }
-  private botCanUse(fx: Fx) {
-    if (fx.k === 'throw' || fx.k === 'burst' || fx.k === 'aim') return true;
-    if (fx.k === 'move') return ['pounce', 'ping', 'behind', 'roll'].includes(fx.how);
-    if (fx.k === 'self') return !fx.pick && ['speed', 'shield', 'chunky', 'gold', 'mirror', 'parry', 'phase', 'titan', 'golem', 'homer', 'power'].includes(fx.buff);
-    return false;
-  }
+
   private tintOf(f: Fighter) {
     if (f.frozen > 0) return '#3d7bd9';
     const T: [string, string][] = [['ice', '#7fc8ff'], ['zap', '#c9a400'], ['stone', '#4a4f58'], ['gold', '#b08a00'], ['golem', '#3a5a2a'], ['ink', '#3b2a7a'], ['doll', '#7a3a9a'], ['fired', '#a13a00'], ['power', '#a14d00']];

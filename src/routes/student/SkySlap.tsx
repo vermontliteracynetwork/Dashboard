@@ -107,8 +107,8 @@ export default function SkySlap() {
   const calm = !!student?.worldReduceMotion;
   const key = `skyslap:${studentId}`;
   const [real, setSave] = useState<Save>(() => { try { return { ...FRESH, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch { return FRESH; } });
-  // 943: Play Test unlocks every glove and badge on screen (for testing); the real save underneath is kept as it was
-  const save = useMemo<Save>(() => real.playTest ? { ...real, owned: GLOVES.map((g) => g.id), badges: BADGES.map((b) => b.id) } : real, [real]);
+  // 974: Play Test is gone (teacher 2026-12-16); the view is the real save
+  const save = real;
   const saveRef = useRef(save); saveRef.current = save;
   const realRef = useRef(real); realRef.current = real;
   const arenaRef = useRef<ArenaId>('sky');
@@ -497,8 +497,6 @@ export default function SkySlap() {
             <span className="ss-pill ss-slaps">{save.slaps.toLocaleString()} slaps</span>
             <button type="button" className="btn ss-btn ss-acoins" aria-label={`${aCoins} Arcade Coins. Open the Coin Shop.`} onClick={() => setShop(true)}>{ICONS.acoin}<b>{aCoins.toLocaleString()}</b></button>
             <span className={`ss-pill${learn ? ' ss-learn' : ''}`}>{learn ? 'Learn mode' : 'Play mode'}</span>
-            <button type="button" className={`btn ss-btn ss-playtest${real.playTest ? ' on' : ''}`} aria-pressed={!!real.playTest} aria-label={real.playTest ? 'Play Test is on: every glove and badge is unlocked for testing. Tap to turn it off.' : 'Play Test: unlock every glove and badge for testing'}
-              onClick={() => { const on = !real.playTest; persist((s) => ({ ...s, playTest: on })); say(on ? 'Play Test is on. Every glove and badge is unlocked for testing.' : 'Play Test is off. Back to your own gloves.'); }}>Play Test</button>
             <SfxToggle plain />
             <button type="button" className="btn ss-btn ss-icon-btn" aria-pressed={readOn} aria-label={readOn ? 'Read aloud is on. Tap to turn it off.' : 'Read aloud is off. Tap to turn it on.'} onClick={() => setReadOn((r) => !r)}>{readOn ? ICONS.readOn : ICONS.readOff}</button>
           </header>

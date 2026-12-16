@@ -15,6 +15,7 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  { id: 'skyslap-round3', date: '2026-12-16', icon: '🖐️', title: 'Sky Slap: smarter bots', body: 'Sky Slap bots now move more like you. They jump, ride the jump pads, take running jumps across gaps and fire themselves out of the cannons to other islands. Bots only slap now, they never use glove powers.' },
   { id: 'arcade-coins', date: '2026-12-16', icon: '🪙', title: 'Arcade Coins in Sky Slap', body: 'Tap the coin button at the top of Sky Slap to open the Coin Shop. Turn your bank money into Arcade Coins, then buy any shop glove right away with coins. Your coins are saved with you and will work in more arcade games soon.' },
   { id: 'skyslap-round2', date: '2026-12-16', icon: '🖐️', title: 'Sky Slap: solid planets and no more getting stuck', body: 'Every planet and model in Sky Slap is solid now, and you can stand on top of the hangars, landers and crates. Launch pads sit on top of each planet and carry you all the way around the solar system. Bots cannot slap you while a launch pad throws you. If you ever get stuck inside something, keep walking and you pop up on top. Bots stop getting stuck at island edges, and the Spoon glove now lets you fly and slap.' },
   {
