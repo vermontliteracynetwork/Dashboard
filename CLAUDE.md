@@ -15,6 +15,9 @@ Preview link (the branch alias, always the newest push): https://independent-wor
 
 Production (students): https://independent-work-dashboard.vercel.app (changes only when she approves).
 
+## GitHub: always the vermontliteracynetwork repository
+Direct teacher rule (2026-12-16): "always connect to the vermontliteracynetwork github for the dashboard". The dashboard's only GitHub home is `vermontliteracynetwork/Dashboard` (remote `origin`, https://github.com/vermontliteracynetwork/Dashboard). Clone, fetch and push only there; never another account or fork. If a push is refused (for example error 403), retry a few times, then ask her to reconnect GitHub at https://claude.ai/connect-github.
+
 ## The development plan is the bible
 `docs/DEVELOPMENT_PLAN.md` is the single living record of the whole platform: every shipped feature (game, educational, ABA/SEL, platform/other), the open backlog, and future plans. Keep it accurate and comprehensive as part of every change, not as a separate task. See `.claude/agents/claudia.md` for the full standard she reviews against, including the Intake Protocol for routing teacher feedback (praise, change requests, student-relayed ideas, half-formed ideas) into the plan so nothing goes undeveloped.
 
