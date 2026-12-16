@@ -186,7 +186,7 @@ export default function SkySlap() {
   };
   const onRoomRef = useRef(onRoom); onRoomRef.current = onRoom;
   const tryCountRef = useRef(tryCount); tryCountRef.current = tryCount;
-  const host = () => {
+  const host = () => { setLeftNote('');
     if (!liveReady) return;
     const g: LiveGame = { room: `${meId}-${Date.now().toString(36)}`, host: myName, hostId: meId, ...liveSet, at: Date.now() };
     hostRoom.current = openRoom(g.room, (e, p) => onRoomRef.current(e, p));
@@ -201,6 +201,9 @@ export default function SkySlap() {
     say(`Joining ${g.host}'s game.`);
   };
   useEffect(() => () => endLive(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 961: tell the other iPad when this page closes, so its game ends right away
+  useEffect(() => { const bye = () => { const room = live.current?.room ?? hostRoom.current; if (room) room.send('bye', {}); }; window.addEventListener('pagehide', bye); return () => window.removeEventListener('pagehide', bye); }, []);
+  const [leftNote, setLeftNote] = useState('');
   const arena = ARENAS.find((a) => a.id === save.arena) ?? ARENAS[0];
 
   useEffect(() => { void gloveThumbs(setThumbs).then(setThumbs).catch(() => {}); }, []);
@@ -254,9 +257,11 @@ export default function SkySlap() {
       case 'ink': setInk(Date.now() + e.time * 1000); window.setTimeout(() => setInk(0), e.time * 1000); break;
       case 'liveEnd': {
         clearTimers(); setCount(null);
-        setLiveRes({ me: e.me, peer: e.peer, why: e.why }); setPhase('roundEnd');
         const s = live.current; const peer = s?.peer.name ?? 'Your friend';
-        const line = e.why === 'left' ? `${peer} left the game.` : s?.game.team ? `Game over! Your team got ${e.me + e.peer} Oofs.` : e.me > e.peer ? `You win! ${e.me} to ${e.peer}.` : e.me < e.peer ? `${peer} wins, ${e.peer} to ${e.me}. Good game!` : `It is a tie, ${e.me} to ${e.peer}!`;
+        // 961: when the other player leaves, the game ends and you go back to the Live settings page
+        if (e.why === 'left') { endLive(false); setLiveRes(null); setPhase('lobby'); setRunId(0); setHud(null); setResult(null); setTab('live'); setLeftNote(`${peer} left the game. Host a new game, or join one.`); say(`${peer} left the game.`); break; }
+        setLiveRes({ me: e.me, peer: e.peer, why: e.why }); setPhase('roundEnd');
+        const line = s?.game.team ? `Game over! Your team got ${e.me + e.peer} Oofs.` : e.me > e.peer ? `You win! ${e.me} to ${e.peer}.` : e.me < e.peer ? `${peer} wins, ${e.peer} to ${e.me}. Good game!` : `It is a tie, ${e.me} to ${e.peer}!`;
         say(line);
         break;
       }
@@ -487,6 +492,7 @@ export default function SkySlap() {
                 <section className="ss-col"><h2>Live</h2><p>Live needs the class connection, and it is not set up on this iPad. Ask your teacher.</p></section>
               ) : (<>
               <section className="ss-col">
+                {leftNote && <div className="ss-left-note" role="status"><span>{leftNote}</span><button type="button" className="btn ss-btn ss-icon-btn" aria-label="Close" onClick={() => setLeftNote('')}>{ICONS.close}</button></div>}
                 <h2>Host a game</h2>
                 <div className="ss-arenas ss-arenas-2">
                   {ARENAS.filter((a) => a.id !== 'ring').map((a) => (

@@ -282,7 +282,8 @@ const tagTex = (text: string, color: string) => {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d')!;
   x.font = 'bold 64px system-ui, sans-serif'; const w = Math.min(496, x.measureText(text).width + 64);
   x.fillStyle = color; x.strokeStyle = '#ffffff'; x.lineWidth = 8;
-  x.beginPath(); x.roundRect((512 - w) / 2, 12, w, 104, 52); x.fill(); x.stroke();
+  // 961: older iPads have no roundRect, so draw the pill by hand
+  const L = (512 - w) / 2, R = L + w; x.beginPath(); x.moveTo(L + 52, 12); x.lineTo(R - 52, 12); x.arc(R - 52, 64, 52, -Math.PI / 2, Math.PI / 2); x.lineTo(L + 52, 116); x.arc(L + 52, 64, 52, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.fill(); x.stroke();
   x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 66, 460);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 };
@@ -385,6 +386,8 @@ export class SkySlapGame {
   stats = { bumps: 0, slaps: 0, falls: 0, pears: 0, visited: new Set<string>(), bells: 0, rockBlocks: 0, streak: 0 };
   lastInput = performance.now();
   private o: GameOpts;
+  private loopErr = false;
+  private peerAt = 0; // 961: when the other iPad last sent its state
   private g = GRAV;
   private rovers: { obj: THREE.Group; ob: { x: number; z: number; r: number }; cx: number; cz: number; rad: number; sp: number; a: number }[] = [];
   private camPos = new THREE.Vector3();
@@ -425,10 +428,13 @@ export class SkySlapGame {
     const loop = (t: number) => {
       if (this.disposed) return;
       const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t;
-      if (!this.paused) this.tick(dt);
-      this.netStep(dt);
-      this.animate(dt);
-      this.r.render(this.scene, this.cam);
+      // 961: one bad frame never stops the game (keep the loop going and report it once)
+      try {
+        if (!this.paused) this.tick(dt);
+        this.netStep(dt);
+        this.animate(dt);
+        this.r.render(this.scene, this.cam);
+      } catch (err) { if (!this.loopErr) { this.loopErr = true; console.error('Sky Slap frame error', err); } }
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
@@ -1509,6 +1515,8 @@ export class SkySlapGame {
   }
   private netStep(dt: number) {
     const n = this.o.net; if (!n) return;
+    // 961: the other iPad went quiet (closed, crashed or lost the internet): the game ends for this player
+    if (this.peerAt && !this.ended && performance.now() - this.peerAt > 8000) { this.liveEnd(this.stats.bumps, this.peerBumps, 'left'); return; }
     for (const f of this.fighters) {
       if (!f.remote || !f.net) continue;
       const t = f.net;
@@ -1527,8 +1535,12 @@ export class SkySlapGame {
   }
   /** A message from the other iPad. */
   netRecv(ev: string, p: Record<string, unknown>) {
+    try { this.netIn(ev, p); } catch (err) { console.error('Sky Slap live message error', ev, err); }
+  }
+  private netIn(ev: string, p: Record<string, unknown>) {
     const byNid = (id: unknown) => this.fighters.find((f) => f.nid === id) ?? null;
     if (ev === 'st') {
+      this.peerAt = performance.now();
       for (const row of (p.f as [string, number, number, number, number, number, number][]) ?? []) {
         const f = byNid(row[0]); if (!f || !f.remote) continue;
         f.net = { x: row[1], y: row[2], z: row[3], yaw: row[4], sw: row[5], out: row[6] === 1 }; f.group.visible = row[6] === 0;

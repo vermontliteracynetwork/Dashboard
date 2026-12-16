@@ -261,3 +261,5 @@
 .ss-fire { background: #ff7a1a; }
 .ss-exit { background: #6b7a99; }
 .ss-time .ss-ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 4px; }
+.ss-left-note { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 10px; border-radius: 14px; background: #fff4d1; border: 2px solid #f3c44a; color: #4a3b00; font-weight: 700; }
+.ss-left-note span { flex: 1; }

@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: '2026-12-16-sky-slap-live-left',
+    date: '2026-12-16',
+    icon: '🖐️',
+    title: 'Sky Slap Live: smoother games',
+    body: 'Live games run more smoothly on every iPad. If the other player leaves, the game ends and you go back to the Live page, where you can host or join a new game.',
+  },
+  {
     id: '2026-12-16-sky-slap-live-shirts',
     date: '2026-12-16',
     icon: '🖐️',
