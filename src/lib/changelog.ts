@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: '2026-12-16-sky-slap-live-shirts',
+    date: '2026-12-16',
+    icon: '🖐️',
+    title: 'Sky Slap Live: shirts and name tags',
+    body: 'In Sky Slap Live, the player who starts the game wears blue and the player who joins wears red. On the same team, both players wear blue and the bots wear red. Every player now has a name tag, so you can always see who you are playing with.',
+  },
+  {
     id: "2026-12-16-sky-slap-solar",
     date: "2026-12-16",
     icon: "🖐️",
