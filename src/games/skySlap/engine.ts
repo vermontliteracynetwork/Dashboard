@@ -31,6 +31,7 @@ export interface Fighter {
   target: Fighter | null; think: number; wander: THREE.Vector3 | null; react: number;
   // 951: thrown by a launch pad (bots can't slap you); 963/964: stuck watch
   padT: number; stuckT: number; stuckX: number; stuckZ: number;
+  boss?: boolean; // 953: Rob
   // look
   group: THREE.Group; body: THREE.Mesh; head: THREE.Mesh; arm: THREE.Group; gloveMesh: THREE.Group; rock: THREE.Mesh; shadow: THREE.Mesh; ring?: THREE.Mesh; zz?: THREE.Sprite; mats: THREE.Material[];
   swing: number; island: string;
@@ -92,7 +93,7 @@ function loadSpace() {
   return spaceP;
 }
 function loadProps() {
-  propP ??= Promise.all(['spoon', 'saucer'].map((n) => new Promise<[string, THREE.Object3D | null]>((res) => new GLTFLoader().load(`${A}props/${n}.glb`, (g) => res([n, g.scene]), undefined, () => res([n, null])))))
+  propP ??= Promise.all(['spoon', 'saucer', 'santahat'].map((n) => new Promise<[string, THREE.Object3D | null]>((res) => new GLTFLoader().load(`${A}props/${n}.glb`, (g) => res([n, g.scene]), undefined, () => res([n, null])))))
     .then((list) => Object.fromEntries(list.filter((x): x is [string, THREE.Object3D] => !!x[1])));
   return propP;
 }
@@ -270,6 +271,8 @@ function shapeMesh(shape: Shape, color: string, size: number): THREE.Object3D {
     case 'crystal': add(new THREE.OctahedronGeometry(size, 0), std(color, { emissive: '#3ab0d0', emissiveIntensity: 0.4 })); break;
     case 'bubble': add(new THREE.SphereGeometry(size, 16, 12), new THREE.MeshStandardMaterial({ color: '#d9f3ff', transparent: true, opacity: 0.45, roughness: 0.05 })); break;
     case 'ink': add(new THREE.IcosahedronGeometry(size, 1), std(color, { roughness: 0.3 })); break;
+    case 'robbot': { add(new THREE.BoxGeometry(size * 1.4, size * 1.2, size * 1.2), std('#9aa3b5', { metalness: 0.4 }), 0, 0, 0); for (const e of [-0.22, 0.22]) add(new THREE.SphereGeometry(size * 0.18, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff5a3c' }), e * size * 2, size * 0.15, size * 0.62); add(new THREE.CylinderGeometry(size * 0.06, size * 0.06, size * 0.6, 6), std('#5a5f68'), 0, size * 0.85, 0); add(new THREE.SphereGeometry(size * 0.15, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd23f' }), 0, size * 1.2, 0); break; }
+    case 'santahat': { add(new THREE.ConeGeometry(size * 0.8, size * 1.8, 14), std('#e53935'), 0, size * 0.7, 0); add(new THREE.TorusGeometry(size * 0.8, size * 0.22, 8, 18), std('#ffffff'), 0, -0.15, 0).rotation.x = Math.PI / 2; add(new THREE.SphereGeometry(size * 0.3, 10, 8), std('#ffffff'), 0, size * 1.65, 0); break; }
     case 'boomerang': { const m = std(color); const a = add(new THREE.BoxGeometry(0.8, 0.12, 0.22), m, 0.28, 0, 0.12); a.rotation.y = 0.6; const b = add(new THREE.BoxGeometry(0.8, 0.12, 0.22), m, -0.28, 0, 0.12); b.rotation.y = -0.6; break; }
     case 'bomb': { add(new THREE.SphereGeometry(size, 14, 10), std(color)); add(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 6), std('#6b4a2b'), 0, size + 0.1, 0); add(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd23f' }), 0, size + 0.28, 0); break; }
     case 'barrel': { const m = add(new THREE.CylinderGeometry(size, size, size * 1.8, 12), std(color)); m.rotation.z = Math.PI / 2; for (const s of [-0.5, 0.5]) { const r = add(new THREE.TorusGeometry(size * 1.01, 0.05, 6, 16), std('#3a2a1a'), s * size * 1.2, 0, 0); r.rotation.y = Math.PI / 2; } break; }
@@ -974,6 +977,9 @@ export class SkySlapGame {
   }
 
   newRound() {
+    this.robT = 0; this.robOn = false; this.robOut = false;
+    for (const f of this.fighters) if (f.boss) { f.gone = true; this.scene.remove(f.group, f.shadow); }
+    this.fighters = this.fighters.filter((f) => !f.gone);
     this.time = this.o.roundSeconds; this.ended = false;
     this.stats = { bumps: 0, slaps: 0, falls: 0, pears: 0, visited: new Set(), bells: 0, rockBlocks: this.stats.rockBlocks, streak: 0 };
     for (const z of this.zones) { this.scene.remove(z.obj); this.disposeObj(z.obj); } this.zones = [];
@@ -1174,7 +1180,7 @@ export class SkySlapGame {
     if (o.remote) { this.o.net?.send('hit', { to: o.nid, by: by?.nid ?? '', dx, dz, p: power, f: force }); return true; }
     if (o.stone || o.granite > 0 || this.S(o, 'gold') || this.S(o, 'megarock')) return false;
     if (!force && (this.S(o, 'carry') || this.S(o, 'swing') || this.S(o, 'jockey'))) return false;
-    let v = power * 0.45; if (o.snooze > 0) v *= 0.35;
+    let v = power * 0.45; if (o.snooze > 0) v *= 0.35; if (o.boss) v *= 0.5; // 953: Rob is heavy
     if (this.S(o, 'chunky')) v *= 0.3; if (this.S(o, 'golem')) v *= 0.4; if (this.S(o, 'titan')) v *= 0.25; if (this.S(o, 'tiny')) v *= 1.5; if (this.S(o, 'ice')) v *= 1.3;
     if (this.S(o, 'bubble')) { o.st.bubble = 0; this.puff(o.pos); }
     o.st.float = 0; o.st.stick = 0; o.st.leash = 0;
@@ -1294,7 +1300,8 @@ export class SkySlapGame {
     }
     this.fighters = this.fighters.filter((f) => !f.gone);
     this.tickZones(dt); this.tickBees(dt); this.tickGifts(); this.tickProps(); this.tickDog(dt);
-    this.played += dt; this.progressT += dt; this.unlockT += dt;
+    this.played += dt; this.progressT += dt; this.unlockT += dt; this.robT += dt;
+    if (!this.robOn && !this.robOut && !this.o.net && (this.o.arena === 'sky' || this.o.arena === 'space') && this.robT > 40) this.spawnRob();
     if (this.unlockT >= 1) { this.unlockT = 0; this.checkUnlocks(); }
     if (this.progressT >= 5) { this.progressT = 0; this.o.on({ type: 'progress', played: this.played, oofs: this.oofsTotal }); }
     // people bump apart
@@ -1639,7 +1646,7 @@ export class SkySlapGame {
       const p = this.player;
       const decoy = this.fighters.find((o) => o.decoy && !o.out && !o.gone && this.flatDist(f, o) < 25);
       if (decoy && Math.random() < 0.7) f.target = decoy;
-      else if (alive(p) && p.grace <= 0 && Math.random() < targetsStudent && this.flatDist(f, p) < 22) f.target = p;
+      else if (alive(p) && p.grace <= 0 && Math.random() < (f.boss ? 0.85 : targetsStudent) && this.flatDist(f, p) < (f.boss ? 40 : 22)) f.target = p;
       else {
         const others = this.fighters.filter((o) => alive(o) && o.grounded && !o.isPlayer);
         if (others.length && Math.random() < 0.75) f.target = others.sort((a, b) => this.flatDist(f, a) - this.flatDist(f, b))[0] ?? null;
@@ -1690,6 +1697,17 @@ export class SkySlapGame {
     f.target = null; f.wander = this.localSpot(f); f.think = 1.5 + Math.random() * 1.5;
   }
   private hopHeight() { return 121 / (2 * this.g); }
+  // 953: Rob, a big heavy boss bot who comes once a round; slap him off for the Little Robs glove
+  private robT = 0; private robOn = false; private robOut = false;
+  private spawnRob() {
+    this.robOn = true;
+    const g = { ...gloveById('classic'), id: 'robfist', name: 'Rob', power: 50, reach: 3.4, speed: 0.95 };
+    const f = this.makeFighter(990, 'Rob', false, g, '#5a5f68'); f.boss = true;
+    f.group.scale.setScalar(1.7); this.tag(f, 'Rob the boss', '#5a5f68', 2.6);
+    f.pos.copy(this.spawnPoint(this.player.pos)); f.grace = 2; f.think = 0;
+    this.fighters.push(f); this.puff(f.pos); this.burst(f.pos.clone().setY(f.pos.y + 2), 2);
+    this.o.on({ type: 'toast', text: 'Rob the boss is here! Slap him off for his glove.' }); sfx.drop();
+  }
   /** 962: a bot that walks into a cannon gets fired to another island. */
   private botCannon(f: Fighter) {
     if (f.isPlayer || f.remote || f.team || !f.grounded || f.ragdoll > 0) return;
@@ -1751,6 +1769,12 @@ export class SkySlapGame {
       const byPeer = (f.lastHitBy?.remote || f.lastHitBy?.team?.remote) && this.now - f.lastHitAt < 8;
       if (byPeer) this.o.net?.send('oof', { to: this.o.net.role === 'host' ? 'g' : 'h', name: f.name });
       if (byPlayer) this.scoreOof(f.name);
+      if (f.boss) { // 953: Rob is out for the round; slapped off by you, his glove drops
+        f.respawnIn = 1e9; f.gone = true; this.robOut = true; this.scene.remove(f.group, f.shadow);
+        if (byPlayer && !this.owned.has('littlerobs')) { this.spawnGift('littlerobs', this.giftSpot(this.player.pos)); this.o.on({ type: 'toast', text: 'You beat Rob! His Little Robs glove dropped next to you.' }); }
+        else this.o.on({ type: 'toast', text: byPlayer ? 'You beat Rob the boss!' : 'Rob fell off!' });
+        return;
+      }
       if (this.o.arena !== 'ring') f.respawnIn = 2;
     }
   }
@@ -1952,6 +1976,10 @@ export class SkySlapGame {
     const size = fx.size ?? 0.35;
     const obj = shapeMesh(fx.shape, fx.color, size);
     const at = from ?? new THREE.Vector3(p.pos.x + dir.x * 1.3, p.pos.y + (fx.roll ? (fx.shape === 'bus' ? 0.5 : size) : 1.3), p.pos.z + dir.z * 1.3);
+    if (fx.shape === 'santahat' && this.pm.santahat) { // 957: her Santa Hat model
+      const spin = obj.children[0] as THREE.Object3D | undefined;
+      if (spin) { for (const c of [...spin.children]) c.visible = false; const h = this.pm.santahat.clone(); const bx = new THREE.Box3().setFromObject(h); const sz = bx.getSize(new THREE.Vector3()); h.scale.setScalar(1.3 / Math.max(sz.x, sz.y, sz.z, 0.001)); spin.add(h); }
+    }
     obj.position.copy(at); obj.rotation.y = Math.atan2(dir.x, dir.z); this.scene.add(obj);
     const v = dir.clone().multiplyScalar(fx.speed); if (fx.drop && !fx.roll) v.y = fx.drop * 0.45;
     const air = !p.grounded && !from; // 952: thrown while flying off a jump pad
@@ -1974,7 +2002,7 @@ export class SkySlapGame {
     if (fx.grow) { sh.r = Math.min(1.7, sh.r + dt * 0.4); sh.mesh.scale.setScalar(sh.r / (fx.size ?? 0.35)); }
     pos.addScaledVector(sh.vel, dt);
     const spin = sh.mesh.getObjectByName('spin');
-    if (spin) { if (fx.shape === 'boomerang') spin.rotation.y += dt * 18; else if (fx.roll && fx.shape !== 'car' && fx.shape !== 'bus') spin.rotation.x += dt * (fx.speed / Math.max(0.3, sh.r)); else if (!fx.roll) spin.rotation.x += dt * 6; }
+    if (spin) { if (fx.shape === 'boomerang' || fx.shape === 'santahat') spin.rotation.y += dt * 18; else if (fx.roll && fx.shape !== 'car' && fx.shape !== 'bus') spin.rotation.x += dt * (fx.speed / Math.max(0.3, sh.r)); else if (!fx.roll) spin.rotation.x += dt * 6; }
     if (pos.y < OUT_Y) sh.life = 0;
     for (const o of this.foes(o0)) {
       if (sh.hit.has(o)) continue;
@@ -2527,7 +2555,7 @@ export class SkySlapGame {
     for (const f of this.fighters) {
       if (f.out) continue;
       f.group.position.copy(f.pos);
-      const tall = this.scaleOf(f);
+      const tall = this.scaleOf(f) * (f.boss ? 1.7 : 1);
       f.group.scale.lerp(new THREE.Vector3(tall, tall, tall), Math.min(1, dt * 8));
       f.group.rotation.y = f.yaw + (f.twirl > 0 ? t * 25 : 0);
       // ragdoll: tip over in the push direction, then stand back up

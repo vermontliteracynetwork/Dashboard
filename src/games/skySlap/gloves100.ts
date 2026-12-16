@@ -8,7 +8,7 @@ import type { Glove } from './data';
 export type Status = 'ink' | 'freeze' | 'ice' | 'stone' | 'dance' | 'flip' | 'disarm' | 'bubble' | 'float' | 'rocket' | 'leash' | 'swing' | 'stick' | 'slow' | 'zap' | 'lift' | 'tiny' | 'doll' | 'carry';
 export type Buff = 'drift' | 'speed' | 'chunky' | 'gold' | 'lowgrav' | 'invis' | 'shield' | 'mirror' | 'parry' | 'phase' | 'wisp' | 'jet' | 'hide' | 'ball' | 'pogo' | 'ride' | 'ufo' | 'golem' | 'titan' | 'megarock' | 'mower' | 'orbit' | 'save' | 'spy' | 'homer' | 'power';
 export type Thing = 'wall' | 'fort' | 'pushwall' | 'turret' | 'belt' | 'oil' | 'tacks' | 'trap' | 'glue' | 'spikes' | 'hole' | 'twister' | 'platform' | 'portal' | 'table' | 'mine' | 'meteor';
-export type Shape = 'ball' | 'ice' | 'boomerang' | 'bomb' | 'barrel' | 'car' | 'bus' | 'snow' | 'coconut' | 'beach' | 'crystal' | 'ink' | 'bubble' | 'cannon';
+export type Shape = 'robbot' | 'santahat' | 'ball' | 'ice' | 'boomerang' | 'bomb' | 'barrel' | 'car' | 'bus' | 'snow' | 'coconut' | 'beach' | 'crystal' | 'ink' | 'bubble' | 'cannon';
 export type Mod = 'patience' | 'streak' | 'combo' | 'kinetic' | 'dodge' | 'mark' | 'rage' | 'rogue';
 export type Fx =
   | { k: 'throw'; shape: Shape; color: string; speed: number; power: number; size?: number; drop?: number; back?: boolean; grow?: boolean; blast?: number; roll?: boolean; bounce?: boolean; status?: Status; time?: number; count?: number; fuse?: number }
@@ -23,7 +23,7 @@ export type Fx =
 export type PatKind = 'stripes' | 'dots' | 'stars' | 'checks' | 'zigzag' | 'waves' | 'scales' | 'bolts' | 'hearts' | 'bricks' | 'grid' | 'camo' | 'flames' | 'leaves' | 'diamonds' | 'plaid' | 'galaxy' | 'wood' | 'swirl' | 'rings' | 'confetti' | 'triangles' | 'drops' | 'clouds' | 'gems';
 export interface Pat { base: string; accent: string; kind: PatKind; accent2?: string }
 
-export type HiddenHow = 'time' | 'oofs' | 'streak' | 'tree' | 'cherry' | 'palm' | 'dog' | 'mailbox' | 'hive' | 'snowman' | 'cannon' | 'table' | 'shed' | 'chest' | 'star' | 'flag' | 'target';
+export type HiddenHow = 'time' | 'oofs' | 'streak' | 'tree' | 'cherry' | 'palm' | 'dog' | 'mailbox' | 'hive' | 'snowman' | 'cannon' | 'table' | 'shed' | 'chest' | 'star' | 'flag' | 'target' | 'rob';
 export interface Hidden { how: HiddenHow; n?: number; hint: string; at?: string }
 
 export const pat = (base: string, accent: string, kind: PatKind, accent2?: string): Pat => ({ base, accent, kind, accent2 });
@@ -165,6 +165,8 @@ const HIDDEN: [Row, Hidden][] = [
   [['domehop', 'Dome Hopper', { k: 'move', how: 'moonslam' }, 8, pat('#ffffff', '#3a7bd5', 'rings'), 'Jump way up and slam down on the bots.'], { how: 'chest', at: 'tower', hint: 'On the Space Base, climb the crates next to a domed tower and find the treasure chest on top of the dome.' }],
   [['spacetruck', 'Space Glove', { k: 'self', buff: 'ufo', time: 6 }, 12, pat('#c9d2e3', '#7ad36b', 'galaxy'), 'Fly a flying saucer. Its beam lifts bots up off the ground.'], { how: 'chest', at: 'hangars', hint: 'On the Space Base, find the treasure chest in front of the hangars.' }],
   [['stargazer', 'Stargazer', { k: 'self', buff: 'drift', time: 6 }, 10, pat('#1d2238', '#ffd23f', 'galaxy'), 'Float up high and fly around among the stars.'], { how: 'chest', at: 'kitstep', hint: 'On the Space Base, hop the sliding green platform to the blue step and find the treasure chest on it.' }],
+  // 953: Rob, the boss bot; slap him off and his Little Robs glove drops
+  [['littlerobs', 'Little Robs', { k: 'throw', shape: 'robbot', color: '#9aa3b5', speed: 15, power: 34, roll: true, count: 3, size: 0.45 }, 9, pat('#9aa3b5', '#ff5a3c', 'grid'), 'Roll out three little wind-up Robs that bump bots out of the way.'], { how: 'rob', hint: 'Rob the boss shows up partway through a round on the Sky Arena and the Space Base. Slap him off for his glove.' }],
 ];
 
 export const NEW_GLOVES: Glove[] = [

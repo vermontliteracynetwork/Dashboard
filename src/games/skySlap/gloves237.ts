@@ -254,6 +254,8 @@ const ROWS: R[] = [
   ['flashlight', 'Flashlight', A('freeze', 1.5, 14), 9, '#ffd23f', '#1d2238', 'rings', 'Shine a flashlight. The bot you light up freezes.'],
   ['backwards', 'Backwards', S('mirror', 4), 10, '#c58bff', '#ffffff', 'swirl', 'A mirror glove that bounces slaps back.'],
   ['mustard', 'Mustard', T('ball', '#ffd23f', 18, 26), 4, '#ffd23f', '#ff9f1c', 'drops', 'A squeeze bottle glove that squirts mustard blobs.'],
+  // 957: her Reindeer glove concept: Power 54, Speed 15, the Santa hat flies out like a boomerang (her Santa Hat model)
+  ['reindeer', 'Reindeer', T('santahat', '#e53935', 22, 40, { back: true, size: 0.5 }), 6, '#8a5a3c', '#e53935', 'stars', 'A reindeer glove. Its power throws a Santa hat that flies out like a boomerang and comes back.', { power: 54, speed: 1.5 }],
 ];
 
 export const MORE_GLOVES: Glove[] = ROWS.map(([id, name, fx, cd, base, accent, kind, about, extra], i) => make([id, name, fx, cd, pat(base, accent, kind), about, extra], 160 + i * 25));

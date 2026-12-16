@@ -334,3 +334,33 @@
 .ss-pack-n svg { width: 34px; height: 34px; }
 .ss-pack-cost { font-size: 1.15rem; font-weight: 800; background: #fff; border-radius: 999px; padding: 2px 12px; }
 @media (max-width: 700px) { .ss-packs { grid-template-columns: repeat(2, 1fr); } }
+
+/* 970: the new Glove Hall: pedestals, signs, arches and two moving walkways */
+.ss-hall-belt { position: absolute; top: 0; width: 230px; transform-origin: top center; overflow: hidden; border-left: 10px solid #f3c44a; border-right: 10px solid #f3c44a; background: #3a3f4d; }
+.ss-hall-belt.fwd { left: -250px; }
+.ss-hall-belt.back { left: 20px; }
+.ss-hall-belt::before { content: ''; position: absolute; inset: -240px 0; background: repeating-linear-gradient(180deg, #6f7fa8 0 40px, #3d4766 40px 80px); animation: ss-belt 0.9s linear infinite; }
+.ss-hall-belt.back::before { animation-direction: reverse; }
+.ss-hall-belt.on { border-color: #ffd23f; box-shadow: 0 0 40px #ffd23f; }
+@keyframes ss-belt { from { transform: translateY(0); } to { transform: translateY(-80px); } }
+.ss-hall-arch { position: absolute; left: 0; bottom: 0; width: 1180px; height: 760px; border: 34px solid #fff; border-bottom: 0; border-radius: 590px 590px 0 0; box-shadow: inset 0 0 0 6px #f3c44a, 0 0 0 6px #f3c44a; pointer-events: none; }
+.ss-stand { width: 200px; }
+.ss-stand-sign { display: grid; gap: 2px; width: 190px; padding: 8px 10px; margin-bottom: 10px; border-radius: 12px; background: #fff; border-top: 12px solid #c8283a; box-shadow: 0 6px 18px rgba(20,30,60,0.25); color: #24324f; text-align: center; }
+.ss-stand-sign b { font-size: 1.1rem; line-height: 1.1; }
+.ss-stand-sign > span { display: flex; justify-content: space-between; font-weight: 900; font-size: 1rem; }
+.ss-stand-sign i { font-style: normal; font-weight: 700; opacity: 0.7; }
+.ss-stand-sign small { font-size: 0.78rem; line-height: 1.2; opacity: 0.85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ss-stand-glove { animation: ss-float 3.5s ease-in-out infinite; }
+.ss-stand-glove .ss-thumb { background: none !important; border-radius: 0; filter: drop-shadow(0 12px 10px rgba(20,30,60,0.25)); }
+@keyframes ss-float { 0%, 100% { transform: translateY(0) rotateY(-22deg); } 50% { transform: translateY(-16px) rotateY(22deg); } }
+.ss-stand.on .ss-stand-glove { animation: none; }
+.ss-stand-base { position: relative; width: 120px; height: 110px; padding: 0; border-radius: 0 0 14px 14px; background: linear-gradient(90deg, #dfe5ee, #fff 45%, #cfd7e3); box-shadow: 0 0 26px rgba(255,255,255,0.9); }
+.ss-stand-base::before { content: ''; position: absolute; left: -10px; right: -10px; top: -14px; height: 28px; border-radius: 50%; background: radial-gradient(#fff, #e6ebf3); box-shadow: 0 2px 0 #b9c2d1; }
+.ss-stand.on .ss-stand-base { box-shadow: 0 0 0 6px #ffd23f, 0 0 30px #ffd23f; }
+.ss-hall-kid { transition: transform 0.3s; }
+.ss-hall-kid.fwd { transform: translateX(calc(-50% - 120px)); }
+.ss-hall-kid.back { transform: translateX(calc(-50% + 120px)); }
+.ss-ride { display: flex; flex-direction: column; gap: 0; }
+.ss-ride .ss-ico { width: 26px; height: 26px; margin: -4px 0; }
+.ss-ride.on { background: #ffd23f; box-shadow: 0 0 0 4px #fff, 0 0 18px #ffd23f; }
+@media (prefers-reduced-motion: reduce) { .ss-stand-glove, .ss-hall-belt::before { animation: none; } }
