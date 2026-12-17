@@ -112,7 +112,7 @@ export default function Alchemy() {
   }, [student, rotations, progress]);
   // Learn mode or Play mode (Build Queue 645): Play is Alchemy's question-free exploring; an assignment keeps Learn on.
   const { learn } = useLearnPlay(!!active);
-  // V2 (Build Queue 986): no exploring in Learn mode; when Learn turns on (7am, or her switch) exploring becomes play with questions.
+  // V2 (Build Queue 986): no exploring in Learn mode; when Learn turns on (9am, or her switch) exploring becomes play with questions.
   useEffect(() => { if (learn) setMode((m) => (m === 'explore' ? 'play' : m)); }, [learn]);
   // An assignment's questions-per-round setting wins and locks the slider (teacher 2026-10-08).
   const qCount = active ? Math.min(10, Math.max(1, active.task.gameQuestionsPerRound ?? count)) : count;

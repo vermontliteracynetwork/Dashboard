@@ -11,9 +11,14 @@ import { getEconomy } from './economy';
 // more cost $20 in the Marketplace or come from the Daily Spin (5%).
 // Saved as the `streak:<studentId>` row in style_looks (no new SQL).
 //
+// V2 (Build Queue 995, her words, 987: "streaks (even when on breaks or otherwise paused questions) must be kept by
+// answering 10 correct questions each day (from adaptive engine ...) or using a streak freeze", "streak freeze
+// automatically" for weekends): only right answers to adaptive engine questions count (adaptivePractice.ts calls
+// recordStreakCorrect), on breaks too; Saturdays and Sundays are frozen on their own without using a freeze; a missed
+// school day uses a freeze automatically when the student has one.
+//
 // Claudia's calls on the open questions (from her earlier choices, change
 // any of these):
-// - Weekends are not automatically safe (her spec uses freezes for that).
 // - A missed day uses a freeze automatically if one is available (the "oh
 //   no" fix happens for them). Freezes can also be put on upcoming days
 //   ahead of time from the streak view.
@@ -73,15 +78,17 @@ export function reconcileStreak(studentId: string): StreakRow {
   if (!r.lastSavedDay || !r.count) return r;
   let freezes = freezesOf(r);
   const frozen = new Set(r.frozenDays ?? []);
-  let usedNow = 0;
+  let usedNow = 0, weekendNow = 0;
   let broken = false;
   for (let d = dayAfter(r.lastSavedDay); d < today; d = dayAfter(d)) {
     if (frozen.has(d)) continue;
+    // Build Queue 995: weekends freeze by themselves (no freeze is used)
+    if (isWeekend(d)) { frozen.add(d); weekendNow += 1; continue; }
     if (freezes > 0) { freezes -= 1; frozen.add(d); usedNow += 1; continue; }
     broken = true;
     break;
   }
-  if (!broken && usedNow === 0) return r;
+  if (!broken && usedNow === 0 && weekendNow === 0) return r;
   // The last day the streak is still alive through (so the next check
   // doesn't walk the same days again).
   const yesterday = addDays(today, -1);
@@ -115,8 +122,8 @@ export function chestAmounts(day: number, rand = Math.random): number[] {
   return dollars.map((d) => d * 100);
 }
 
-// One right answer, from anywhere. Ignored for teachers and when nobody is
-// logged in as a student.
+// One right answer to an adaptive engine question (Build Queue 995; adaptivePractice.ts calls this). Ignored for
+// teachers and when nobody is logged in as a student.
 export function recordStreakCorrect(studentIdArg?: string) {
   const st = useStore.getState();
   const studentId = studentIdArg ?? st.currentStudentId;

@@ -46,7 +46,6 @@ export default function SubjectDashboard() {
   const progress = useStore((s) => s.progress);
   const completeTask = useStore((s) => s.completeTask);
   const uncompleteTask = useStore((s) => s.uncompleteTask);
-  const skipTask = useStore((s) => s.skipTask);
   const markOffscreenDone = useStore((s) => s.markOffscreenDone);
 
   const [showHelp, setShowHelp] = useState(false);
@@ -392,8 +391,6 @@ export default function SubjectDashboard() {
             onReopenLink={reopenActivityLink}
             onUncheck={uncheckTask}
             skippedIds={new Set(prog.skippedTaskIds)}
-            skipTokens={student.skipTokens}
-            onSkip={(task) => skipTask(student.id, subj, task.id)}
           />
 
           {activeTask && activeTask.referenceLinkUrl && (

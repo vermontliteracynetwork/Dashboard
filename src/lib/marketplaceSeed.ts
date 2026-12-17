@@ -92,7 +92,7 @@ export const STARTER_MARKETPLACE_ITEMS: Omit<MarketplaceItem, 'createdAt'>[] = [
     price: STANDARD_PRICE_CENTS.powerup,
     category: 'Power-Ups',
     tags: [],
-    description: "Cross off one to-do item without doing it. Your teacher can still see it was skipped.",
+    description: "Skip one question you are stuck on. Your teacher can still see it was skipped.",
   },
 ];
 

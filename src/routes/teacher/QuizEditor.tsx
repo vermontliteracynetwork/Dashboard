@@ -6,7 +6,6 @@ import SetLibraryControls from './SetLibraryControls';
 import ImageUploadField from '../../components/ImageUploadField';
 import type { QuizQuestion, MCQuestion, MatchingQuestion, FillBlankQuestion, SpeakQuestion, MadLibQuestion, MadLibSettings, Subject } from '../../types';
 import { DEFAULT_MADLIB, markedCount, tokenize } from '../../lib/madlib';
-import SymbolSetEditor from './SymbolSetEditor';
 
 interface Props {
   subject: Subject;
@@ -44,23 +43,13 @@ export function getQuestionIssue(q: QuizQuestion): string | null {
     return completePairs < 2 ? 'Needs at least 2 complete pairs (both sides filled in).' : null;
   }
   if (q.kind === 'speak') return q.targetWord.trim() ? null : 'Needs the word the student should say.';
-  if (q.kind === 'symbol') {
-    const mode = q.mode ?? (q.slots.some((x) => x.pick) ? 'drag' : 'fill');
-    const options = q.formulas?.length ? q.formulas.map((f) => f.slots) : [q.slots];
-    if (options.some((sl) => !sl.some((x) => x.pos !== 'punctuation'))) return 'Add the symbols for this sentence.';
-    if (mode === 'fill' && q.slots.some((x) => x.pick && x.pos !== 'punctuation')) return 'Fill in the blank shows every symbol: put a symbol in each box.';
-    if (mode === 'drag' && !q.slots.some((x) => x.pick)) return 'Drag and drop needs at least one empty symbol box for the student.';
-    if (mode === 'picture' && !q.imageUrl) return 'Add the picture for this picture response.';
-    if (!q.slots.length) return 'Add the symbols for this sentence.';
-    if (!q.slots.some((x) => !x.given || x.pick)) return 'Leave at least one box for the student: an outline word or an empty symbol box.';
-    if (q.slots.some((x) => x.given && !x.word.trim())) return 'Every solid word box needs its word.';
-    return null;
-  }
+  // Build Queue 988: symbol sentences were removed; an old one never plays, so it needs no checks.
   if (q.kind === 'madlib') {
     if (!tokenize(q.text).some((t) => t.word)) return 'Needs the sentence typed in.';
     if (q.settings.pick === 'marked' && !markedCount(q.text)) return 'Put [brackets] around the words to fill in, or choose "Random words".';
     return null;
   }
+  if (q.kind === 'symbol') return null;
   // fill
   return q.answer.trim() ? null : 'Needs a correct answer typed in.';
 }
@@ -371,8 +360,8 @@ function QuestionRow({
 
 export default function QuizEditor({ subject, questions, onChange, simplified }: Props) {
   const [addingKind, setAddingKind] = useState<'mc' | 'matching' | 'fill' | 'speak' | 'madlib'>('mc');
-  // A text input (symbol sentence) set opens in its own builder (Build Queue 253).
-  if (questions.length && questions.every((q) => q.kind === 'symbol')) return <SymbolSetEditor questions={questions} onChange={onChange} />;
+  // Build Queue 988: symbol sentence sets were removed. An old one says so; students never see its questions.
+  if (questions.length && questions.every((q) => q.kind === 'symbol')) return <p className="qsd-hint">This was a symbol sentence set. Symbol sentences were removed from the dashboard, so students never see these questions. You can delete this set.</p>;
 
   const update = (id: string, q: QuizQuestion) => onChange(questions.map((existing) => (existing.id === id ? q : existing)));
   const remove = (id: string) => onChange(questions.filter((q) => q.id !== id));

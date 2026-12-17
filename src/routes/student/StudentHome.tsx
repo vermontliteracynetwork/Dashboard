@@ -13,6 +13,7 @@ import { useStreakCardDue } from '../../components/StreakLayer';
 import { hasUnseenChangelog } from '../../lib/changelog';
 import MusicPicker from '../../components/MusicPicker';
 import Desktop from '../../components/desktop/Desktop';
+import GiftCelebration from '../../components/GiftCelebration';
 
 export default function StudentHome() {
   const navigate = useNavigate();
@@ -75,6 +76,8 @@ export default function StudentHome() {
       <Desktop student={student} onMusic={() => setShowMusic(true)} onWhatsNew={() => setShowWhatsNew(true)} onSpin={() => setShowSpinWheel(true)} />
       <ToolsPanel student={student} subject="both" />
       <Onboarding studentId={student.id} />
+      {/* Build Queue 996: a gift from the teacher plays its celebration once the welcome screens are closed */}
+      {!showWhatsNew && !showSpinWheel && !streakDue && <GiftCelebration />}
       {showHelp && <HelpOverlay studentId={student.id} onClose={() => setShowHelp(false)} />}
       {showWhatNow && (
         <div className="overlay-backdrop" onClick={() => setShowWhatNow(false)}>

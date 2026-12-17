@@ -3,6 +3,8 @@ import type { MCQuestion, Subject, Task } from '../types';
 import { conceptBefore, conceptEvidence, withReserve, type PlacementBank, type PlacementItem, type PlacementSession } from './mathPlacement';
 import { EXTRA_BEFORE, EXTRA_TOPICS, generatedItems } from './mathGenerated';
 import { ccGradeOf, conceptOf, progressions, type ConceptId } from './mathConcepts';
+import { recordEngineRight } from './dailyGoal';
+import { recordStreakCorrect } from './streak';
 
 // Build Queue 846 (her words: "create an engine for an adaptive learning program based on the referencing curriculum
 // that runs similarly to test mode: adding easier questions when quesitons arent correctly answered and adding more
@@ -409,8 +411,11 @@ export function hearAdaptiveAnswer(key: string, correct: boolean, given?: string
   const st = useStore.getState(); const id = st.currentStudentId;
   if (!id || st.role !== 'student') return;
   st.mergeStyleRow(adaptOwner(id), { ...answerAdaptive(stateFor(id), it, correct, { given, ms: Math.min(ms, 30 * 60000), where: 'game' }) });
+  if (correct) engineRight(id);
 }
 export { keyOf as adaptiveKeyOf };
+/** Build Queues 994 and 995: a right engine answer counts toward the Daily Goal (30) and the Daily Streak (10). */
+function engineRight(studentId: string) { recordEngineRight(studentId); recordStreakCorrect(studentId); }
 
 /** Build Queue 883 (her words: "settings like setting skills, skipping skills, and selecting starting level ... same
  *  settings as the assessments"): the teacher's controls for one student's everyday adaptive practice. Set skills keeps
@@ -566,6 +571,7 @@ function hearRunAnswer(key: string, correct: boolean, given?: string): boolean {
   const run = savedRun(got.studentId, got.task.id);
   if (!run?.log || run.finishedAt || run.right >= total) return true;
   const ms = Math.min(Date.now() - got.at, 30 * 60000);
+  if (correct) engineRight(got.studentId);
   const r = answerRun(got.studentId, run, got.item, correct, { given: given ?? (correct ? got.item.answer : undefined), ms });
   // V2 (Build Queue 986, plan section 7 rule 6): an adaptive assignment counts right answers, not just answers, so
   // tapping at random no longer finishes it.

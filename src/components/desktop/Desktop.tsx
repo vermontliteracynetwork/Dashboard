@@ -5,6 +5,7 @@
 // Build Queue 866: in December the Christmas takeover turns on by itself (snow, caps and icicles, winter widgets).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import DailyGoalCard from '../DailyGoalCard';
 import { useStore } from '../../store/store';
 import { NATIVE_GAME_CARDS } from '../../lib/nativeGames';
 import { formatMoney } from '../../lib/money';
@@ -230,6 +231,7 @@ export default function Desktop({ student, onMusic, onWhatsNew, onSpin }: { stud
             <h1>{edit ? 'Editing my dashboard' : `Hi, ${student.name}!`}</h1>
             {!edit && !student.streakHidden && <span className="dk-pill">{student.streak}-day streak</span>}
           </div>
+          {!edit && <DailyGoalCard sid={student.id} />}
           <button type="button" className="dk-round" onClick={listen} aria-label="Listen">🔊</button>
           <button type="button" className={edit ? 'dk-done' : 'dk-edit'} onClick={() => { setEdit((v) => !v); sfx.click(); }}>{edit ? 'Done' : 'Edit'}</button>
         </header>

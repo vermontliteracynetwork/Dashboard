@@ -24,6 +24,7 @@ const GAMES: Record<string, LazyExoticComponent<ComponentType>> = {
   arcade: lazy(() => import('../student/GamesHub')),
   'pet-finder': lazy(() => import('../student/PetFinder')),
   marketplace: lazy(() => import('../../components/Marketplace')),
+  'teacher-students': lazy(() => import('../teacher/StudentsHub')),
 };
 
 // Mock-up only: lets a browser test seed saves (for example a Restaurant that already owns McYoga).

@@ -5,10 +5,7 @@ import TeacherNav from '../../components/TeacherNav';
 import QuizEditor from './QuizEditor';
 import DrillEditor from './DrillEditor';
 import FocusMenu from '../../components/FocusMenu';
-import { SymbolSettingsBar } from './SymbolSetEditor';
-import { useFocusStudents, useStudentSettings } from '../../lib/questionFocus';
-import { DEFAULT_SYMBOL_SETTINGS } from '../../lib/symbolSentence';
-import type { SymbolQuestion } from '../../types';
+import { useFocusStudents } from '../../lib/questionFocus';
 
 // Full-page editor for one saved question/drill set, opened by clicking
 // its card on the Activities tab's Question Sets list. Editing here only
@@ -23,9 +20,7 @@ export default function QuestionSetDetail() {
   const deleteQuestionSet = useStore((s) => s.deleteQuestionSet);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
-  const students = useStore((s) => s.students);
   const { map: focusMap } = useFocusStudents();
-  const perStudent = useStudentSettings();
 
   const set = questionSets.find((qs) => qs.id === setId);
 
@@ -165,29 +160,6 @@ export default function QuestionSetDetail() {
                 setTagInput('');
               }} />
           </div>
-          {set.kind === 'quiz' && set.questions.some((q) => q.kind === 'symbol') && (
-            <details className="qsd-students">
-              <summary>Student settings <small>{Object.keys(perStudent.map[set.id] ?? {}).length ? `${Object.keys(perStudent.map[set.id] ?? {}).length} with their own` : 'everyone uses the set settings'}</small></summary>
-              <p className="qsd-hint">Same questions, more or less support. Pick a student to give them their own settings; the rest use the set settings below.</p>
-              <div className="qsd-studentlist">
-                {students.map((st) => {
-                  const own = perStudent.map[set.id]?.[st.id];
-                  const base = (set.questions.find((q) => q.kind === 'symbol') as SymbolQuestion | undefined)?.settings ?? DEFAULT_SYMBOL_SETTINGS;
-                  return (
-                    <div key={st.id} className={`qsd-student${own ? ' own' : ''}`}>
-                      <div className="qsd-row">
-                        <b>{st.name}</b>
-                        {own
-                          ? <button type="button" className="btn btn-sm" onClick={() => perStudent.set(set.id, st.id, undefined)}>Use the set settings</button>
-                          : <button type="button" className="btn btn-sm" onClick={() => perStudent.set(set.id, st.id, { ...base })}>Give own settings</button>}
-                      </div>
-                      {own && <SymbolSettingsBar settings={{ ...base, ...own }} onChange={(v) => perStudent.set(set.id, st.id, v)} />}
-                    </div>
-                  );
-                })}
-              </div>
-            </details>
-          )}
         </div>
 
         <div className="content-well stack">

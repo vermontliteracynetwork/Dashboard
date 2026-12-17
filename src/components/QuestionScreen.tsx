@@ -4,10 +4,8 @@ import { playAnswer } from '../lib/miniSfx';
 import { useStore } from '../store/store';
 import { findHint } from '../lib/hints';
 import HintCard from './HintCard';
-import { recordStreakCorrect } from '../lib/streak';
 import { countCorrectAnywhere } from '../lib/gameplayAssignment';
-import type { MadLibQuestion, SymbolQuestion, TTSSettings } from '../types';
-import SymbolSentenceAnswer from './SymbolSentenceAnswer';
+import type { MadLibQuestion, TTSSettings } from '../types';
 import MadLibAnswer from './MadLibAnswer';
 import { speak } from './ReadAloud';
 import type { NpcVoiceProfile } from '../lib/npcVoices';
@@ -95,10 +93,7 @@ export interface QuestionScreenProps {
   voice?: NpcVoiceProfile;
   whoIcon?: string;
   // Build Queue 264: a typed answer question (symbol sentence or Mad Lib) shows its answer boxes instead of choices.
-  typed?: SymbolQuestion | MadLibQuestion;
-  // Symbol Sentence Writer (Build Queue 611): the highest help level asked here. Game pop-ups ask levels 1 to 3 only;
-  // Quiz Mode asks every level.
-  writerMaxLevel?: number;
+  typed?: MadLibQuestion;
   // Build Queue 288: Plinko asks for no emojis; plain words and a drawn speaker instead.
   plain?: boolean;
   // Build Queue 291 (her words: "in multiplayer game, remove ... label from question. instead, put the name of the player
@@ -174,7 +169,6 @@ function QuestionScreenInner({
   autoRead = false,
   voice,
   typed,
-  writerMaxLevel,
   plain = false,
   playerName,
   topSlot,
@@ -262,10 +256,10 @@ function QuestionScreenInner({
     setShowExitConfirm(false);
     setMarked(new Set());
     setSkipArmed(false);
-    const lead = imageUrl && typed?.kind !== 'symbol' ? PIC_FIRST_MS : 0;
+    const lead = imageUrl ? PIC_FIRST_MS : 0;
     // Build Queue 596 (her words: "dont have a time out period before the question appears for the symbolic grammar
     // questions"): a symbol sentence is ready to answer right away.
-    const readMs = typed?.kind === 'symbol' ? 0 : readLockMs(prompt, choices);
+    const readMs = readLockMs(prompt, choices);
     // V2: the open question is saved on the student until it is answered, so leaving or reloading cannot drop it.
     answered.current = false;
     if (sid) savePendingQuestion(sid, { prompt, choices, correctIndex, imageUrl, imageAlt, typed, game: currentGameName(whoLabel) });
@@ -308,8 +302,7 @@ function QuestionScreenInner({
     if (i === correctIndex) {
       closeLog('right');
       setAnsweredCorrectly(true);
-      // Every right answer anywhere counts toward today's Daily Streak.
-      recordStreakCorrect();
+      // Build Queue 995: the Daily Streak counts right adaptive engine answers only (adaptivePractice.ts).
       // 771: and toward an open "Student picks the game" assignment.
       countCorrectAnywhere(`any:${keyOfQuestion({ prompt, typed })}`);
       setFeedback('correct');
@@ -456,7 +449,6 @@ function QuestionScreenInner({
   );
 
   // Build Queue 494: a symbol sentence puts the question text at the top of its right side, beside the symbol panel.
-  const symbolTyped = typed?.kind === 'symbol';
   const promptRow = (
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
             <p
@@ -529,7 +521,7 @@ function QuestionScreenInner({
             pointerEvents: 'auto',
           } : {
             background: '#fff',
-            maxWidth: symbolTyped ? 1240 : 760,
+            maxWidth: 760,
             width: '100%',
             borderRadius: 28,
             boxShadow: '0 20px 44px rgba(46,42,36,0.14)',
@@ -547,8 +539,7 @@ function QuestionScreenInner({
               {whoLabel}
             </div>
           )}
-          {/* A symbol sentence shows its picture beside the symbol panel instead (Build Queue 502). */}
-          {imageUrl && !symbolTyped && (
+          {imageUrl && (
             <div
               style={{
                 background: '#FBF3E3',
@@ -563,13 +554,11 @@ function QuestionScreenInner({
             </div>
           )}
 
-          {!symbolTyped && promptRow}
+          {promptRow}
 
           {typed && (
             <div style={{ opacity: reading ? 0.55 : 1, transition: 'opacity 0.35s' }}>
-              {typed.kind === 'symbol'
-                ? <SymbolSentenceAnswer key={typed.id} q={typed} maxLevel={writerMaxLevel ?? 3} head={promptRow} onSentence={(t) => { sentenceRef.current = t; }} disabled={reading || answeredCorrectly || feedback === 'wrong'} tts={ttsSettings} onResult={(ok, said) => handleChoice(ok ? correctIndex : -2, said)} />
-                : <MadLibAnswer key={typed.id} q={typed} disabled={reading || answeredCorrectly || feedback === 'wrong'} tts={ttsSettings} onResult={(ok, said) => handleChoice(ok ? correctIndex : -2, said)} />}
+              <MadLibAnswer key={typed.id} q={typed} disabled={reading || answeredCorrectly || feedback === 'wrong'} tts={ttsSettings} onResult={(ok, said) => handleChoice(ok ? correctIndex : -2, said)} />
             </div>
           )}
           <div style={{ display: typed ? 'none' : 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
@@ -832,7 +821,8 @@ function WithPending(props: QuestionScreenProps) {
   const sid = useStore((st) => (st.role === 'student' ? st.currentStudentId : null));
   const pending = usePendingQuestion(sid);
   const [first, setFirst] = useState<PendingQuestion | null>(() => {
-    if (!pending) return null;
+    // an old saved symbol sentence (Build Queue 988 removed them) is dropped
+    if (!pending || (pending.typed && pending.typed.kind !== 'madlib')) return null;
     const key = pending.typed ? pending.typed.id : pending.prompt;
     return key === (props.typed ? props.typed.id : props.prompt) ? null : pending;
   });

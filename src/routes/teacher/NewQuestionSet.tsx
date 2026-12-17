@@ -5,12 +5,8 @@ import { useStore } from '../../store/store';
 import TeacherNav from '../../components/TeacherNav';
 import { blankMC, sanitizeQuizQuestions, validateQuizQuestions } from './QuizEditor';
 import McTableEditor from './McTableEditor';
-import SymbolSetEditor, { symbolSettingItems } from './SymbolSetEditor';
-import WriterSetEditor, { isWriterSet, writerDefaultQuestions } from './WriterSetEditor';
 import SettingsList, { type SettingItem } from '../../components/SettingsList';
-import { DEFAULT_SYMBOL_SETTINGS, blankSymbolQuestion } from '../../lib/symbolSentence';
-import { makeId } from '../../lib/id';
-import type { QuizQuestion, Subject, SymbolQuestion, SymbolSettings } from '../../types';
+import type { QuizQuestion, Subject } from '../../types';
 
 // A brand new question set, built one question at a time (Build Queue 173, teacher 2026-10-14: "give me a
 // "new qustion set" button that takes me to a questoin by quesiton creater (new page that looks like when
@@ -20,7 +16,8 @@ import type { QuizQuestion, Subject, SymbolQuestion, SymbolSettings } from '../.
 // Build Queue 528 (her words: "the view in the image for the last chat should be the main question set creation view.
 // REMOVE the image 1-2 view entirely"): this page is now also how a saved set is opened and edited. Only sets this page
 // cannot show (flash card sets, Mad Lib, matching or speaking questions) still open in the older editor.
-const editable = (qs: QuizQuestion[]) => qs.length > 0 && (qs.every((q) => q.kind === 'mc') || qs.every((q) => q.kind === 'symbol'));
+// Build Queue 988: symbol sentence sets were removed; multiple choice is the only kind made here.
+const editable = (qs: QuizQuestion[]) => qs.length > 0 && qs.every((q) => q.kind === 'mc');
 export default function QuestionSetPage() {
   const { setId } = useParams<{ setId: string }>();
   const set = useStore((s) => (setId ? s.questionSets.find((x) => x.id === setId) : undefined));
@@ -44,34 +41,20 @@ function NewQuestionSet() {
   const [isFocus, setIsFocus] = useState(!!existing?.isFocus);
   const [tags, setTags] = useState<string[]>(existing?.tags ?? []);
   const [tagInput, setTagInput] = useState('');
-  // Build Queue 253: pick the kind of set first, then only that kind's fields show.
-  // Build Queue 611: a third kind, the Symbol Sentence Writer (her symbol sentence cards, typed answers on a help ladder).
-  const [setType, setSetType] = useState<'mc' | 'text' | 'writer' | null>(existing ? (isWriterSet(existing.questions) ? 'writer' : existing.questions[0]?.kind === 'symbol' ? 'text' : 'mc') : null);
-  const literacyOnly = setType === 'text' || setType === 'writer';
-  const [questions, setQuestions] = useState<QuizQuestion[]>(existing?.questions ?? []);
+  const [questions, setQuestions] = useState<QuizQuestion[]>(existing?.questions ?? [blankMC()]);
   // What was last saved, to tell the teacher whether there are unsaved changes.
   const [savedSnap, setSavedSnap] = useState(() => (existing ? JSON.stringify([existing.name, existing.subject, existing.description ?? '', !!existing.isFocus, existing.tags ?? [], existing.questions]) : ''));
-  const snap = JSON.stringify([name.trim(), literacyOnly ? 'literacy' : subject, description.trim(), isFocus, tags, questions]);
+  const snap = JSON.stringify([name.trim(), subject, description.trim(), isFocus, tags, questions]);
   const dirty = existing ? snap !== savedSnap : false;
-  const chooseType = (t: 'mc' | 'text' | 'writer') => {
-    if (t === setType) return;
-    const hasWork = questions.some((q) => (q.kind === 'mc' ? q.prompt.trim() : q.kind === 'symbol' ? q.slots.length : true));
-    if (hasWork && !window.confirm('Switching the kind of set clears the questions written so far. Switch?')) return;
-    setSetType(t); setSubject(t !== 'mc' ? 'literacy' : subject);
-    setQuestions(t === 'mc' ? [blankMC()] : t === 'writer' ? writerDefaultQuestions() : [blankSymbolQuestion(makeId())]);
-  };
   const [tried, setTried] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(true);
   // Build Queue 501: every setting in one Settings section (open to start), the same words and ⓘ explanations everywhere.
-  const symSettings = (questions.find((q) => q.kind === 'symbol') as SymbolQuestion | undefined)?.settings ?? DEFAULT_SYMBOL_SETTINGS;
-  const setSymSettings = (v: SymbolSettings) => setQuestions((qs) => qs.map((q) => (q.kind === 'symbol' ? { ...q, settings: v } : q)));
   const settingItems: SettingItem[] = [
     { key: 'focus', icon: 'Daily', label: 'Focus set', desc: `Makes this the class theme for ${subject === 'math' ? 'math' : 'literacy'} around the games.`, help: 'A starred set is the focus set for its subject: games and the Town Square use it first. Starring a new set takes over from the last one.', checked: isFocus, onChange: setIsFocus },
-    ...(setType === 'text' ? symbolSettingItems(symSettings, setSymSettings) : []),
   ];
 
   const issues = validateQuizQuestions(questions);
-  const problems = [...(name.trim() ? [] : ['Give the set a name.']), ...(setType ? [] : ['Pick Multiple choice, Symbolic Grammar or Symbol Sentence Writer.']), ...(questions.length ? [] : ['Add at least one question.']), ...issues];
+  const problems = [...(name.trim() ? [] : ['Give the set a name.']), ...(questions.length ? [] : ['Add at least one question.']), ...issues];
   const started = existing ? dirty : !!name.trim() || questions.some((q) => q.kind === 'mc' ? q.prompt.trim() || q.choices.some((c) => c.trim()) : true);
   useEffect(() => {
     if (!started) return;
@@ -87,16 +70,16 @@ function NewQuestionSet() {
     if (existing) {
       const qs = sanitizeQuizQuestions(questions);
       updateQuestionSet(existing.id, {
-        name: name.trim(), subject: literacyOnly ? 'literacy' : subject, questions: qs, tags, description: description.trim() || undefined,
+        name: name.trim(), subject: subject, questions: qs, tags, description: description.trim() || undefined,
         isFocus: isFocus || undefined, focusedAt: isFocus ? (existing.isFocus ? existing.focusedAt : new Date().toISOString()) : undefined,
       });
       setQuestions(qs);
-      setSavedSnap(JSON.stringify([name.trim(), literacyOnly ? 'literacy' : subject, description.trim(), isFocus, tags, qs]));
+      setSavedSnap(JSON.stringify([name.trim(), subject, description.trim(), isFocus, tags, qs]));
       setTried(false);
       return;
     }
     const id = addQuestionSet({
-      name: name.trim(), subject: literacyOnly ? 'literacy' : subject, kind: 'quiz', questions: sanitizeQuizQuestions(questions), cards: [], tags,
+      name: name.trim(), subject: subject, kind: 'quiz', questions: sanitizeQuizQuestions(questions), cards: [], tags,
       description: description.trim() || undefined, isFocus: isFocus || undefined, focusedAt: isFocus ? new Date().toISOString() : undefined,
     });
     navigate(`/teacher/question-sets/${id}`, { replace: true });
@@ -145,7 +128,7 @@ function NewQuestionSet() {
               <div className="nqs-line">
                 <div className="nqs-seg" role="radiogroup" aria-label="Subject">
                   {(['math', 'literacy'] as const).map((sj) => (
-                    <button key={sj} type="button" role="radio" aria-checked={subject === sj} className={subject === sj ? 'on' : ''} disabled={literacyOnly && sj === 'math'} title={literacyOnly && sj === 'math' ? 'Symbolic Grammar and Symbol Sentence Writer sets are always literacy.' : undefined} onClick={() => setSubject(sj)}>
+                    <button key={sj} type="button" role="radio" aria-checked={subject === sj} className={subject === sj ? 'on' : ''} onClick={() => setSubject(sj)}>
                       {sj === 'math' ? 'Math' : 'Literacy'}
                     </button>
                   ))}
@@ -168,32 +151,15 @@ function NewQuestionSet() {
           )}
         </section>
 
-        <section id="nqs-s2" className="nqs-step">
-          <div className="nqs-step-head static"><span className="nqs-num">2</span><span className="nqs-step-title">What kind of questions?</span></div>
-          <div className="qs-type nqs-type" role="radiogroup" aria-label="Kind of question set">
-            <button type="button" role="radio" aria-checked={setType === 'mc'} className={`qs-type-btn${setType === 'mc' ? ' on' : ''}`} onClick={() => chooseType('mc')}>
-              <b>Multiple choice</b><small>A question and up to four answers. Plays in every game.</small>
-            </button>
-            <button type="button" role="radio" aria-checked={setType === 'text'} className={`qs-type-btn${setType === 'text' ? ' on' : ''}`} onClick={() => chooseType('text')}>
-              <b>Symbolic Grammar</b><small>Fill in the blank, drag and drop, and picture response questions with grammar symbols, mixed in one set. Plays in assignments and Quiz Mode.</small>
-            </button>
-            <button type="button" role="radio" aria-checked={setType === 'writer'} className={`qs-type-btn${setType === 'writer' ? ' on' : ''}`} onClick={() => chooseType('writer')}>
-              <b>Symbol Sentence Writer</b><small>Your 43 symbol sentence cards. Students type the missing words, and the help moves with each student. Plays in assignments and Quiz Mode.</small>
-            </button>
-          </div>
-        </section>
-
         <section id="nqs-s3" className="nqs-step nqs-settings">
-          <SettingsList lead={<span className="nqs-num">3</span>} title="Settings" items={settingItems}
-            note={setType === 'text' ? 'Student settings are for the whole set.' : setType === 'writer' ? 'Spelling, typing help and hints follow each student\'s typed answer support level. Pick help levels and cards below.' : setType === 'mc' ? undefined : 'Pick Symbolic Grammar to see the student settings for its questions.'} />
+          <SettingsList lead={<span className="nqs-num">2</span>} title="Settings" items={settingItems}
+            />
         </section>
 
-        {setType && (
-          <section id="nqs-s4" className="nqs-step">
-            <div className="nqs-step-head static"><span className="nqs-num">4</span><span className="nqs-step-title">Questions</span></div>
-            {setType === 'mc' ? <McTableEditor subject={subject} questions={questions} onChange={setQuestions} /> : setType === 'writer' ? <WriterSetEditor questions={questions} onChange={setQuestions} /> : <SymbolSetEditor questions={questions} onChange={setQuestions} hideSettings />}
-          </section>
-        )}
+        <section id="nqs-s4" className="nqs-step">
+          <div className="nqs-step-head static"><span className="nqs-num">3</span><span className="nqs-step-title">Questions</span></div>
+          <McTableEditor subject={subject} questions={questions} onChange={setQuestions} />
+        </section>
 
           </div>
         </div>

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { makeId } from '../lib/id';
 import { todayISO, streakContinues, currentDayOfWeek } from '../lib/dates';
-import { addFreeze, recordStreakCorrect } from '../lib/streak';
+import { addFreeze } from '../lib/streak';
 import { getEconomy } from '../lib/economy';
 import { DEFAULT_BADGES, DEFAULT_FEATURE_TOGGLES } from './badges';
 import { STARTER_EMOTE_IDS, emoteById, emotePriceFor } from '../lib/emoteCatalog';
@@ -1987,32 +1987,9 @@ export const useStore = create<AppState>()(
       // and the teacher's Live View shows the same way — a skip is always
       // visible, never indistinguishable from real work. No coins are
       // awarded for a skipped task.
-      skipTask: (studentId, subject, taskId) => {
-        const student = get().students.find((st) => st.id === studentId);
-        if (!student || student.skipTokens <= 0) return false;
-        const prog = get().progress[studentId]?.[subject];
-        if (!prog || prog.completedTaskIds.includes(taskId)) return false;
-        const task = get().rotations[studentId]?.[subject]?.find((t) => t.id === taskId);
-        // Hard rule: quizzes and final checkpoints can never be skipped with
-        // a Skip Pass, regardless of the teacher's per-task "required" toggle.
-        if (task?.required || task?.type === 'quiz' || task?.isFinalCheck) return false;
-        get().updateStudent(studentId, { skipTokens: student.skipTokens - 1 });
-        set((s) => ({
-          progress: {
-            ...s.progress,
-            [studentId]: {
-              ...s.progress[studentId],
-              [subject]: {
-                ...prog,
-                completedTaskIds: [...prog.completedTaskIds, taskId],
-                skippedTaskIds: [...prog.skippedTaskIds, taskId],
-              },
-            },
-          },
-        }));
-        pushProgress(studentId, subject, get().progress[studentId][subject]);
-        return true;
-      },
+      // Build Queue 990 (her words: "skip passes, can only skip individual questions (never a full assignment)"):
+      // a Skip Pass never crosses off a task any more; it is used on the question screen only.
+      skipTask: () => false,
 
       spinDailyWheel: (studentId) => {
         const student = get().students.find((st) => st.id === studentId);
@@ -2534,7 +2511,7 @@ export const useStore = create<AppState>()(
         // De-duplicated so a question that accidentally got inserted twice
         // (e.g. a set added into the same task more than once) never leaves
         // a phantom second copy sitting in the queue.
-        const liveIds = Array.from(new Set((task.quiz?.questions ?? []).map((q) => q.id)));
+        const liveIds = Array.from(new Set((task.quiz?.questions ?? []).filter((q) => q.kind !== 'symbol').map((q) => q.id))); // Build Queue 988: no symbol sentences
 
         const applyState = (fresh: QuizRuntimeState) => {
           set((s) => {
@@ -2601,7 +2578,7 @@ export const useStore = create<AppState>()(
         let remainingIds = state.remainingIds.filter((id) => id !== questionId);
         let masteredIds = state.masteredIds;
         if (correct) {
-          recordStreakCorrect(studentId);
+          // Build Queue 995: the Daily Streak counts right adaptive engine answers only (adaptivePractice.ts)
           masteredIds = [...masteredIds, questionId];
           if (wasMissedBefore) {
             const n = (get().correctionsCount[studentId] ?? 0) + 1;
@@ -2649,7 +2626,7 @@ export const useStore = create<AppState>()(
         // it for the teacher, independent of the live quizState above so a
         // student retaking the quiz later doesn't erase this run's result.
         if (remainingIds.length === 0) {
-          const liveQuestionIds = new Set((task.quiz?.questions ?? []).map((q) => q.id));
+          const liveQuestionIds = new Set((task.quiz?.questions ?? []).filter((q) => q.kind !== 'symbol').map((q) => q.id));
           const totalCount = liveQuestionIds.size;
           const firstResultByQuestion = new Map<string, boolean>();
           for (const entry of log) {

@@ -6,6 +6,7 @@ import { StylePortrait } from '../../style/StylePortrait';
 import type { StudentStatus } from '../../types';
 import { setAssignmentsPaused, useAssignmentsPaused } from '../../lib/assignmentPause';
 import { setClassPlay, setTeacherPlay, useClassPlay, useTeacherPlay } from '../../lib/playMode';
+import { BreaksPanel, GiftPanel } from './BreaksAndGifts';
 
 const STATUS_META: Record<StudentStatus, { label: string; dot: string }> = {
   'not-started': { label: 'Not started yet', dot: 'status-idle' },
@@ -68,6 +69,8 @@ export default function StudentsHub() {
           <ClassModeSwitch />
         </div>
         <StudentCards />
+        <BreaksPanel />
+        <GiftPanel />
       </div>
     </div>
   );
@@ -82,7 +85,7 @@ export function ModeSwitch({ studentId, name }: { studentId: string; name: strin
   return (
     <div className="mode-switch" role="radiogroup" aria-label={`${name}: Learn mode or Play mode`}>
       <button type="button" role="radio" aria-checked={!play} className={`btn btn-sm${!play ? ' btn-primary' : ''}`} onClick={() => setTeacherPlay(studentId, false)}
-        title={`Learn mode for ${name}: the usual rules (Learn is required Monday to Friday, 7am to 3pm).`}>Learn mode</button>
+        title={`Learn mode for ${name}: the usual rules (Learn is required Monday to Friday, 9am to 3pm, until the Daily Goal of 30 right answers).`}>Learn mode</button>
       <button type="button" role="radio" aria-checked={play} className={`btn btn-sm${play ? ' btn-primary' : ''}`} onClick={() => setTeacherPlay(studentId, true)}
         title={`Play mode for ${name} for the rest of today: games run with no questions.`}>Play mode</button>
       {classPlay && !play && <small title="Play mode is on for the whole class today.">Class is in Play</small>}
@@ -97,9 +100,9 @@ export function ClassModeSwitch() {
     <div className="mode-switch" role="radiogroup" aria-label="Whole class: Learn mode or Play mode">
       <span style={{ fontWeight: 600, marginRight: 6 }}>Whole class</span>
       <button type="button" role="radio" aria-checked={!play} className={`btn btn-sm${!play ? ' btn-primary' : ''}`} onClick={() => setClassPlay(false)}
-        title="Learn mode for the class: Learn is required Monday to Friday, 7am to 3pm. Students you put in Play one by one stay in Play.">Learn mode</button>
+        title="Learn mode for the class: Learn is required Monday to Friday, 9am to 3pm, until each student's Daily Goal of 30 right answers. Students you put in Play one by one stay in Play.">Learn mode</button>
       <button type="button" role="radio" aria-checked={play} className={`btn btn-sm${play ? ' btn-primary' : ''}`} onClick={() => setClassPlay(true)}
-        title="Play mode for every student for the rest of today: games run with no questions and no Fur Tokens.">Play mode</button>
+        title="Play mode for every student for the rest of today: games run with no questions and earn no money.">Play mode</button>
     </div>
   );
 }

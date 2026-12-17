@@ -11,12 +11,12 @@ import { drawAdaptiveQuestion } from './adaptivePractice';
 
 export const FOCUS_SHARE = 1; // was 0.95 (Build Queue 210); 1 since Build Queue 262: starred sets only
 // Build Queue 264 (her words: "make sure the text input sets are presented to students in the same way multiple
-// choice question sets are"): symbol sentence and Mad Lib questions play everywhere multiple choice does. They
+// choice question sets are"): Mad Lib questions play everywhere multiple choice does. They
 // travel as a play copy with no choices and the real question in `typed`; QuestionScreen shows its answer boxes.
 export function playableOf(qs: QuizQuestion[]): MCQuestion[] {
   return qs.flatMap((q): MCQuestion[] => {
     if (q.kind === 'mc') return [q];
-    if (q.kind === 'symbol' && q.slots.some((s) => !s.given || s.pick)) return [{ id: q.id, kind: 'mc', prompt: q.prompt || 'Finish the sentence.', imageUrl: q.imageUrl, imageAlt: q.imageAlt, choices: [], correctIndex: -1, typed: q }];
+    // Build Queue 988 (her words: "remove symbol setnences entirely"): an old symbol sentence question never plays.
     if (q.kind === 'madlib' && q.text.trim()) return [{ id: q.id, kind: 'mc', prompt: q.prompt || 'Fill in the blanks.', imageUrl: q.imageUrl, imageAlt: q.imageAlt, choices: [], correctIndex: -1, typed: q }];
     return [];
   });
@@ -42,11 +42,12 @@ export function setAdaptiveOff(v: boolean) { adaptiveOff = v; }
 export function drawQuestion(questionSets: QuestionSet[], avoidId?: string, rand: () => number = Math.random): MCQuestion | null {
   // with no student set (tests, previews) the engine returns null and the sets are used
   const sets = questionSets.filter((qs) => qs.kind === 'quiz').map((qs) => ({ focus: focusFor(qs), qs: mcOf(qs) })).filter((s) => s.qs.length > 0);
-  if (!sets.length) return null;
   const focus = sets.filter((s) => s.focus), rest = sets.filter((s) => !s.focus);
   // Build Queue 846 (her words: "if there is no focus set, these are the questions that students should see
-  // exclusively"): with nothing starred, every question comes from the adaptive Bridges and IM engine
+  // exclusively"): with nothing starred, every question comes from the adaptive Bridges and IM engine (also when
+  // there are no sets at all, Build Queue 994, so the Daily Goal can always be reached)
   if (!focus.length && !adaptiveOff) { const a = drawAdaptiveQuestion(avoidId); if (a) return a; }
+  if (!sets.length) return null;
   for (let tries = 0; tries < 6; tries++) {
     // Build Queue 262 (2026-10-20, her words: "only show students the stared question focus sets. dont shwo the others"):
     // while any starred set has questions, every question comes from the starred sets.

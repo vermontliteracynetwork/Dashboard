@@ -8,7 +8,6 @@ import SubjectProgressBar from '../../components/SubjectProgressBar';
 import QuizThemePicker from '../../components/QuizThemePicker';
 import SpeakAnswer from '../../components/SpeakAnswer';
 import MadLibAnswer from '../../components/MadLibAnswer';
-import SymbolSentenceAnswer from '../../components/SymbolSentenceAnswer';
 import type { Student, Subject, Task, MatchingQuestion } from '../../types';
 import ZoomableImage from '../../components/ZoomableImage';
 
@@ -103,7 +102,8 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
   }, [task.id]);
 
   const state = progress[student.id]?.[subject]?.quizState?.[task.id];
-  const questions = task.quiz?.questions ?? [];
+  // Build Queue 988: symbol sentences were removed, so an old one in a quiz is skipped.
+  const questions = (task.quiz?.questions ?? []).filter((q) => q.kind !== 'symbol');
   const total = questions.length;
   // V2 (Build Queue 986, plan section 7 rules 2 and 4): an answer is saved the moment it is tapped (leaving before Next
   // can no longer erase a miss). The answered question stays on screen until Next, and answers wait for the question
@@ -115,7 +115,7 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
   useEffect(() => {
     if (!activeQ) return;
     const words = [activeQ.prompt, ...(activeQ.kind === 'mc' ? activeQ.choices : [])].join(' ');
-    const ms = activeQ.kind === 'symbol' ? 0 : readLockMs(words, []);
+    const ms = readLockMs(words, []);
     setReading(ms > 0);
     const t = window.setTimeout(() => setReading(false), ms);
     return () => window.clearTimeout(t);
@@ -323,9 +323,6 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
             <SpeakAnswer key={activeQ.id} q={activeQ} disabled={answered || reading} onResult={(c, o) => submitAnswer(c, o)} />
           )}
 
-          {activeQ.kind === 'symbol' && (
-            <SymbolSentenceAnswer key={activeQ.id} q={activeQ} disabled={answered} tts={student.ttsSettings} onResult={(c, said) => submitAnswer(c, false, said)} />
-          )}
           {activeQ.kind === 'madlib' && (
             <MadLibAnswer key={activeQ.id} q={activeQ} disabled={answered || reading} tts={student.ttsSettings} onResult={(c, said) => submitAnswer(c, false, said)} />
           )}

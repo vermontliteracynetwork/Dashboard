@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../store/store';
-import type { MadLibQuestion, Subject, SymbolQuestion, Task } from '../types';
+import type { MadLibQuestion, Subject, Task } from '../types';
 import { serverNow } from './serverClock';
 
 // V2 Phase 2 (Build Queue 976 and 986, plan section 7; her words: "anti-gaming is a serious priority"). Everything here
@@ -19,7 +19,7 @@ export interface PendingQuestion {
   correctIndex: number;
   imageUrl?: string;
   imageAlt?: string;
-  typed?: SymbolQuestion | MadLibQuestion;
+  typed?: MadLibQuestion;
   game?: string;
   at: string;
 }

@@ -1,7 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useStore } from '../store/store';
 import { schoolClock, serverNow } from './serverClock';
 import { useTeacherPlay } from './playMode';
+import { breakAt, useBreaks, type SchoolBreak } from './schoolBreaks';
+import { DAILY_GOAL, useDailyGoalMet, useEngineRightToday } from './dailyGoal';
 
 // Learn mode and Play mode (Build Queue 645, her words: "add a learn and play mode to all games, starting with the
 // rocket chicken and then give all arcade games the play and learn mode. learn mode should be default on on
@@ -22,9 +24,16 @@ import { useTeacherPlay } from './playMode';
 // student or the whole class). Every V1 way around it is gone: done for today, paused assignments, the check-in break,
 // Creaturemon's free pass, Alchemy's "Just explore" and Yoga's Revenge's own toggle. After school hours and on weekends
 // Play mode is on by itself; a student may still pick Learn to earn, and an open assignment starts in Learn.
-export const schoolHours = (d: Date = serverNow()) => { const { day, hour } = schoolClock(d); return day >= 1 && day <= 5 && hour >= 7 && hour < 15; };
-/** Where a game starts: Learn in school hours, Play after hours. */
-export const learnByDefault = (d?: Date) => schoolHours(d);
+// Build Queue 992 (her words, 987: "set school day 9AM-3PM (9am instead of 7am) lets have default be that the learn
+// mode starts at the next school day at 9am", and break periods "where the default should be play mode and students
+// can turn to learn mode to earn money"): school time is Monday to Friday, 9AM to 3PM, outside her break periods
+// (schoolBreaks.ts). Build Queue 994: 30 right engine answers on a school day (dailyGoal.ts) open Play for the rest of
+// that day, the same as her switch. Outside school time games start in Play and the student may pick Learn to earn.
+export const SCHOOL_START_HOUR = 9, SCHOOL_END_HOUR = 15;
+export const schoolHours = (d: Date = serverNow(), breaks?: SchoolBreak[]) => {
+  const { day, hour } = schoolClock(d);
+  return day >= 1 && day <= 5 && hour >= SCHOOL_START_HOUR && hour < SCHOOL_END_HOUR && !breakAt(d, breaks);
+};
 
 type Mode = { active: number; learn: boolean; locked: boolean; school: boolean };
 let mode: Mode = { active: 0, learn: true, locked: false, school: false };
@@ -43,18 +52,24 @@ export function useLearnPlayState() { return useSyncExternalStore(subscribe, sna
  * school hours and makes it the starting mode after hours. */
 export function useLearnPlay(locked = false) {
   const sid = useStore((s) => s.currentStudentId);
+  // Her switch or the Daily Goal opens Play in school time.
   const teacherPlay = useTeacherPlay(sid);
-  // The clock is checked again every minute, so a game opened in Play before 7am switches to Learn at 7am.
-  const [school, setSchool] = useState(() => schoolHours());
-  useEffect(() => { const t = window.setInterval(() => setSchool(schoolHours()), 60_000); return () => window.clearInterval(t); }, []);
-  const forced = school && !teacherPlay;
+  const goalMet = useDailyGoalMet(sid);
+  const free = teacherPlay || goalMet;
+  // The clock is checked again every minute, so a game opened in Play before 9am switches to Learn at 9am.
+  const breaks = useBreaks();
+  const [tick, setTick] = useState(0);
+  useEffect(() => { const t = window.setInterval(() => setTick((n) => n + 1), 60_000); return () => window.clearInterval(t); }, []);
+  const school = useMemo(() => schoolHours(serverNow(), breaks), [tick, breaks]); // eslint-disable-line react-hooks/exhaustive-deps
+  const forced = school && !free;
   useEffect(() => {
-    set({ active: mode.active + 1, learn: mode.active ? mode.learn : forced || locked ? true : !teacherPlay && learnByDefault(), locked: (mode.locked || locked) && school && !teacherPlay, school: forced });
+    set({ active: mode.active + 1, learn: mode.active ? mode.learn : forced || locked, locked: (mode.locked || locked) && school && !free, school: forced });
     return () => set(mode.active <= 1 ? { active: 0, learn: true, locked: false, school: false } : { ...mode, active: mode.active - 1 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (mode.active) set({ ...mode, locked: locked && school && !teacherPlay }); }, [locked, school, teacherPlay]);
-  // Crossing 7am or 3pm, or her switch changing, moves the open game to the new mode.
+  useEffect(() => { if (mode.active) set({ ...mode, locked: locked && school && !free }); }, [locked, school, free]);
+  // Crossing 9am or 3pm, or her switch changing, moves the open game to the new mode (reaching the Daily Goal only
+  // unlocks Play; the game stays in the mode it is in).
   useEffect(() => { if (mode.active) set({ ...mode, school: forced, learn: forced ? true : teacherPlay ? false : locked || mode.learn }); }, [forced, teacherPlay]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (mode.active && !school && !teacherPlay && !locked) set({ ...mode, learn: false }); }, [school]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = useLearnPlayState();
@@ -78,8 +93,10 @@ export function LearnPlayToggle({ learn, onChange, locked, note }: { learn: bool
 /** The switch for whichever game is open (nothing when no game is using it, like Quiz Mode). */
 export function LearnPlayAuto() {
   const m = useLearnPlayState();
+  const sid = useStore((s) => s.currentStudentId);
+  const right = useEngineRightToday(sid);
   if (!m.active) return null;
   const school = m.school && !m.locked;
   return <LearnPlayToggle learn={m.locked || m.school || m.learn} onChange={setLearnMode} locked={m.locked || m.school}
-    note={school ? 'Learn mode is on during school time (Monday to Friday, 7am to 3pm). Play mode opens after 3pm, on weekends, or when your teacher turns it on.' : undefined} />;
+    note={school ? `Learn mode is on during school time (Monday to Friday, 9am to 3pm). Play mode opens when you get ${DAILY_GOAL} right answers today (you have ${Math.min(right, DAILY_GOAL)}), after 3pm, on weekends and breaks, or when your teacher turns it on.` : undefined} />;
 }

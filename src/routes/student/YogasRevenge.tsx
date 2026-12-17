@@ -1221,7 +1221,7 @@ export default function YogasRevenge() {
                     <button type="button" role="radio" aria-checked={playMode} className={playMode ? 'on' : ''} disabled={!playOpen} onClick={() => setPlayMode(true)}>Play</button>
                   </div>
                 </div>
-                {!playOpen && <small className="yr-note">Learn mode is on during school time (Monday to Friday, 7am to 3pm). Play mode opens after 3pm, on weekends, or when your teacher turns it on.</small>}
+                {!playOpen && <small className="yr-note">Learn mode is on during school time (Monday to Friday, 9am to 3pm). Play mode opens after 30 right answers today, after 3pm, on weekends and breaks, or when your teacher turns it on.</small>}
                 <div className="yr-setrow"><span>Sound effects</span><SfxToggle plain /></div>
                 {screen === 'play'
                   ? <button type="button" className="yr-small yr-quit" onClick={() => { setPanel(null); setScreen('title'); }}>Quit level</button>
