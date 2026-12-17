@@ -55,3 +55,19 @@ describe('adaptive practice skills', () => {
     expect(nextAdaptiveItem(s)!.topic).toBe(m);
   });
 });
+
+// Build Queue 989: a missed question does not come back for HOLD_AFTER_MISS answers
+import { HOLD_AFTER_MISS } from '../adaptivePractice';
+describe('a missed question rests', () => {
+  test('not shown again for a while after a miss', async () => {
+    await loadAdaptiveBank();
+    let s = fresh(4);
+    const first = nextAdaptiveItem(s)!;
+    s = answerAdaptive(s, first, false);
+    for (let n = 0; n < HOLD_AFTER_MISS - 1; n++) {
+      const it = nextAdaptiveItem(s)!;
+      expect(it.id).not.toBe(first.id);
+      s = answerAdaptive(s, it, true);
+    }
+  });
+});

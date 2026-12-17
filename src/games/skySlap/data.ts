@@ -30,6 +30,7 @@ export interface Glove {
 
 import { NEW_GLOVES, type Fx, type Pat, type Hidden } from './gloves100';
 import { MORE_GLOVES } from './gloves237';
+import { GLOVES_30 } from './gloves30';
 export type { Fx, Pat, Hidden };
 
 const T = (n: string) => `/games/sky-slap/textures/${n}.jpg`;
@@ -65,6 +66,7 @@ export const GLOVES: Glove[] = [
   { id: 'crown', name: 'Crown', price: 0, badge: 'last_standing', ability: 'crown', passive: false, about: 'A royal dash: zoom forward and bump anyone you pass.', power: 36, cooldown: 0.55, reach: 2.8, speed: 1.05, abilityCooldown: 6, texture: T('classic'), tint: '#c9a2ff' },
   ...NEW_GLOVES,
   ...MORE_GLOVES,
+  ...GLOVES_30, // 1000: her 30 new gloves
 ];
 export const glove = (id: string) => GLOVES.find((g) => g.id === id) ?? GLOVES[0];
 
@@ -80,6 +82,13 @@ export const BADGES: Badge[] = [
   { id: 'ten_in_a_round', name: 'Ten in a Round', rule: 'Knock 10 bots off in one round.', reward: 'champ' },
   { id: 'last_standing', name: 'Last One Standing', rule: 'Win the Shrinking Ring.', reward: 'crown' },
   { id: 'collector', name: 'Collector', rule: 'Own 10 gloves.' },
+  // 1000: her new badges (Top of the Board and Comeback Kid are counted in one round, since rounds have no time limit)
+  { id: 'sky_high', name: 'Sky High', rule: 'Get an Oof while you are up in the air.', reward: 'skydiver' },
+  { id: 'teeter_totter', name: 'Teeter Totter', rule: 'Get slapped at an edge 5 times in one round without falling.', reward: 'brink' },
+  { id: 'air_time', name: 'Air Time', rule: 'Slap the same bot twice before it lands.', reward: 'juggler' },
+  { id: 'speed_slapper', name: 'Speed Slapper', rule: 'Land 20 slaps in 10 seconds.', reward: 'overheat' },
+  { id: 'top_board', name: 'Top of the Board', rule: 'Get 20 Oofs in one round.', reward: 'spotlight' },
+  { id: 'comeback_kid', name: 'Comeback Kid', rule: 'Fall 3 times in a round, then get 5 Oofs in that same round.', reward: 'underdog' },
 ];
 
 export type ArenaId = 'sky' | 'space' | 'castle' | 'classic' | 'ring';

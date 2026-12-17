@@ -9,7 +9,12 @@ export type Status = 'ink' | 'freeze' | 'ice' | 'stone' | 'dance' | 'flip' | 'di
 export type Buff = 'drift' | 'speed' | 'chunky' | 'gold' | 'lowgrav' | 'invis' | 'shield' | 'mirror' | 'parry' | 'phase' | 'wisp' | 'jet' | 'hide' | 'ball' | 'pogo' | 'ride' | 'ufo' | 'golem' | 'titan' | 'megarock' | 'mower' | 'orbit' | 'save' | 'spy' | 'homer' | 'power';
 export type Thing = 'wall' | 'fort' | 'pushwall' | 'turret' | 'belt' | 'oil' | 'tacks' | 'trap' | 'glue' | 'spikes' | 'hole' | 'twister' | 'platform' | 'portal' | 'table' | 'mine' | 'meteor';
 export type Shape = 'robbot' | 'santahat' | 'ball' | 'ice' | 'boomerang' | 'bomb' | 'barrel' | 'car' | 'bus' | 'snow' | 'coconut' | 'beach' | 'crystal' | 'ink' | 'bubble' | 'cannon';
-export type Mod = 'patience' | 'streak' | 'combo' | 'kinetic' | 'dodge' | 'mark' | 'rage' | 'rogue';
+export type Mod = 'patience' | 'streak' | 'combo' | 'kinetic' | 'dodge' | 'mark' | 'rage' | 'rogue'
+  // 1000: her 30 new gloves (always on)
+  | 'tipjar' | 'pinball' | 'siphon' | 'hourglass' | 'skydiver' | 'brink' | 'juggler' | 'overheat' | 'underdog';
+// 1000: her 30 new gloves (tap to use), each its own new power in engine.ts (trick)
+export type Trick = 'dowser' | 'lighttrail' | 'yoyo' | 'plusminus' | 'cuffs' | 'undo' | 'turf' | 'ticktock' | 'bodyguard' | 'upside' | 'replay'
+  | 'crumble' | 'sticky' | 'dojo' | 'spotlight' | 'ramp' | 'sprout' | 'raindance' | 'paperplane' | 'eclipse' | 'tickinghat';
 export type Fx =
   | { k: 'throw'; shape: Shape; color: string; speed: number; power: number; size?: number; drop?: number; back?: boolean; grow?: boolean; blast?: number; roll?: boolean; bounce?: boolean; status?: Status; time?: number; count?: number; fuse?: number }
   | { k: 'place'; thing: Thing; color: string; time: number }
@@ -18,7 +23,8 @@ export type Fx =
   | { k: 'burst'; cone?: boolean; r: number; power: number; up?: number; status?: Status; time?: number; pull?: boolean; chain?: number }
   | { k: 'summon'; who: 'decoy' | 'buddy' | 'bot' | 'zombie' | 'bees'; n: number; time: number }
   | { k: 'move'; how: 'behind' | 'pounce' | 'grapple' | 'superjump' | 'moonslam' | 'roll' | 'grab' | 'pocket' | 'jockey' | 'ping' }
-  | { k: 'passive'; mod: Mod };
+  | { k: 'passive'; mod: Mod }
+  | { k: 'trick'; how: Trick };
 
 export type PatKind = 'stripes' | 'dots' | 'stars' | 'checks' | 'zigzag' | 'waves' | 'scales' | 'bolts' | 'hearts' | 'bricks' | 'grid' | 'camo' | 'flames' | 'leaves' | 'diamonds' | 'plaid' | 'galaxy' | 'wood' | 'swirl' | 'rings' | 'confetti' | 'triangles' | 'drops' | 'clouds' | 'gems';
 export interface Pat { base: string; accent: string; kind: PatKind; accent2?: string }

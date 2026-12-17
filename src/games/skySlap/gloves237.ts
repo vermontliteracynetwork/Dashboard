@@ -135,7 +135,7 @@ const ROWS: R[] = [
   ['shovel', 'Shovel', P('spikes', '#7a5233', 4), 9, '#7a5233', '#c9a26b', 'camo', 'Dig up the ground so rocks pop up and launch bots.'],
   ['divebird', 'Dive Bird', M('moonslam'), 9, '#5bb8ff', '#ffffff', 'triangles', 'Fly up high and dive down onto the bots.'],
   ['lantern', 'Lantern', B(7, 24, { up: 2 }), 7, '#ffd23f', '#ff9f1c', 'rings', 'Light a lantern. Its bright flash pushes bots back.'],
-  ['copycatty', 'Copy Cat', S('speed', 5, { pick: ['speed', 'chunky', 'jet', 'pogo', 'golem', 'ball'] }), 10, '#9aa3b5', '#ff6fa3', 'checks', 'A copy of another glove power, picked at random.'],
+  ['copycatty', 'Mimic', S('speed', 5, { pick: ['speed', 'chunky', 'jet', 'pogo', 'golem', 'ball'] }), 10, '#9aa3b5', '#ff6fa3', 'checks', 'A copy of another glove power, picked at random.'],
   ['chilly', 'Chilly', A('ice', 2.5, 10), 9, '#bfe6ff', '#3a7bd5', 'stars', 'Freeze the closest bot in a block of ice.'],
   ['plankwalk', 'Plank Walk', P('platform', '#c9a26b', 8), 9, '#c9a26b', '#7a5233', 'wood', 'Lay down wooden planks to walk on.'],
   ['bigspoon', 'Spoon', S('jet', 6), 9, '#c9d2e3', '#ffffff', 'rings', 'Slap with a giant spoon. Its power lets you fly up high and slap from the air.', { prop: 'spoon', reach: 3.4 }],
@@ -178,7 +178,7 @@ const ROWS: R[] = [
   ['paintsplat', 'Paint Splat', T('ink', '#ff6fa3', 20, 20, { status: 'ink', time: 3 }), 7, '#ff6fa3', '#5bb8ff', 'drops', 'Splat paint on a bot so it cannot see where it is going.'],
   ['dishtoss', 'Dish Toss', T('crystal', '#ffffff', 22, 30, { count: 2 }), 6, '#ffffff', '#3a7bd5', 'rings', 'Toss two plates like flying discs.'],
   ['buffering', 'Buffering', A('freeze', 1.5, 12), 8, '#9aa3b5', '#ffffff', 'grid', 'The closest bot freezes like a slow video.'],
-  ['harvesttime', 'Harvest Time', B(6, 36, { cone: true }), 6, '#ffd23f', '#7a5233', 'leaves', 'Swing a farm rake and sweep the bots away.'],
+  ['harvesttime', 'Rake Sweep', B(6, 36, { cone: true }), 6, '#ffd23f', '#7a5233', 'leaves', 'Swing a farm rake and sweep the bots away.'],
   ['riftshot', 'Rift Shot', T('crystal', '#c58bff', 28, 34), 6, '#1d2238', '#c58bff', 'galaxy', 'Fire a glowing shot through a sky rift.'],
   ['acorns', 'Acorn Toss', T('coconut', '#7a5233', 20, 30, { size: 0.3, count: 3 }), 6, '#a0683a', '#ffd23f', 'dots', 'Toss three acorns at once.'],
   ['speedywheels', 'Speedy Wheels', S('speed', 5, { n: 2 }), 8, '#3a7bd5', '#c9d2e3', 'rings', 'Roll super fast on speedy wheels.'],
@@ -248,14 +248,14 @@ const ROWS: R[] = [
   ['oldschool', 'Old School', T('ball', '#ffffff', 20, 30), 4, '#1d2238', '#ffffff', 'checks', 'Throw a blocky old school ball.'],
   ['brickstorm', 'Brick Storm', T('crystal', '#c0533a', 22, 26, { count: 5 }), 9, '#c0533a', '#f3d6c7', 'bricks', 'Throw a storm of toy bricks.'],
   ['labyrinth', 'Labyrinth', P('wall', '#c9a26b', 8), 8, '#c9a26b', '#7a5233', 'grid', 'Build maze walls to block the bots.'],
-  ['sleepyhead', 'Sleepy Head', U('zombie', 2, 7), 12, '#a6dd6e', '#c58bff', 'stripes', 'A big sleepy stretch: your slaps hit super hard for a while.'],
+  ['sleepyhead', 'Sleepy Head', U('zombie', 2, 7), 12, '#a6dd6e', '#c58bff', 'stripes', 'Wake up from a nap full of energy: super strong slaps for a short while.'],
   ['glowbug', 'Glow Bug', U('bees', 4, 6), 11, '#ffd23f', '#1d2238', 'dots', 'Send glowing bugs that bump bots around.'],
   ['quill', 'Quill', T('ink', '#1d2238', 20, 18, { status: 'ink', time: 3 }), 7, '#1d2238', '#c9d2e3', 'drops', 'Flick ink so the closest bot cannot see.'],
   ['flashlight', 'Flashlight', A('freeze', 1.5, 14), 9, '#ffd23f', '#1d2238', 'rings', 'Shine a flashlight. The bot you light up freezes.'],
   ['backwards', 'Backwards', S('mirror', 4), 10, '#c58bff', '#ffffff', 'swirl', 'A mirror glove that bounces slaps back.'],
   ['mustard', 'Mustard', T('ball', '#ffd23f', 18, 26), 4, '#ffd23f', '#ff9f1c', 'drops', 'A squeeze bottle glove that squirts mustard blobs.'],
-  // 957: her Reindeer glove concept: Power 54, Speed 15, the Santa hat flies out like a boomerang (her Santa Hat model)
-  ['reindeer', 'Reindeer', T('santahat', '#e53935', 22, 40, { back: true, size: 0.5 }), 6, '#8a5a3c', '#e53935', 'stars', 'A reindeer glove. Its power throws a Santa hat that flies out like a boomerang and comes back.', { power: 54, speed: 1.5 }],
+  // 957: her Reindeer glove concept (1000: toned down from 54 power and 1.5x speed to sit with the other gloves), the Santa hat flies out like a boomerang (her Santa Hat model)
+  ['reindeer', 'Reindeer', T('santahat', '#e53935', 22, 40, { back: true, size: 0.5 }), 6, '#8a5a3c', '#e53935', 'stars', 'A reindeer glove. Its power throws a Santa hat that flies out like a boomerang and comes back.', { power: 40, speed: 1.1 }],
 ];
 
 export const MORE_GLOVES: Glove[] = ROWS.map(([id, name, fx, cd, base, accent, kind, about, extra], i) => make([id, name, fx, cd, pat(base, accent, kind), about, extra], 160 + i * 25));

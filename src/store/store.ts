@@ -1,4 +1,3 @@
-import { weekendDoubles } from '../lib/weekend';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { makeId } from '../lib/id';
@@ -1118,8 +1117,6 @@ export const useStore = create<AppState>()(
       recordTransaction: (studentId, amountCents, description, icon, kind, silent, needsWants) => {
         const student = get().students.find((st) => st.id === studentId);
         if (!student) return;
-        // Build Queue 772: money a student earns on Saturday or Sunday is doubled (the register row says so).
-        if (get().role === 'student' && weekendDoubles(kind, amountCents)) { amountCents *= 2; description = `${description} (weekend 2x)`; }
         const tx: Transaction = {
           id: makeId(),
           studentId,

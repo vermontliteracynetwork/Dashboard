@@ -353,6 +353,17 @@ export class SkySlapGame {
   private bees: Bee[] = [];
   private gifts: Gift[] = [];
   private props: Prop[] = [];
+  // 1000: her 30 new gloves
+  private nx = new WeakMap<Fighter, Record<string, number>>();
+  private hist = new Map<Fighter, { t: number; x: number; y: number; z: number }[]>();
+  private temps: { obj: THREE.Object3D; until: number }[] = [];
+  private turfs: { x: number; z: number; y: number; owner: Fighter; obj: THREE.Object3D }[] = [];
+  private ramps: { x: number; z: number; y: number; dir: THREE.Vector3; until: number; obj: THREE.Object3D }[] = [];
+  private hatObj: THREE.Object3D | null = null;
+  private recentHits: { o: Fighter; power: number; t: number }[] = [];
+  private stolen: { fx: Fx; name: string } | null = null;
+  private slapTimes: number[] = [];
+  private lightT = 0; private histT = 0; private teeter = 0; private newBadges = new Set<string>();
   private dog: Dog | null = null;
   private kit: Record<string, THREE.Object3D> = {};
   private pm: Record<string, THREE.Object3D> = {};
@@ -1105,6 +1116,7 @@ export class SkySlapGame {
     this.fighters = this.fighters.filter((f) => !f.gone);
     this.time = this.o.roundSeconds; this.ended = false;
     this.stats = { bumps: 0, slaps: 0, falls: 0, pears: 0, visited: new Set(), bells: 0, rockBlocks: this.stats.rockBlocks, streak: 0 };
+    this.clearNew();
     for (const z of this.zones) { this.scene.remove(z.obj); this.disposeObj(z.obj); } this.zones = [];
     for (const b of this.bees) { this.scene.remove(b.obj); this.disposeObj(b.obj); } this.bees = [];
     for (const g of this.gifts) { this.scene.remove(g.obj); this.disposeObj(g.obj); } this.gifts = [];
@@ -1239,6 +1251,11 @@ export class SkySlapGame {
   private doSlap(a: Fighter) {
     if (this.S(a, 'disarm')) { a.cool = 0.3; return; }
     a.cool = a.glove.cooldown; a.swing = 0.22;
+    if (this.modOf(a) === 'overheat') { // 1000 Overheat: a heat gauge in place of a cooldown
+      const x = this.X(a); x.heat = (x.heat ?? 0) + 1;
+      if (x.heat === 6 && a.isPlayer) this.o.on({ type: 'toast', text: 'Your glove is getting hot!' });
+      if (x.heat >= 9) { x.heat = 0; a.cool = 3; this.puff(a.pos.clone().setY(a.pos.y + 1.4)); tone(1400, 0.4, 'sine', 0.05, 900); if (a.isPlayer) this.o.on({ type: 'toast', text: 'Too hot! Cooling down for 3 seconds.' }); }
+    }
     a.windup = this.now - a.lastSlap; a.lastSlap = this.now;
     const reach = this.reachOf(a); const fw = this.fwd(a); const sc = Math.max(1, this.scaleOf(a));
     const hits = this.fighters.filter((o) => o !== a && !o.out && !o.gone && !this.friends(a, o) && this.flatDist(a, o) < reach + 0.6 && Math.abs(o.pos.y - a.pos.y) < 2.5 * sc)
@@ -1271,6 +1288,8 @@ export class SkySlapGame {
       this.burst(a.pos.clone().setY(a.pos.y + 1.3), 1.2); playCue(twice ? 'slap_heavy' : 'slap', 0.6);
       if (o.isPlayer) this.o.on({ type: 'toast', text: twice ? 'Parry!' : 'Bounced back!' }); return;
     }
+    // 1000 Bodyguard: nothing lands from behind or from the sides
+    if (this.S(o, 'guard') && new THREE.Vector3(a.pos.x - o.pos.x, 0, a.pos.z - o.pos.z).normalize().dot(this.fwd(o)) < 0.3) { this.puff(at); tone(700, 0.1, 'square', 0.04); if (o.isPlayer) this.o.on({ type: 'toast', text: 'Nope! Your bodyguard blocked it.' }); return; }
     if (this.S(o, 'shield') && new THREE.Vector3(a.pos.x - o.pos.x, 0, a.pos.z - o.pos.z).normalize().dot(this.fwd(o)) > 0.1) { this.burst(at, 0.6); tone(900, 0.1, 'square', 0.04); return; }
     if (am === 'patience') power *= 1 + Math.min(1.2, a.windup / 3);
     if (am === 'streak') power *= 1 + Math.min(1, a.streak * 0.15);
@@ -1279,6 +1298,23 @@ export class SkySlapGame {
     if (am === 'mark') { const m = (a.marks[o.id] ?? 0) + 1; a.marks[o.id] = m % 3; if (m >= 3) power *= 2.4; }
     if (am === 'rage' && this.S(a, 'fired')) power *= 1.7;
     if (am === 'rogue') power *= 1 + a.rogue.p;
+    // 1000: her 30 new gloves
+    if (am === 'skydiver') power *= 1 + Math.min(1, this.heightAbove(a) / 5) * 0.8;
+    if (am === 'brink' && this.nearEdge(a)) power *= 1.35;
+    if (am === 'underdog') power *= Math.min(40, a.glove.power + 3 * (this.X(a).falls ?? 0)) / a.glove.power;
+    if (am === 'siphon') power *= 1 + (this.X(a).w ?? 0) * 0.05;
+    if (this.S(o, 'spot')) power *= 1.5;
+    if (this.S(a, 'turfOn')) power *= 1.3;
+    if (a.isPlayer && !o.remote) this.airBadge(o);
+    if (am === 'juggler') { const x = this.X(o); x.jug = o.grounded ? 1 : (x.jug ?? 0) + 1; if (x.jug > 1) { power *= 1 + Math.min(1.5, (x.jug - 1) * 0.25); if (a.isPlayer) this.o.on({ type: 'toast', text: `${x.jug}x combo!` }); } }
+    if (this.S(a, 'sticky') && !o.remote) { this.steal(a, o); }
+    if (this.S(a, 'hat') && !o.remote) { o.st.hat = a.st.hat; o.by.hat = a.by.hat; a.st.hat = 0; tone(1500, 0.08, 'square', 0.04); if (o.isPlayer) this.o.on({ type: 'toast', text: 'You got the ticking hat! Slap someone to pass it on.' }); else if (a.isPlayer) this.o.on({ type: 'toast', text: 'You passed the hat!' }); }
+    if (this.S(a, 'ticktock') && !o.remote) { // 1000 Tick Tock: wind the clock now, every push goes off later
+      const x = this.X(o); x.tt = Math.min(110, (x.tt ?? 0) + power); o.st.tt = Math.max(o.st.tt ?? 0, a.st.ticktock + 0.1); o.by.tt = a;
+      this.ringWave(o.pos, 0.9); tone(1800, 0.05, 'square', 0.04);
+      if (a.isPlayer) { const n = CONFIG.slapsPerHit; this.stats.slaps += n; this.o.on({ type: 'slap', slaps: n }); }
+      return;
+    }
     if (this.S(a, 'homer')) { power *= 2.6; a.st.homer = 0; }
     if (this.S(a, 'spy')) { power *= 1.9; a.st.spy = 0; }
     if (this.S(a, 'gold') || this.S(a, 'golem') || this.S(a, 'titan')) power *= 1.4;
@@ -1288,13 +1324,14 @@ export class SkySlapGame {
     const landed = this.knock(o, dir.x, dir.z, power, a);
     if (!landed) { this.burst(at, 0.6); tone(150, 0.12, 'square', 0.05); if (o.isPlayer || o.stone) { if (o.isPlayer && o.stone) { this.stats.rockBlocks += 1; this.o.on({ type: 'blocked' }); if (this.stats.rockBlocks === 25) this.o.on({ type: 'badge', id: 'rock_steady' }); } } return; }
     if (om === 'kinetic') o.kin = Math.min(5, o.kin + 1);
+    this.afterHit(a, o, power, am);
     if (om === 'rage') o.st.fired = 5;
     const heavy = power >= 48;
     const twin = a.glove.ability === 'twin';
     if (!quiet || a.isPlayer) playCue(heavy ? 'slap_heavy' : twin ? 'slap_double' : 'slap', a.isPlayer || o.isPlayer ? 0.75 : 0.35);
     this.burst(at, heavy ? 1.6 : 1); if (twin) { const b = at.clone(); b.x += 0.5; this.burst(b, 0.9); }
     if ((heavy || o.isPlayer) && !this.o.calm) this.shake = Math.max(this.shake, heavy ? 0.35 : 0.15);
-    if (a.isPlayer) { const n = CONFIG.slapsPerHit * (twin ? 2 : 1); this.stats.slaps += n; this.o.on({ type: 'slap', slaps: n }); }
+    if (a.isPlayer) { const n = CONFIG.slapsPerHit * (twin ? 2 : 1) * (am === 'tipjar' ? 2 : 1); this.stats.slaps += n; this.o.on({ type: 'slap', slaps: n }); }
   }
 
   private knock(o: Fighter, dx: number, dz: number, power: number, by: Fighter | null, force = false): boolean {
@@ -1304,12 +1341,17 @@ export class SkySlapGame {
     if (o.stone || o.granite > 0 || this.S(o, 'gold') || this.S(o, 'megarock')) return false;
     if (!force && (this.S(o, 'carry') || this.S(o, 'swing') || this.S(o, 'jockey'))) return false;
     let v = power * 0.45; if (o.snooze > 0) v *= 0.35; if (o.boss) v *= 0.5; // 953: Rob is heavy
+    const ow = this.nx.get(o)?.w; if (ow) v *= Math.max(0.5, 1 - ow * 0.06); // 1000 Siphon: heavier is harder to push, lighter is easier
+    if (this.modOf(o) === 'brink' && this.nearEdge(o)) v *= 0.4; // 1000 Brink
     if (this.S(o, 'chunky')) v *= 0.3; if (this.S(o, 'golem')) v *= 0.4; if (this.S(o, 'titan')) v *= 0.25; if (this.S(o, 'tiny')) v *= 1.5; if (this.S(o, 'ice')) v *= 1.3;
     if (this.S(o, 'bubble')) { o.st.bubble = 0; this.puff(o.pos); }
     o.st.float = 0; o.st.stick = 0; o.st.leash = 0;
     o.vel.x = dx * v; o.vel.z = dz * v; o.vel.y = 6 + power * 0.04; o.grounded = false; o.pos.y += 0.05;
     o.ragdoll = CONFIG.ragdollSeconds; o.dash = 0;
     if (by) { o.lastHitBy = by; o.lastHitAt = this.now; }
+    // 1000 Buddy Cuffs: the cuffed partner gets yanked along
+    const m = this.S(o, 'cuff') ? o.by.cuff : null;
+    if (m && !m.out && !m.remote && m !== by) { m.vel.set(o.vel.x * 0.8, o.vel.y * 0.8, o.vel.z * 0.8); m.grounded = false; m.pos.y += 0.05; m.ragdoll = CONFIG.ragdollSeconds; if (by) { m.lastHitBy = by; m.lastHitAt = this.now; } }
     return true;
   }
 
@@ -1347,6 +1389,7 @@ export class SkySlapGame {
       for (const k of ['cool', 'abilityCool', 'fly', 'ragdoll', 'frozen', 'slow', 'grace', 'boost', 'tall', 'fade', 'float', 'granite', 'champ', 'twirl', 'swing', 'padT'] as const) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
       if (f.snooze > 0) { f.snooze -= dt; if (f.snooze <= 0) { f.snooze = 0; f.boost = 2; } }
       for (const k in f.st) { const v = f.st[k]; if (v > 0) { f.st[k] = Math.max(0, v - dt); if (f.st[k] === 0) this.endStatus(f, k); } }
+      this.tickNew(f, dt);
       if (f.temp > 0) { f.temp -= dt; if (f.temp <= 0) { this.puff(f.pos); this.removeFighter(f); continue; } }
       if (!f.isPlayer) { this.brain(f, dt, lvl.speed, lvl.targetsStudent); this.botCannon(f); }
       if (this.S(f, 'steer')) { const r = f.by.steer; if (r && !r.out && this.S(r, 'jockey')) { if (r.isPlayer) { f.move.x = r.move.x; f.move.z = r.move.z; } } else f.st.steer = 0; }
@@ -1399,7 +1442,7 @@ export class SkySlapGame {
       for (const ob of this.obstacles) { if (ob.until !== undefined && ob.until < this.now) continue; const dx = f.pos.x - ob.x, dz = f.pos.z - ob.z, d = Math.hypot(dx, dz), min = ob.r + 0.45; if (d < min && d > 0.0001 && f.pos.y < (ob.top ?? 4) - 0.25 && prevY < (ob.top ?? 4) - 0.25 && f.pos.y > (ob.top === undefined ? -99 : (ob.top - 12))) { f.pos.x = ob.x + (dx / d) * min; f.pos.z = ob.z + (dz / d) * min; } }
       // ground
       const s = this.surfaceAt(f.pos.x, f.pos.z, prevY);
-      if (s && f.pos.y <= s.y && prevY >= s.y - 0.5) {
+      if (s && f.pos.y <= s.y && prevY >= s.y - 0.5 && !this.S(f, 'nofloor')) {
         f.pos.y = s.y; f.vel.y = 0; f.grounded = true; f.island = s.island;
         if (f.isPlayer && this.o.arena === 'sky' && ISLES.includes(s.island) && !this.stats.visited.has(s.island)) {
           this.stats.visited.add(s.island); this.o.on({ type: 'island', n: this.stats.visited.size });
@@ -1917,10 +1960,11 @@ export class SkySlapGame {
     }
     if (f.team) { playCue('oof', 0.3); this.removeFighter(f); return; }
     f.out = true; f.group.visible = false; f.shadow.visible = false; if (f.ring) f.ring.visible = false;
-    f.stone = false; f.mark = null; f.st = {}; f.by = {};
+    f.stone = false; f.mark = null; f.st = {}; f.by = {}; const fx0 = this.nx.get(f); if (fx0) { fx0.w = 0; fx0.tt = 0; fx0.jug = 0; }
     playCue('oof', f.isPlayer ? 0.8 : 0.55);
     if (f.isPlayer) {
       this.stats.falls += 1; this.o.on({ type: 'fell' }); this.markMesh.visible = false;
+      this.teeter = 0; const px = this.X(f); px.falls = (px.falls ?? 0) + 1; px.w = 0;
       if (this.o.net && !this.o.net.team) this.o.net.send('oof', { to: this.o.net.role === 'host' ? 'g' : 'h', name: '' });
       f.streak = 0; this.stats.streak = 0;
       if (this.o.arena !== 'ring') f.respawnIn = 1.5;
@@ -1944,6 +1988,9 @@ export class SkySlapGame {
         this.o.on({ type: 'bump', name, slaps: CONFIG.slapsPerBump });
         if (this.stats.bumps === 1) this.o.on({ type: 'badge', id: 'first_bump' });
         if (this.stats.bumps === 10) this.o.on({ type: 'badge', id: 'ten_in_a_round' });
+        if (this.stats.bumps === 20) this.newBadge('top_board');
+        if (!this.player.grounded) this.newBadge('sky_high');
+        if (this.stats.falls >= 3) { const px = this.X(this.player); px.after = (px.after ?? 0) + 1; if (px.after >= 5) this.newBadge('comeback_kid'); }
         const p = this.player; p.streak += 1; this.stats.streak += 1; this.oofsTotal += 1;
         if ([3, 5, 10, 15, 20, 25, 30, 40, 50].includes(this.stats.streak)) this.o.on({ type: 'toast', text: `${this.stats.streak} Oofs in a row!` });
         if (this.modOf(p) === 'rogue') {
@@ -2030,6 +2077,7 @@ export class SkySlapGame {
     if (k === 'jockey') { f.vel.y = 8; f.grounded = false; const t = f.by.jockey; if (t) t.st.steer = 0; }
     if (k === 'steer') { const r = f.by.steer; if (r && r.st.jockey > 0) { r.st.jockey = 0; r.vel.y = 8; r.grounded = false; } }
     if (k === 'bubble') this.puff(f.pos);
+    this.endNew(f, k, by);
     f.by[k] = null;
   }
 
@@ -2090,6 +2138,219 @@ export class SkySlapGame {
         return true;
       }
       case 'move': return this.moveFx(p, fx.how);
+      case 'trick': return this.trick(p, fx.how);
+      default: return false;
+    }
+  }
+
+  // ---------- 1000: her 30 new gloves (only shapes the game already makes: discs, rings, puffs, beams) ----------
+  private X(f: Fighter) { let r = this.nx.get(f); if (!r) { r = {}; this.nx.set(f, r); } return r; }
+  private nearEdge(f: Fighter) {
+    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; if (!this.surfaceAt(f.pos.x + Math.cos(a) * 2.4, f.pos.z + Math.sin(a) * 2.4, f.pos.y + 0.5)) return true; }
+    return false;
+  }
+  private heightAbove(f: Fighter) { const s = this.surfaceAt(f.pos.x, f.pos.z, f.pos.y); return s ? Math.max(0, f.pos.y - s.y) : 6; }
+  private newBadge(id: string) { if (this.newBadges.has(id)) return; this.newBadges.add(id); this.o.on({ type: 'badge', id }); }
+  private temp(obj: THREE.Object3D, secs: number, parent: THREE.Object3D = this.scene) { parent.add(obj); this.temps.push({ obj, until: this.now + secs }); return obj; }
+  private flatDisc(at: THREE.Vector3, r: number, color: string, opacity = 0.75) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(at.x, at.y + 0.06, at.z); return m;
+  }
+  private beam(color: string) { // a tall see-through beam that shows through walls
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 14, 12, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.y = 7; m.renderOrder = 10; return m;
+  }
+  private clearNew() {
+    for (const t of this.temps) { t.obj.removeFromParent(); this.disposeObj(t.obj); } this.temps = [];
+    for (const t of this.turfs) { this.scene.remove(t.obj); this.disposeObj(t.obj); } this.turfs = [];
+    for (const r of this.ramps) { this.scene.remove(r.obj); this.disposeObj(r.obj); } this.ramps = [];
+    if (this.hatObj) { this.hatObj.removeFromParent(); this.disposeObj(this.hatObj); this.hatObj = null; }
+    this.recentHits = []; this.slapTimes = []; this.teeter = 0;
+    if (this.player) { const px = this.X(this.player); px.falls = 0; px.after = 0; px.w = 0; px.heat = 0; }
+  }
+  private airBadge(o: Fighter) {
+    const x = this.X(o); x.air = o.grounded ? 1 : (x.air ?? 0) + 1;
+    if (x.air >= 2) this.newBadge('air_time');
+    this.slapTimes = [...this.slapTimes.filter((t) => t > this.now - 10), this.now];
+    if (this.slapTimes.length >= 20) this.newBadge('speed_slapper');
+  }
+  private steal(a: Fighter, o: Fighter) {
+    a.st.sticky = 0;
+    const fx = o.glove.fx && o.glove.fx.k !== 'passive' && !(o.glove.fx.k === 'trick' && o.glove.fx.how === 'sticky') ? o.glove.fx : null;
+    if (fx) { this.stolen = { fx, name: o.glove.name }; if (a.isPlayer) this.o.on({ type: 'toast', text: `You stole the ${o.glove.name} power! Tap your power to use it.` }); }
+    else { a.champ = 4; if (a.isPlayer) this.o.on({ type: 'toast', text: 'No power to steal, so you get super slaps instead!' }); }
+    this.zapLine(o.pos.clone().setY(o.pos.y + 1.3), a.pos.clone().setY(a.pos.y + 1.3), '#ff6fa3');
+  }
+  private afterHit(a: Fighter, o: Fighter, power: number, am: string | null) {
+    if (o.remote) return;
+    if (a.isPlayer) this.recentHits = [...this.recentHits.filter((h) => h.t > this.now - 5), { o, power, t: this.now }].slice(-12);
+    if (o.isPlayer && this.nearEdge(o)) { this.teeter += 1; if (this.teeter >= 5) this.newBadge('teeter_totter'); }
+    if (am === 'hourglass') { o.abilityCool += 2; this.ringWave(o.pos, 0.7); }
+    if (am === 'siphon') { const xa = this.X(a), xo = this.X(o); xa.w = Math.min(6, (xa.w ?? 0) + 1); xo.w = Math.max(-6, (xo.w ?? 0) - 1); if (a.isPlayer && xa.w % 2 === 0) this.o.on({ type: 'toast', text: `Heavier: ${xa.w} steals` }); }
+    if (am === 'juggler') o.vel.y += 3;
+    if (am === 'pinball') { o.st.pin = 2.5; o.by.pin = a; this.X(o).pinN = 0; }
+    if (this.S(a, 'yoyo')) { o.st.yoyoback = 0.55; o.by.yoyoback = a; }
+    if (a.glove.fx?.k === 'trick' && a.glove.fx.how === 'plusminus' && this.X(a).sign) { this.X(o).sign = this.X(a).sign; o.st.signed = 8; }
+  }
+  private endNew(f: Fighter, k: string, by: Fighter | null | undefined) {
+    if (k === 'tt') { const x = this.X(f); const pw = x.tt ?? 0; x.tt = 0; if (by && pw > 0) { const d = new THREE.Vector3(f.pos.x - by.pos.x, 0, f.pos.z - by.pos.z); if (d.lengthSq() < 0.01) d.set(1, 0, 0); d.normalize(); this.knock(f, d.x, d.z, Math.min(110, pw), by, true); this.ringWave(f.pos, 2.2); playCue('slap_heavy', 0.6); tone(2000, 0.3, 'square', 0.05); } }
+    if (k === 'yoyoback' && by && !by.out && !f.out) { const d = new THREE.Vector3(by.pos.x - f.pos.x, 0, by.pos.z - f.pos.z); const dist = d.length(); d.normalize(); f.vel.set(d.x * Math.min(16, dist * 2.2), 5, d.z * Math.min(16, dist * 2.2)); f.grounded = false; f.pos.y += 0.05; this.zapLine(by.pos.clone().setY(by.pos.y + 1.3), f.pos.clone().setY(f.pos.y + 1.3), '#ffffff'); }
+    if (k === 'hat' && !f.out) { this.applyStatus(f, 'rocket', 2, by ?? null); this.confetti(f.pos.clone().setY(f.pos.y + 2)); if (f.isPlayer) this.o.on({ type: 'toast', text: 'Pop! The hat launched you!' }); }
+    if (k === 'crumble' && !f.out) { const x = this.X(f); if (Math.hypot(f.pos.x - (x.cx ?? 0), f.pos.z - (x.cz ?? 0)) < 2.2) { f.st.nofloor = 1.2; f.vel.y = -3; f.grounded = false; this.puff(f.pos); playCue('oof', 0.3); } }
+    if (k === 'replay' && by && !f.out) { const d = new THREE.Vector3(f.pos.x - by.pos.x, 0, f.pos.z - by.pos.z); if (d.lengthSq() < 0.01) d.set(1, 0, 0); d.normalize(); if (this.knock(f, d.x, d.z, this.X(f).rp ?? 30, by)) { this.burst(f.pos.clone().setY(f.pos.y + 1.3), 1); playCue('slap', 0.5); } }
+  }
+  private tickNew(f: Fighter, dt: number) {
+    if (f === this.player) this.tickWorld(dt);
+    const x = this.nx.get(f);
+    if (x?.heat) x.heat = Math.max(0, x.heat - dt * 1.5);
+    // Pinball: a flying bot bonks the next bot it meets, a little faster each bounce
+    if (this.S(f, 'pin') && !f.grounded && x) {
+      const by = f.by.pin ?? null;
+      const g = this.fighters.find((o) => o !== f && o !== by && !o.out && !o.gone && !o.remote && Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) < 1.4 && Math.abs(o.pos.y - f.pos.y) < 1.8);
+      if (g && (x.pinCd ?? 0) <= this.now) {
+        x.pinCd = this.now + 0.4; x.pinN = (x.pinN ?? 0) + 1;
+        const d = new THREE.Vector3(f.vel.x, 0, f.vel.z); if (d.lengthSq() < 0.01) d.set(g.pos.x - f.pos.x, 0, g.pos.z - f.pos.z); d.normalize();
+        if (this.knock(g, d.x, d.z, 30 + 6 * Math.min(4, x.pinN), by)) { g.st.pin = 1.5; g.by.pin = by; this.X(g).pinN = x.pinN; }
+        f.vel.x *= -0.6; f.vel.z *= -0.6; tone(880 + 120 * x.pinN, 0.08, 'square', 0.05); this.burst(g.pos.clone().setY(g.pos.y + 1.2), 0.8);
+      }
+    }
+    // Ticking Hat: the hat sits on whoever wears it
+    if (this.S(f, 'hat') && this.hatObj) { this.hatObj.position.set(f.pos.x, f.pos.y + 2.55, f.pos.z); this.hatObj.rotation.y += dt * 3; this.hatObj.visible = true; }
+  }
+  private tickWorld(dt: number) {
+    const p = this.player;
+    // tidy what has run out
+    this.temps = this.temps.filter((t) => { if (t.until > this.now) return true; t.obj.removeFromParent(); this.disposeObj(t.obj); return false; });
+    this.ramps = this.ramps.filter((r) => { if (r.until > this.now) return true; this.scene.remove(r.obj); this.disposeObj(r.obj); return false; });
+    if (this.hatObj && !this.fighters.some((f) => this.S(f, 'hat'))) { this.hatObj.removeFromParent(); this.disposeObj(this.hatObj); this.hatObj = null; }
+    // Undo and Replay remember where everyone stood (the last 4 seconds)
+    this.histT += dt;
+    if (this.histT >= 0.2) {
+      this.histT = 0;
+      for (const f of this.fighters) { if (f.out || f.remote) continue; const h = this.hist.get(f) ?? []; h.push({ t: this.now, x: f.pos.x, y: f.pos.y, z: f.pos.z }); if (h.length > 22) h.shift(); this.hist.set(f, h); }
+    }
+    // Light Trail: a glowing wall drops behind you
+    if (this.S(p, 'trail') && !p.out) {
+      this.lightT += dt;
+      if (this.lightT >= 0.28) {
+        this.lightT = 0; const fw = this.fwd(p); const at = p.pos.clone().addScaledVector(fw, -1.1);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.6, 0.55), new THREE.MeshBasicMaterial({ color: '#5bf0ff', transparent: true, opacity: 0.8 }));
+        post.position.set(at.x, at.y + 0.8, at.z); this.temp(post, 5);
+        this.obstacles.push({ x: at.x, z: at.z, r: 0.5, until: this.now + 5, top: at.y + 1.6 });
+      }
+    }
+    // Plus Minus: same signs push apart, opposite signs pull together
+    const signed = this.fighters.filter((f) => this.S(f, 'signed') && !f.out && !f.remote);
+    for (let i = 0; i < signed.length; i++) for (let j = i + 1; j < signed.length; j++) {
+      const a = signed[i], b = signed[j]; const d = new THREE.Vector3(b.pos.x - a.pos.x, 0, b.pos.z - a.pos.z); const dist = d.length();
+      if (dist > 8 || dist < 0.9) continue; d.normalize();
+      const k = (this.X(a).sign === this.X(b).sign ? -1 : 1) * 2.6 * dt;
+      a.pos.x += d.x * k; a.pos.z += d.z * k; b.pos.x -= d.x * k; b.pos.z -= d.z * k;
+    }
+    // Turf: your paint speeds you up and makes you slap harder; it slows everyone else
+    for (const t of this.turfs) for (const f of this.fighters) {
+      if (f.out || f.remote || Math.hypot(f.pos.x - t.x, f.pos.z - t.z) > 3 || Math.abs(f.pos.y - t.y) > 1.5) continue;
+      if (f === t.owner) { f.st.turfOn = 0.3; f.st.speed = Math.max(f.st.speed ?? 0, 0.3); f.spdN = Math.max(f.spdN || 0, 1.35); }
+      else f.slow = Math.max(f.slow, 0.3);
+    }
+    // Ramp: anyone who runs over it flies far
+    for (const r of this.ramps) for (const f of this.fighters) {
+      if (f.out || f.remote || !f.grounded || Math.hypot(f.pos.x - r.x, f.pos.z - r.z) > 1.4 || Math.abs(f.pos.y - r.y) > 1.2) continue;
+      const x = this.X(f); if ((x.rampCd ?? 0) > this.now) continue; x.rampCd = this.now + 1.2;
+      f.vel.set(r.dir.x * 15, 13, r.dir.z * 15); f.grounded = false; f.pos.y += 0.1; if (!f.isPlayer) f.ragdoll = 0.8; tone(300, 0.25, 'sine', 0.05, 900);
+    }
+  }
+  private trick(p: Fighter, how: string): boolean {
+    const fw = this.fwd(p); const say = (text: string) => { if (p.isPlayer) this.o.on({ type: 'toast', text }); };
+    const near = (r: number) => { const t = this.nearestFoe(p, r); if (!t) say('Nobody close enough.'); return t; };
+    switch (how) {
+      case 'dowser': {
+        const chests = this.props.filter((x) => x.kind === 'chest' && !x.done);
+        const c = chests.sort((a, b) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(b.x - p.pos.x, b.z - p.pos.z))[0];
+        if (c) {
+          const d = new THREE.Vector3(c.x - p.pos.x, 0, c.z - p.pos.z); const steps = Math.round(d.length()); d.normalize();
+          const side = fw.x * d.z - fw.z * d.x; const ahead = fw.dot(d);
+          say(`A treasure chest is ${steps} steps ${ahead > 0.7 ? 'straight ahead' : ahead < -0.5 ? 'behind you' : side > 0 ? 'to your left' : 'to your right'}. Bots glow for 5 seconds.`);
+          const b = this.beam('#ffd23f'); b.position.set(c.x, c.y + 7, c.z); this.temp(b, 6);
+        } else say('No hidden chests left here. Bots glow for 5 seconds.');
+        for (const o of this.foes(p)) this.temp(this.beam('#ff6fa3'), 5, o.group);
+        return true;
+      }
+      case 'lighttrail': p.st.trail = 5; p.st.speed = 5; p.spdN = 1.3; say('Light Trail! Run and leave a glowing wall.'); return true;
+      case 'yoyo': p.st.yoyo = 8; say('Yo-Yo! Slapped bots snap back to you.'); this.ringWave(p.pos, 1.4); return true;
+      case 'plusminus': { const x = this.X(p); x.sign = x.sign === 1 ? -1 : 1; say(x.sign === 1 ? 'Plus! Bots you slap get a plus.' : 'Minus! Bots you slap get a minus.'); this.ringWave(p.pos, 1.2); tone(x.sign === 1 ? 900 : 500, 0.12, 'square', 0.04); return true; }
+      case 'cuffs': {
+        const two = this.foes(p).filter((o) => this.flatDist(p, o) < 14).sort((a, b) => this.flatDist(p, a) - this.flatDist(p, b)).slice(0, 2);
+        if (two.length < 2) { say('You need two bots close by.'); return false; }
+        const [a, b] = two; a.st.cuff = 10; b.st.cuff = 10; a.by.cuff = b; b.by.cuff = a;
+        this.zapLine(a.pos.clone().setY(a.pos.y + 1.2), b.pos.clone().setY(b.pos.y + 1.2), '#c9d2e3'); tone(1300, 0.1, 'square', 0.04); return true;
+      }
+      case 'undo': {
+        const t = near(14); if (!t) return false;
+        const h = (this.hist.get(t) ?? []).filter((e) => e.t <= this.now - 2.8); const back = h[h.length - 1];
+        if (!back) { say('Too soon. Try again in a moment.'); return false; }
+        this.puff(t.pos); t.pos.set(back.x, back.y + 0.05, back.z); t.vel.set(0, 0, 0); this.puff(t.pos); tone(400, 0.3, 'sawtooth', 0.04, 1200); return true;
+      }
+      case 'turf': {
+        const at = p.pos.clone();
+        const d = this.flatDisc(at, 3, p.isPlayer ? '#7ad36b' : p.color, 0.55); this.scene.add(d);
+        this.turfs.push({ x: at.x, z: at.z, y: at.y, owner: p, obj: d });
+        while (this.turfs.filter((t) => t.owner === p).length > 3) { const old = this.turfs.find((t) => t.owner === p)!; this.scene.remove(old.obj); this.disposeObj(old.obj); this.turfs = this.turfs.filter((t) => t !== old); }
+        tone(220, 0.15, 'triangle', 0.05); return true;
+      }
+      case 'ticktock': p.st.ticktock = 6; say('Tick Tock! Your slaps wind a clock on the bots.'); return true;
+      case 'bodyguard': p.st.guard = 12; say('Bodyguard on! Nothing lands from behind or from the sides.'); this.temp(this.flatDisc(new THREE.Vector3(0, -0.04, 0), 1.3, '#c9d2e3', 0.5), 12, p.group); return true;
+      case 'upside': return this.useFx(p, { k: 'throw', shape: 'bubble', color: '#bfe8ff', speed: 14, power: 0, size: 0.9, status: 'float', time: 3 });
+      case 'replay': {
+        const hits = this.recentHits.filter((h) => h.t > this.now - 5 && !h.o.out);
+        if (!hits.length) { say('Land some slaps first, then replay them.'); return false; }
+        hits.forEach((h, i) => { h.o.st.replay = 0.35 + i * 0.18; h.o.by.replay = p; this.X(h.o).rp = h.power; });
+        this.recentHits = []; say(`Replay! ${hits.length} slap${hits.length === 1 ? '' : 's'} coming back.`); return true;
+      }
+      case 'crumble': {
+        const t = near(12); if (!t) return false;
+        const x = this.X(t); x.cx = t.pos.x; x.cz = t.pos.z; t.st.crumble = 2; t.by.crumble = p;
+        this.temp(this.flatDisc(t.pos, 1.8, '#5a3a1e', 0.8), 3.2); this.ringWave(t.pos, 1.8); tone(120, 0.4, 'sawtooth', 0.05); return true;
+      }
+      case 'sticky': {
+        if (this.stolen) { const s = this.stolen; this.stolen = null; say(`You used the ${s.name} power!`); return this.useFx(p, s.fx); }
+        p.st.sticky = 8; say('Sticky fingers ready. Slap someone to steal their power.'); return true;
+      }
+      case 'dojo': {
+        if (!p.grounded) { p.vel.set(0, -18, 0); say('Slam down!'); return this.useFx(p, { k: 'burst', r: 5, power: 40, up: 4 }); }
+        if (Math.hypot(p.move.x, p.move.z) > 0.5) { say('Slide kick!'); return this.moveFx(p, 'roll'); }
+        const t = this.nearestFoe(p, 3.8); say('Uppercut!');
+        if (t) { const d = new THREE.Vector3(t.pos.x - p.pos.x, 0, t.pos.z - p.pos.z).normalize(); if (this.knock(t, d.x, d.z, 26, p)) t.vel.y += 12; this.burst(t.pos.clone().setY(t.pos.y + 1.4), 1.2); playCue('slap_heavy', 0.6); }
+        return true;
+      }
+      case 'spotlight': {
+        const foes = this.foes(p); if (!foes.length) return false;
+        const t = foes.sort((a, b) => b.streak - a.streak || this.flatDist(p, a) - this.flatDist(p, b))[0];
+        t.st.spot = 10; this.temp(this.beam('#fff6a8'), 10, t.group); say(`Spotlight on ${t.name}! Slaps on them are 50% stronger.`); return true;
+      }
+      case 'ramp': {
+        const at = p.pos.clone().addScaledVector(fw, 2.6); at.y = this.groundY(at.x, at.z, p.pos.y);
+        const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.25, 2.6), std('#40465a')); m.rotation.x = -0.32; m.position.y = 0.42; g.add(m);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.27, 2.4), std('#ffd23f')); stripe.rotation.x = -0.32; stripe.position.y = 0.43; g.add(stripe);
+        g.position.copy(at); g.rotation.y = p.yaw; this.scene.add(g);
+        this.ramps.push({ x: at.x, z: at.z, y: at.y, dir: fw.clone(), until: this.now + 10, obj: g }); tone(500, 0.12, 'triangle', 0.05); return true;
+      }
+      case 'sprout': return this.place(p, 'turret', '#3f9a4a', 25);
+      case 'raindance': {
+        for (const o of this.foes(p)) o.st.slip = 8;
+        for (let i = 0; i < 14; i++) { const a = Math.random() * 6.3, r = 4 + Math.random() * 14; this.puff(new THREE.Vector3(p.pos.x + Math.cos(a) * r, p.pos.y + 3 + Math.random() * 3, p.pos.z + Math.sin(a) * r)); }
+        say('Rain Dance! Everyone else slides on the wet grass.'); tone(180, 0.6, 'sine', 0.04, 90); return true;
+      }
+      case 'paperplane': p.vel.set(fw.x * 20, 7, fw.z * 20); p.grounded = false; p.pos.y += 0.1; p.st.lowgrav = 2.5; this.ringWave(p.pos, 1); tone(700, 0.3, 'sine', 0.04, 1100); return true;
+      case 'eclipse': for (const o of this.foes(p)) this.applyStatus(o, 'ink', 6, p); this.ringWave(p.pos, 18); say('Eclipse! The bots are lost in the dark.'); return true;
+      case 'tickinghat': {
+        if (this.fighters.some((f) => this.S(f, 'hat'))) { say('The hat is already ticking!'); return false; }
+        const t = near(10); if (!t) return false;
+        t.st.hat = 8; t.by.hat = p;
+        const hat = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.9, 14), std('#ff6fa3')); hat.add(cone);
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), std('#ffd23f')); dot.position.y = 0.5; hat.add(dot);
+        this.hatObj = hat; this.scene.add(hat); say('The ticking hat is on! It pops in 8 seconds.'); return true;
+      }
       default: return false;
     }
   }

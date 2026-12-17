@@ -2,8 +2,8 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } fr
 import { useLearnPlay, playModeOn } from '../../lib/learnPlay';
 import { speak } from '../../components/ReadAloud';
 import CheeringBuddy from '../../components/CheeringBuddy';
-import { getEconomy } from '../../lib/economy';
-const rewardPerQuestionCents = () => getEconomy().perCorrectCents;
+import { perRightNowCents } from '../../lib/economy';
+const rewardPerQuestionCents = () => perRightNowCents();
 import { useNpcProfiles } from '../../style/npcs';
 import { recordGameMemory } from '../../lib/gameRivals';
 import { boardDate, recordBestGame, useBestGames } from '../../lib/personalBoard';

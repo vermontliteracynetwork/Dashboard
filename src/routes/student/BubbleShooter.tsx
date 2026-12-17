@@ -10,7 +10,7 @@ import { generateAutoQuestion } from '../../lib/autoQuestions';
 import { findActiveGameplayTask, pickGameplayQuestion } from '../../lib/gameplayAssignment';
 import { drawQuestion, hasPlayable, playableOf } from '../../lib/questionPick';
 import { payForAnswers } from '../../lib/gameEarnings';
-import { getEconomy } from '../../lib/economy';
+import { perRightNowCents } from '../../lib/economy';
 import { formatMoney } from '../../lib/money';
 import { boardDate, recordBestGame, useBestGames } from '../../lib/personalBoard';
 import type { MCQuestion, QuestionSet } from '../../types';
@@ -499,7 +499,7 @@ export default function BubbleShooter() {
     return () => cancelAnimationFrame(raf);
   }, [onBoard]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const perRight = getEconomy().perCorrectCents;
+  const perRight = perRightNowCents();
 
   return (
     <div className="bs-shell">

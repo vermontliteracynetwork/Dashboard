@@ -121,8 +121,9 @@ export default function SkySlap() {
   const [hud, setHud] = useState<Hud | null>(null);
   const [shelf, setShelf] = useState<Shelf>('all');
   // 931: the NEW GLOVES ADDED notice, once per student
-  const NEWS = 'gloves237';
-  const newsLine = `New gloves added! Sky Slap has 237 more new gloves, all in the shop. That makes ${GLOVES.length} gloves in all. Look in the Gloves tab.`;
+  // 1000: her 30 new gloves
+  const NEWS = 'gloves30';
+  const newsLine = `30 new gloves! Each one has a brand new power, like Tip Jar, Yo-Yo, Turf, Tick Tock and Ticking Hat. Some are in the shop, some come from 6 new badges, and some are hidden in the world. That makes ${GLOVES.length} gloves in all. Look in the Gloves tab.`;
   const [news, setNews] = useState(() => save.news !== NEWS);
   const closeNews = (toGloves = false) => { setNews(false); persist((s) => ({ ...s, news: NEWS })); if (toGloves) { setShelf('all'); setTab('gloves'); } };
   useEffect(() => { if (news) { const t = window.setTimeout(() => say(newsLine), 600); return () => window.clearTimeout(t); } }, []); // eslint-disable-line react-hooks/exhaustive-deps

@@ -13,7 +13,7 @@ import { payForAnswers } from '../../lib/gameEarnings';
 import { spendBoosts, useBoostCounts } from '../../lib/gamePowerups';
 import { boardDate, recordBestGame, useBestGames } from '../../lib/personalBoard';
 import { recordGameReport } from '../../lib/gameReports';
-import { getEconomy } from '../../lib/economy';
+import { perRightNowCents } from '../../lib/economy';
 import type { MCQuestion, QuestionSet } from '../../types';
 import {
   GROUND_Y, PLAYER_X, U, VIEW_H, VIEW_W, blocksRun, makeLevel, newRunner, progressOf, respawn, safeForBreak, step,
@@ -172,7 +172,7 @@ export default function ShapeDash() {
     if (studentId && sessionStart.current) {
       recordGameReport(studentId, {
         game: 'Shape Dash', icon: '🟦', minutes: Math.max(1, Math.round((Date.now() - sessionStart.current) / 60000)),
-        right: sessionRight.current, skipped: sessionSkipped.current, earnedCents: sessionRight.current * getEconomy().perCorrectCents,
+        right: sessionRight.current, skipped: sessionSkipped.current, earnedCents: sessionRight.current * perRightNowCents(),
         detail: `Reached level ${g.lv.n}, ${blocks} blocks, ${g.stars} stars${practice ? ', Practice mode' : ''}. Questions every ${QUESTION_EVERY} seconds, ${roundSet.perRound} per break.`,
         ended: why === 'over' ? 'finished' : 'left', assignment: activeGameplayTask?.task.title,
       });

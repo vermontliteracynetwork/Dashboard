@@ -14,6 +14,7 @@ export interface EconomySettings {
   cashbackPcts: number[]; // Daily Spin cashback wedge (one is picked each day)
   freezeSpinPct: number; // chance the Daily Spin lands on a Streak Freeze
   arcadeCoinsPerDollar: number; // 973: Arcade Coins a student gets for $1 of bank money
+  weekendPerCorrectCents: number; // 995: pay per right answer on Saturday and Sunday
 }
 
 export const ECONOMY_DEFAULTS: EconomySettings = {
@@ -26,6 +27,7 @@ export const ECONOMY_DEFAULTS: EconomySettings = {
   cashbackPcts: [3, 5],
   freezeSpinPct: 5,
   arcadeCoinsPerDollar: 10,
+  weekendPerCorrectCents: 25,
 };
 
 export const ECONOMY_OWNER = 'economy';
@@ -44,6 +46,7 @@ function clean(raw: Partial<EconomySettings> | undefined): EconomySettings {
     cashbackPcts: list(r.cashbackPcts, ECONOMY_DEFAULTS.cashbackPcts),
     freezeSpinPct: Math.min(100, num(r.freezeSpinPct, ECONOMY_DEFAULTS.freezeSpinPct)),
     arcadeCoinsPerDollar: Math.round(num(r.arcadeCoinsPerDollar, ECONOMY_DEFAULTS.arcadeCoinsPerDollar, 1)),
+    weekendPerCorrectCents: num(r.weekendPerCorrectCents, ECONOMY_DEFAULTS.weekendPerCorrectCents),
   };
 }
 
@@ -55,3 +58,6 @@ export function useEconomy(): EconomySettings {
   const row = useStore((s) => s.styleLooks.find((r) => r.ownerId === ECONOMY_OWNER));
   return clean(row?.look as Partial<EconomySettings> | undefined);
 }
+
+/** Build Queue 995: what one right answer pays right now (the weekend rate on Saturday and Sunday). */
+export const perRightNowCents = () => { const e = getEconomy(); const d = new Date().getDay(); return d === 0 || d === 6 ? e.weekendPerCorrectCents : e.perCorrectCents; };

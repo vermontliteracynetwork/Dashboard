@@ -14,12 +14,23 @@ import { todayISO } from './dates';
 // so a question a student keeps missing comes back several times as often as one they always get right, and it eases
 // off again once they get it right a few times in a row.
 type Stat = [number, number, number, number]; // right, wrong, right in a row, last was wrong (1) or not (0)
-type Row = { s?: Record<string, Stat> };
+type Row = { s?: Record<string, Stat>; h?: Record<string, number> };
+// Build Queue 989 (her words: "show correct answer always, but then dont show that exact question for a while. show
+// similar"): a missed question rests HOLD_MS (h: key -> time it may come back); the next one comes from the same set.
+export const HOLD_MS = 20 * 60 * 1000;
 const MAX_KEYS = 1500;
 const owner = (id: string) => `qstat:${id}`;
 
 // The same question, wherever it appears: typed questions by their id, choice questions by their words.
 export const keyOfQuestion = (q: { prompt: string; typed?: { id: string } }) => (q.typed ? `t:${q.typed.id}` : `p:${q.prompt.trim().toLowerCase()}`);
+
+function myRow(): Row {
+  const st = useStore.getState();
+  const id = st.currentStudentId;
+  if (!id || st.role !== 'student') return {};
+  return (st.styleLooks.find((r) => r.ownerId === owner(id))?.look as Row | undefined) ?? {};
+}
+const heldNow = (key: string) => (myRow().h?.[key] ?? 0) > Date.now();
 
 function myStats(): Record<string, Stat> {
   const st = useStore.getState();
@@ -38,7 +49,10 @@ export function recordAnswer(key: string, correct: boolean, given?: string) {
   all[key] = correct ? [r + 1, w, run + 1, 0] : [r, w + 1, 0, 1];
   const keys = Object.keys(all);
   if (keys.length > MAX_KEYS) keys.slice(0, keys.length - MAX_KEYS).forEach((k) => delete all[k]);
-  st.mergeStyleRow(owner(id), { s: all });
+  const now = Date.now();
+  const h = Object.fromEntries(Object.entries(myRow().h ?? {}).filter(([k, at]) => at > now && k !== key));
+  if (!correct) h[key] = now + HOLD_MS;
+  st.mergeStyleRow(owner(id), { s: all, h });
   // Build Queue 578: a per day tally (right, wrong) for the Diary's live game stats (questions today, accuracy ring).
   const day = todayISO(), drow = (st.styleLooks.find((x) => x.ownerId === dayOwner(id))?.look ?? {}) as Record<string, [number, number] | null>;
   const [dr, dw] = drow[day] ?? [0, 0];
@@ -59,4 +73,4 @@ export function weightOf(key: string, stats: Record<string, Stat> = myStats()): 
   return Math.max(0.2, weight);
 }
 
-setQuestionWeight((q) => weightOf(keyOfQuestion(q)));
+setQuestionWeight((q) => (heldNow(keyOfQuestion(q)) ? 0.001 : weightOf(keyOfQuestion(q))));

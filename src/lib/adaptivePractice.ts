@@ -45,6 +45,8 @@ export interface AdaptState {
   seeds?: Record<string, number>;
   /** Build Queue 882: the last miss in a skill, so the next question in that skill is easier */
   lastMiss?: { topic: string; diff: number };
+  /** Build Queue 989: a missed question, id -> the answer count it may come back at (not the same one for a while) */
+  held?: Record<string, number>;
   /** Build Queue 883: the teacher's settings for this student */
   ctrl?: AdaptControls;
   /** Build Queue 883: every answer, newest last (the last 600), for her report */
@@ -254,7 +256,9 @@ export function nextAdaptiveItem(s: AdaptState, rand: () => number = Math.random
   if (!bank) return null;
   // Build Queue 871: an assignment can keep the engine inside the concepts the teacher picked
   const inScope = (topic: string) => !only || !only.size || only.has(topic);
-  const recent = new Set(s.recent.slice(-25));
+  // Build Queue 989 (her words: "show correct answer always, but then dont show that exact question for a while. show
+  // similar"): a missed question waits HOLD_AFTER_MISS answers; the next one is a similar, easier one (Build Queue 882)
+  const recent = new Set([...s.recent.slice(-25), ...Object.entries(s.held ?? {}).filter(([, at]) => at > s.answered).map(([id]) => id)]);
   const wordOk = s.since >= WORD_EVERY - 1;
   const skip = new Set(s.ctrl?.skip ?? []);
   const focusOnly = s.ctrl?.focus?.length ? new Set(s.ctrl.focus) : null;
@@ -347,6 +351,7 @@ export function updateSkill(k: Skill, item: PlacementItem, correct: boolean, ans
   return next;
 }
 
+export const HOLD_AFTER_MISS = 40;
 export function answerAdaptive(s: AdaptState, item: PlacementItem, correct: boolean, extra?: { given?: string; ms?: number; where?: 'game' | 'assignment' }): AdaptState {
   const dir: 1 | -1 = correct ? 1 : -1;
   let step = s.step, run = s.lastDir === dir ? s.run + 1 : 1;
@@ -379,8 +384,15 @@ export function answerAdaptive(s: AdaptState, item: PlacementItem, correct: bool
     answered: s.answered + 1, right: s.right + (correct ? 1 : 0),
     since: item.isWord ? 0 : s.since + 1, at: new Date().toISOString(),
     lastMiss: !correct ? { topic: item.topic, diff: item.diff } : s.lastMiss?.topic === item.topic ? undefined : s.lastMiss,
+    held: holdAfter(s, item.id, correct),
     log: extra ? [...(s.log ?? []), { id: item.id, correct, at: new Date().toISOString(), level: Math.round(s.theta * 100) / 100, ...extra }].slice(-600) : s.log,
   };
+}
+
+function holdAfter(s: AdaptState, id: string, correct: boolean): Record<string, number> | undefined {
+  const next = Object.fromEntries(Object.entries(s.held ?? {}).filter(([k, at]) => at > s.answered + 1 && k !== id));
+  if (!correct) next[id] = s.answered + 1 + HOLD_AFTER_MISS;
+  return Object.keys(next).length ? next : undefined;
 }
 
 // ---------- the game side: hand out questions, hear the answers ----------
