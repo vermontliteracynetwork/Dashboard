@@ -175,7 +175,7 @@ export default function SubjectDashboard() {
           return (
             <GameDashboard
               title={`Pick a game: ${taskDisplayTitle(task)}`}
-              subtitle={`Play any game you like. Answer ${n} math question${n === 1 ? '' : 's'} in it to finish. Quiz Mode is just the questions.`}
+              subtitle={`Play any game you like. Answer ${n} math question${n === 1 ? '' : 's'} right in it to finish. Quiz Mode is just the questions.`}
               games={[...NATIVE_GAME_CARDS, QUIZ_MODE_CARD]}
               onClose={() => setSelectedTaskId(null)}
               onPick={(g) => navigate(g.route, { state: { from: 'home', assignment: true } })}

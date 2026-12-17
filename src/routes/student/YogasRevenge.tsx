@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { schoolHours } from '../../lib/learnPlay';
+import { useLearnPlay } from '../../lib/learnPlay';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import QuestionScreen from '../../components/QuestionScreen';
@@ -7,10 +7,6 @@ import { drawQuestion } from '../../lib/questionPick';
 import { generateAutoQuestion } from '../../lib/autoQuestions';
 import { sfx, sfxOn, playClip, preloadClips, SfxToggle } from '../../lib/miniSfx';
 import { speak } from '../../components/ReadAloud';
-import { useStreak, streakGoal } from '../../lib/streak';
-import { todayISO } from '../../lib/dates';
-import { useDueAssignments } from '../../components/AssignmentAlert';
-import { useAssignmentsPaused } from '../../lib/assignmentPause';
 import type { MCQuestion } from '../../types';
 
 // Yoga's Revenge (Build Queue 531, 533, 534): the kids' own game. A side scrolling pixel beat 'em up (walk along the road
@@ -264,17 +260,12 @@ export default function YogasRevenge() {
   const navigate = useNavigate();
   const studentId = useStore((s) => s.currentStudentId) ?? 'guest';
   const questionSets = useStore((s) => s.questionSets);
-  const streak = useStreak(studentId);
-  const due = useDueAssignments();
-  const assignmentsPaused = useAssignmentsPaused(studentId);
-  const today = todayISO();
-  const streakDone = streak.lastSavedDay === today || (streak.today?.day === today && (streak.today?.correct ?? 0) >= streakGoal());
-  // Play mode (her rule): open once today's streak questions and assignments are done; a new assignment closes it again.
-  // The no-login test page (mockup.html) can always use Play mode, for screenshots.
-  // Build Queue 593: when the teacher pauses assignments, Play mode is open.
-  // Build Queue 661: Monday to Friday 7am to 3pm Learn is required; at other times Play can be turned on (Learn is still first).
-  const playOpen = !schoolHours() || window.location.pathname.endsWith('mockup.html');
-  void assignmentsPaused; void streakDone; void due;
+  // V2 Phase 2 (Build Queue 986): the shared Learn/Play rules (Learn in school hours by the server's clock, Play only
+  // by her switch or after hours), instead of this game's own toggle.
+  const lp = useLearnPlay();
+  const playMode = !lp.learn;
+  const setPlayMode = (play: boolean) => lp.setLearn(!play);
+  const playOpen = !lp.locked;
 
   const [save, setSaveState] = useState<Save>(() => readSave(studentId));
   const saveRef = useRef(save);
@@ -283,7 +274,6 @@ export default function YogasRevenge() {
   const [screen, setScreen] = useState<Screen>('title');
   const [pickFor, setPickFor] = useState(0); // the level the dog picker starts
   const [dog, setDog] = useState<DogId>(save.levelDog ?? 'yoga');
-  const [playMode, setPlayMode] = useState(false);
   const [gate, setGate] = useState<Gate>(null);
   const [q, setQ] = useState<MCQuestion | null>(null);
   const [talk, setTalk] = useState<{ who: string; lines: string[]; i: number; portrait?: string; quest?: boolean; then?: () => void } | null>(null);
@@ -1226,7 +1216,7 @@ export default function YogasRevenge() {
                     <button type="button" role="radio" aria-checked={playMode} className={playMode ? 'on' : ''} disabled={!playOpen} onClick={() => setPlayMode(true)}>Play</button>
                   </div>
                 </div>
-                {!playOpen && <small className="yr-note">Learn mode is on during school time (Monday to Friday, 7am to 3pm). Play mode opens after 3pm and on weekends.</small>}
+                {!playOpen && <small className="yr-note">Learn mode is on during school time (Monday to Friday, 7am to 3pm). Play mode opens after 3pm, on weekends, or when your teacher turns it on.</small>}
                 <div className="yr-setrow"><span>Sound effects</span><SfxToggle plain /></div>
                 {screen === 'play'
                   ? <button type="button" className="yr-small yr-quit" onClick={() => { setPanel(null); setScreen('title'); }}>Quit level</button>

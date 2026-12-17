@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { GAME_STANDARD } from '../../lib/gameStandard';
 import { useLearnPlay, LearnPlayAuto } from '../../lib/learnPlay';
 import WebpageFrame from '../../components/WebpageFrame';
 import { ELEMENTS, RECIPES, START, FEELING_MEANINGS, CHEM_FACTS, PERIODIC, PERIODIC_BY_ID, PERIODIC_ELEMENTS, FAMILY_NAMES, FAMILY_ORDER, type PeriodicEl } from '../../games/alchemy/data';
 import { setLeaveGuard, useBack } from '../../lib/navTrail';
-import { useLocation } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import QuestionScreen from '../../components/QuestionScreen';
 import QuestionSourcePicker, { type QuestionSourceMode } from '../../components/QuestionSourcePicker';
@@ -28,8 +28,6 @@ import { speak } from '../../components/ReadAloud';
 // alchemy game is selected from the coputer though a button should be there of "just explore"";
 // "default $.50 per correct answer").
 const PER_RIGHT_CENTS = 50;
-const readNum = (k: string, d: number) => { try { const n = Number(localStorage.getItem(k)); return n >= 1 && n <= 10 ? n : d; } catch { return d; } };
-const saveNum = (k: string, n: number) => { try { localStorage.setItem(k, String(n)); } catch { /* fine */ } };
 
 type El = { id: string; e: string; n: string };
 const ELS: Record<string, El> = Object.fromEntries([...ELEMENTS, ...PERIODIC_ELEMENTS].map(([id, e, n]) => [id, { id, e, n }]));
@@ -92,17 +90,16 @@ function EqSlot({ id }: { id?: string }) {
 
 export default function Alchemy() {
   useEffect(() => { noteGameStart('Alchemy'); }, []); // Inbox report timing
-  const location = useLocation();
   const back = useBack();
-  const fromGames = new URLSearchParams(location.search).get('mode') === 'game';
   const student = useStore((s) => s.students.find((st) => st.id === s.currentStudentId));
   const questionSets = useStore((s) => s.questionSets);
   const rotations = useStore((s) => s.rotations);
   const progress = useStore((s) => s.progress);
   const submitGameplayAnswer = useStore((s) => s.submitGameplayAnswer);
   const [mode, setMode] = useState<'ask' | 'explore' | 'play'>('ask');
-  const [every, setEvery] = useState(() => readNum('alchemy.every', 3));
-  const [count, setCount] = useState(() => readNum('alchemy.count', 1));
+  // V2 (Build Queue 986, plan section 6): fixed, not student settings.
+  const every: number = GAME_STANDARD.alchemyEveryCombos;
+  const count: number = GAME_STANDARD.alchemyPer;
   const [source, setSource] = useState<QuestionSourceMode>({ mode: 'random' });
   const usableSets = useMemo(() => questionSets.filter(hasPlayable), [questionSets]);
   const active = useMemo(() => {
@@ -115,6 +112,8 @@ export default function Alchemy() {
   }, [student, rotations, progress]);
   // Learn mode or Play mode (Build Queue 645): Play is Alchemy's question-free exploring; an assignment keeps Learn on.
   const { learn } = useLearnPlay(!!active);
+  // V2 (Build Queue 986): no exploring in Learn mode; when Learn turns on (7am, or her switch) exploring becomes play with questions.
+  useEffect(() => { if (learn) setMode((m) => (m === 'explore' ? 'play' : m)); }, [learn]);
   // An assignment's questions-per-round setting wins and locks the slider (teacher 2026-10-08).
   const qCount = active ? Math.min(10, Math.max(1, active.task.gameQuestionsPerRound ?? count)) : count;
   const [sinceQ, setSinceQ] = useState(0);
@@ -415,14 +414,7 @@ export default function Alchemy() {
               </div>
             ) : null}
             <LearnPlayAuto />
-            {learn && <><label className="alc-slider">
-              <span>Combinations between question breaks: <b>{every}</b></span>
-              <input type="range" min={1} max={10} step={1} value={every} onChange={(e) => { const n = Number(e.target.value); setEvery(n); saveNum('alchemy.every', n); }} aria-label="Combinations between question breaks" />
-            </label>
-            <label className="alc-slider">
-              <span>Questions each break: <b>{qCount}</b>{active ? ' 🔒 set by your teacher' : ''}</span>
-              <input type="range" min={1} max={10} step={1} value={qCount} disabled={!!active} onChange={(e) => { const n = Number(e.target.value); setCount(n); saveNum('alchemy.count', n); }} aria-label="Questions each break" />
-            </label>
+            {learn && <><p className="round-fixed" style={{ textAlign: 'center' }}>{qCount === 1 ? 'A question' : `${qCount} questions`} after every {every} combinations</p>
             {active ? (
               <p style={{ margin: 0, textAlign: 'center' }}>📋 Your questions come from your assignment.</p>
             ) : (
@@ -431,7 +423,6 @@ export default function Alchemy() {
             <p style={{ margin: 0, textAlign: 'center', fontWeight: 700 }}>💵 {formatMoney(PER_RIGHT_CENTS)} for every right answer</p></>}
             <div className="row-wrap" style={{ gap: 10, justifyContent: 'center' }}>
               <button type="button" className="btn btn-primary btn-lg" style={{ minHeight: 52 }} onClick={() => startMode(learn ? 'play' : 'explore')}>{learn ? '▶ Play with questions' : '▶ Play'}</button>
-              {!fromGames && learn && <button type="button" className="btn btn-lg" style={{ minHeight: 52 }} onClick={() => startMode('explore')}>Just explore</button>}
             </div>
           </div>
         </div>

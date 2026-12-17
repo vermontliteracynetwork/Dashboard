@@ -534,8 +534,8 @@ const subjectOf = (studentId: string, taskId: string): Subject | null => {
   return rot?.math?.some((t) => t.id === taskId) ? 'math' : rot?.literacy?.some((t) => t.id === taskId) ? 'literacy' : null;
 };
 
-/** How many questions of an adaptive assignment this student has answered. */
-export function adaptiveRunAnswered(studentId: string, taskId: string): number { return savedRun(studentId, taskId)?.answered ?? 0; }
+/** How many questions of an adaptive assignment this student has answered right (V2: right answers are what count). */
+export function adaptiveRunAnswered(studentId: string, taskId: string): number { return savedRun(studentId, taskId)?.right ?? 0; }
 
 /** A game question from an open adaptive assignment, or null (bank loading, run finished, no student). */
 export function drawRunQuestion(task: Task, avoidId?: string): MCQuestion | null {
@@ -546,7 +546,7 @@ export function drawRunQuestion(task: Task, avoidId?: string): MCQuestion | null
   const total = Math.max(1, cfg.count);
   const saved = savedRun(id, task.id);
   const run: AdaptiveRun = saved && saved.log ? saved : { ...newAdaptiveRun(id, cfg.from, cfg.start), title: task.title, count: total };
-  if (run.finishedAt || run.answered >= total) return null;
+  if (run.finishedAt || run.right >= total) return null;
   const usable = (it: PlacementItem | null) => !!it && !!it.choices?.length && `arun:${it.id}` !== avoidId;
   let it = run.current ? itemById(run.current) : null;
   for (let tries = 0; !usable(it) && tries < 6; tries++) it = nextRunItem({ ...run, s: { ...run.s, recent: it ? [...run.s.recent, it.id] : run.s.recent } }, cfg.topics);
@@ -564,10 +564,12 @@ function hearRunAnswer(key: string, correct: boolean, given?: string): boolean {
   if (st.currentStudentId !== got.studentId) return true;
   const total = Math.max(1, got.task.adaptive?.count ?? 1);
   const run = savedRun(got.studentId, got.task.id);
-  if (!run?.log || run.finishedAt || run.answered >= total) return true;
+  if (!run?.log || run.finishedAt || run.right >= total) return true;
   const ms = Math.min(Date.now() - got.at, 30 * 60000);
   const r = answerRun(got.studentId, run, got.item, correct, { given: given ?? (correct ? got.item.answer : undefined), ms });
-  const done = r.answered >= total;
+  // V2 (Build Queue 986, plan section 7 rule 6): an adaptive assignment counts right answers, not just answers, so
+  // tapping at random no longer finishes it.
+  const done = r.right >= total;
   const next = done ? { ...r, finishedAt: new Date().toISOString() } : r;
   st.mergeStyleRow(adaptiveRunOwner(got.studentId, got.task.id), next as unknown as Record<string, unknown>);
   if (done) {

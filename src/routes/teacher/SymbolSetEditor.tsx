@@ -371,7 +371,7 @@ export default function SymbolSetEditor({ questions, onChange, hideSettings = fa
                 question view where I can answer accordingly to see the movement and how students would answer and
                 see)"): the real student question screen, full screen, answerable; nothing is saved or counted. */}
             {preview && (
-              <QuestionScreen key={JSON.stringify(q)} prompt={q.prompt} choices={[]} correctIndex={-1} done={0} total={1} typed={q} imageUrl={q.imageUrl} imageAlt={q.imageAlt}
+              <QuestionScreen teacherPreview key={JSON.stringify(q)} prompt={q.prompt} choices={[]} correctIndex={-1} done={0} total={1} typed={q} imageUrl={q.imageUrl} imageAlt={q.imageAlt}
                 whoLabel="Preview: this is what a student sees"
                 onCorrectAnswer={() => { setPreview(false); setPreviewNote(`Preview of question ${ai + 1}: answered right.`); }}
                 onWrongAnswer={() => setPreviewNote(`Preview of question ${ai + 1}: answered wrong. Close the preview with the X to keep editing.`)}

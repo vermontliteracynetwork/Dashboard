@@ -23,10 +23,12 @@ import { pauseMusic, setSound, sfx, startMusic, stopMusic } from '../../games/sh
 import { drawQuestion, hasPlayable, playableOf } from '../../lib/questionPick';
 import RoundSettings from '../../components/RoundSettings';
 import { useRoundSettings } from '../../lib/gameRounds';
+import { GAME_STANDARD } from '../../lib/gameStandard';
 const SD_RANGES = { per: { min: 1, max: 10, def: 1 } };
 // How many seconds of running between question breaks (Build Queue 2026-10-09). The student picks
 // on the launch screen; an assignment's own number (plan builder) locks it.
-const EVERY_RANGE = { min: 15, max: 120, def: 30, step: 5 };
+// V2 (Build Queue 986): fixed at the game standard (src/lib/gameStandard.ts); an assignment's own number still wins.
+const EVERY_RANGE = { min: 15, max: 120, def: GAME_STANDARD.shapeDashEverySec, step: 5 };
 const clampEvery = (n: number) => Math.min(EVERY_RANGE.max, Math.max(EVERY_RANGE.min, Math.round(n / EVERY_RANGE.step) * EVERY_RANGE.step));
 
 const NpcPortrait3D = lazyFresh(() => import('../../components/NpcPortrait3D'));
@@ -114,12 +116,10 @@ export default function ShapeDash() {
   const [hud, setHud] = useState({ hearts: 3, stars: 0, level: 1, progress: 0, shield: false, warn: false });
   const [question, setQuestion] = useState<MCQuestion | null>(null);
   const [qReason, setQReason] = useState<'timer' | 'crash'>('timer');
-  // Questions in each timed break: the student's choice, or the assignment's (locked). A crash still asks one.
+  // Questions in each timed break: the game standard, or the assignment's. A crash still asks one.
   const roundSet = useRoundSettings('shapeDash', SD_RANGES, activeGameplayTask?.task);
-  const [kidEvery, setKidEvery] = useState(() => { try { const n = Number(localStorage.getItem('game.shapeDash.every')); return n ? clampEvery(n) : EVERY_RANGE.def; } catch { return EVERY_RANGE.def; } });
   const assignedEvery = activeGameplayTask?.task.gameQuestionEverySeconds;
-  const QUESTION_EVERY = activeGameplayTask ? clampEvery(assignedEvery ?? EVERY_RANGE.def) : kidEvery;
-  const setEvery = (n: number) => { if (activeGameplayTask) return; const v = clampEvery(n); setKidEvery(v); try { localStorage.setItem('game.shapeDash.every', String(v)); } catch { /* fine */ } };
+  const QUESTION_EVERY = clampEvery(assignedEvery ?? EVERY_RANGE.def);
   const [qLeft, setQLeft] = useState(1);
   const [cheer, setCheer] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -237,7 +237,7 @@ export default function ShapeDash() {
             }
           }
         }
-        // A question every 30 seconds of running, at a calm moment (a short warning first).
+        // A question every GAME_STANDARD.shapeDashEverySec seconds of running, at a calm moment (a short warning first).
         if (!stop && g.playTime >= g.nextQ && (safeForBreak(g.r, g.lv) || g.playTime > g.nextQ + 5)) askQuestion('timer');
         if (Math.floor(g.t * 10) !== Math.floor((g.t - dt) * 10)) syncHud();
       }
@@ -283,7 +283,7 @@ export default function ShapeDash() {
             <section className="sd-card sd-options">
               <h2>How to play</h2>
               <p>Your shape runs by itself. <strong>Tap anywhere to jump</strong> over spikes and gaps. Hold to keep jumping. Flags save your spot.</p>
-              <p>❓ A question pops up every 30 seconds, and after a crash. A right answer after a crash gives you a 🛡️ shield!</p>
+              <p>❓ A question pops up every minute, and after a crash. A right answer after a crash gives you a 🛡️ shield!</p>
               {!practice && ((boosts['sd-heart'] ?? 0) > 0 || (boosts['sd-shield'] ?? 0) > 0) && (
                 <p className="sd-boosts">🎒 Your power-ups for this run: {(boosts['sd-heart'] ?? 0) > 0 && '❤️ Extra Heart '}{(boosts['sd-shield'] ?? 0) > 0 && '🛡️ Starting Shield'}</p>
               )}
@@ -295,10 +295,7 @@ export default function ShapeDash() {
                 <span>Start at level</span>
                 {Array.from({ length: Math.min(maxLevel, 12) }, (_, i) => i + 1).map((n) => <button key={n} type="button" className={`sd-btn sd-lvl${startLevel === n ? ' on' : ''}`} onClick={() => setStartLevel(n)} aria-pressed={startLevel === n}>{n}</button>)}
               </div>
-              <label className="round-slider sd-every">
-                <span>Seconds of running between question breaks: <strong>{QUESTION_EVERY}</strong></span>
-                <input type="range" min={EVERY_RANGE.min} max={EVERY_RANGE.max} step={EVERY_RANGE.step} value={QUESTION_EVERY} disabled={!!activeGameplayTask} onChange={(e) => setEvery(Number(e.target.value))} aria-label="Seconds of running between question breaks" />
-              </label>
+              <p className="round-fixed">A question break every <strong>{QUESTION_EVERY}</strong> seconds of running</p>
               <RoundSettings ranges={SD_RANGES} perLabel="Questions in each question break" rounds={0} perRound={roundSet.perRound} onRounds={() => {}} onPerRound={roundSet.setPerRound} locked={roundSet.locked} />
               <div className="sd-source"><QuestionSourcePicker questionSets={usableSets} value={questionMode} onChange={setQuestionMode} /></div>
               <div className="sd-seg">

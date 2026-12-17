@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBack } from '../../lib/navTrail';
 import LeaveButton from '../../components/LeaveButton';
+import { GAME_STANDARD } from '../../lib/gameStandard';
 import { useAsk } from '../../games/mini/useAsk';
 import { speak } from '../../components/ReadAloud';
 import { SfxToggle } from '../../lib/miniSfx';
@@ -33,7 +34,8 @@ type Tab = 'play' | 'gloves' | 'badges' | 'credits';
 type Phase = 'lobby' | 'count' | 'play' | 'paused' | 'roundEnd';
 type Session = { role: 'host' | 'guest'; game: LiveGame; peer: { id: string; name: string; glove: string }; roster: { glove: string; name: string }[]; room: Room; meReady: boolean; peerReady: boolean; countAt: number };
 // 934: no timed rounds. Questions pop up on a timer the student picks; Live games end by Oofs or by time (3 minutes to start).
-const ASK_EVERY = [30, 60, 90, 120];
+// V2 (Build Queue 986, plan section 6): a question every 60 seconds of play, fixed (src/lib/gameStandard.ts).
+const ASK_EVERY_SEC: number = GAME_STANDARD.skySlapEverySec;
 // 944: how many bots you play against at a time (they pop back after an Oof, so the count stays)
 const OPPONENTS: { n: number; label: string; words: string }[] = [
   { n: 1, label: '1v1', words: 'One on one: just 1 bot' }, { n: 5, label: 'Low', words: 'Low: about 5 bots' }, { n: 10, label: 'Medium', words: 'Medium: about 10 bots' },
@@ -343,7 +345,7 @@ export default function SkySlap() {
   const openHall = (why: 'play' | 'pick') => { setHall(why); say(hallWords); };
   const swapTo = (id: string) => { if (game.current?.swapGlove(id)) { persist((s) => ({ ...s, equipped: id })); say(gloveById(id).name); } setHotbar(false); };
   const askRef = useRef(0); askRef.current = askLeft;
-  useEffect(() => { if (phase === 'play' && !liveOn) setAskLeft((x) => x || saveRef.current.askEvery); }, [phase, liveOn]);
+  useEffect(() => { if (phase === 'play' && !liveOn) setAskLeft((x) => x || ASK_EVERY_SEC); }, [phase, liveOn]);
   useEffect(() => {
     if (phase !== 'play' || liveOn || asking || !learn) return;
     const t = window.setInterval(() => {
@@ -351,7 +353,7 @@ export default function SkySlap() {
       const x = askRef.current;
       if (x > 1) { setAskLeft(x - 1); return; }
       setAskLeft(0); g.pause(true); g.setMove(0, 0);
-      const go = () => { game.current?.pause(false); setAskLeft(saveRef.current.askEvery); };
+      const go = () => { game.current?.pause(false); setAskLeft(ASK_EVERY_SEC); };
       ask('Sky Slap: question time', go, go);
     }, 1000);
     return () => window.clearInterval(t);
@@ -360,8 +362,8 @@ export default function SkySlap() {
   const play = () => {
     setResult(null); setPauseWhy(''); setPhase('play'); setRunId((r) => r + 1);
     const ar = arena;
-    setAskLeft(save.askEvery);
-    say(`${ar.name}. Slap the bots off the islands! Play as long as you like.${learn ? ` A question pops up every ${secWords(save.askEvery)}.` : ''}`);
+    setAskLeft(ASK_EVERY_SEC);
+    say(`${ar.name}. Slap the bots off the islands! Play as long as you like.${learn ? ` A question pops up every ${secWords(ASK_EVERY_SEC)}.` : ''}`);
   };
   const toLobby = () => { if (live.current) endLive(); setLiveRes(null); setPhase('lobby'); setRunId(0); setHud(null); setResult(null); };
   const pause = () => { const g = game.current; if (!g || phase !== 'play') return; g.pause(true); setPauseWhy(''); setPhase('paused'); };
@@ -520,12 +522,7 @@ export default function SkySlap() {
                       {OPPONENTS.map((o) => <button key={o.n} type="button" className={(save.opponents ?? arena.bots) === o.n ? 'on' : ''} aria-pressed={(save.opponents ?? arena.bots) === o.n} aria-label={o.words} onClick={() => { persist((s) => ({ ...s, opponents: o.n })); say(o.words); }}><Txt t={o.label} /></button>)}
                     </div>
                   </div>
-                  <div className="ss-field">
-                    <span className="ss-label">Questions every</span>
-                    <div className="ss-seg ss-seg-wrap">
-                      {ASK_EVERY.map((n) => <button key={n} type="button" className={save.askEvery === n ? 'on' : ''} aria-pressed={save.askEvery === n} aria-label={`A question every ${secWords(n)}`} onClick={() => { persist((s) => ({ ...s, askEvery: n })); say(`A question every ${secWords(n)}`); }}>{ICONS.question}<Txt t={n < 60 ? `${n}s` : n % 60 ? `${n / 60}m`.replace('1.5m', '90s') : `${n / 60}m`} /></button>)}
-                    </div>
-                  </div>
+                  {learn && <div className="ss-field"><span className="ss-label">A question every {secWords(ASK_EVERY_SEC)}</span></div>}
                 </div>
                 <div className="ss-settings">{settingsPanel}</div>
               </section>

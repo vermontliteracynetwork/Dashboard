@@ -44,6 +44,7 @@ import NewQuestionSet from './routes/teacher/NewQuestionSet';
 import MarketplaceManager from './routes/teacher/MarketplaceManager';
 import TeacherStudentBank from './routes/teacher/TeacherStudentBank';
 import ScoreHistory from './routes/teacher/ScoreHistory';
+import IntegrityReport from './routes/teacher/IntegrityReport';
 import QuestionReports from './routes/teacher/QuestionReports';
 import SupernatureLocks from './routes/teacher/SupernatureLocks';
 import SelCheckInLog from './routes/teacher/SelCheckInLog';
@@ -258,6 +259,7 @@ export default function App() {
             <Route path="/teacher/question-sets/:setId" element={<NewQuestionSet />} />
             <Route path="/teacher/bank/:studentId" element={<TeacherStudentBank />} />
             <Route path="/teacher/scores" element={<ScoreHistory />} />
+            <Route path="/teacher/reports/integrity" element={<IntegrityReport />} />
             <Route path="/teacher/question-reports" element={<QuestionReports />} />
             <Route path="/teacher/plinko-themes" element={<Navigate to="/teacher" replace />} />
             <Route path="/teacher/sel-checkins" element={<SelCheckInLog />} />

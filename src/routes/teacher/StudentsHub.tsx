@@ -5,7 +5,7 @@ import TeacherIcon from '../../components/TeacherIcon';
 import { StylePortrait } from '../../style/StylePortrait';
 import type { StudentStatus } from '../../types';
 import { setAssignmentsPaused, useAssignmentsPaused } from '../../lib/assignmentPause';
-import { setTeacherPlay, useTeacherPlay } from '../../lib/playMode';
+import { setClassPlay, setTeacherPlay, useClassPlay, useTeacherPlay } from '../../lib/playMode';
 
 const STATUS_META: Record<StudentStatus, { label: string; dot: string }> = {
   'not-started': { label: 'Not started yet', dot: 'status-idle' },
@@ -63,7 +63,10 @@ export default function StudentsHub() {
     <div className="app-shell">
       <TeacherNav />
       <div className="container stack">
-        <h1>Students</h1>
+        <div className="row space-between" style={{ alignItems: 'center' }}>
+          <h1>Students</h1>
+          <ClassModeSwitch />
+        </div>
         <StudentCards />
       </div>
     </div>
@@ -71,15 +74,32 @@ export default function StudentsHub() {
 }
 
 // Build Queue 730: two halves, exactly one always picked. Learn keeps the usual rules; Play opens Play mode for this
-// student for the rest of today.
+// student for the rest of today. V2 (Build Queue 986): during school hours this switch (or the class switch) is the only
+// way a student gets Play mode.
 export function ModeSwitch({ studentId, name }: { studentId: string; name: string }) {
-  const play = useTeacherPlay(studentId);
+  const play = useTeacherPlay(studentId, true);
+  const classPlay = useClassPlay();
   return (
     <div className="mode-switch" role="radiogroup" aria-label={`${name}: Learn mode or Play mode`}>
       <button type="button" role="radio" aria-checked={!play} className={`btn btn-sm${!play ? ' btn-primary' : ''}`} onClick={() => setTeacherPlay(studentId, false)}
         title={`Learn mode for ${name}: the usual rules (Learn is required Monday to Friday, 7am to 3pm).`}>Learn mode</button>
       <button type="button" role="radio" aria-checked={play} className={`btn btn-sm${play ? ' btn-primary' : ''}`} onClick={() => setTeacherPlay(studentId, true)}
         title={`Play mode for ${name} for the rest of today: games run with no questions.`}>Play mode</button>
+      {classPlay && !play && <small title="Play mode is on for the whole class today.">Class is in Play</small>}
+    </div>
+  );
+}
+
+// V2 (Build Queue 986): one switch for the whole class. Play opens Play mode for every student for the rest of today.
+export function ClassModeSwitch() {
+  const play = useClassPlay();
+  return (
+    <div className="mode-switch" role="radiogroup" aria-label="Whole class: Learn mode or Play mode">
+      <span style={{ fontWeight: 600, marginRight: 6 }}>Whole class</span>
+      <button type="button" role="radio" aria-checked={!play} className={`btn btn-sm${!play ? ' btn-primary' : ''}`} onClick={() => setClassPlay(false)}
+        title="Learn mode for the class: Learn is required Monday to Friday, 7am to 3pm. Students you put in Play one by one stay in Play.">Learn mode</button>
+      <button type="button" role="radio" aria-checked={play} className={`btn btn-sm${play ? ' btn-primary' : ''}`} onClick={() => setClassPlay(true)}
+        title="Play mode for every student for the rest of today: games run with no questions and no Fur Tokens.">Play mode</button>
     </div>
   );
 }
@@ -88,7 +108,7 @@ export function ModeSwitch({ studentId, name }: { studentId: string; name: strin
 export function PauseButton({ studentId, name }: { studentId: string; name: string }) {
   const paused = useAssignmentsPaused(studentId);
   return (
-    <button className={`btn btn-sm${paused ? ' btn-primary' : ''}`} title={paused ? `${name}'s assignments are paused. Click to turn them back on.` : `Pause all of ${name}'s current assignments so they can just play.`} onClick={() => setAssignmentsPaused(studentId, !paused)}>
+    <button className={`btn btn-sm${paused ? ' btn-primary' : ''}`} title={paused ? `${name}'s assignments are paused. Click to turn them back on.` : `Pause all of ${name}'s current assignments. Games still ask Learn mode questions; use Play mode to turn questions off.`} onClick={() => setAssignmentsPaused(studentId, !paused)}>
       <TeacherIcon name={paused ? 'play' : 'pause'} size={16} />{paused ? 'Resume assignments' : 'Pause assignments'}
     </button>
   );

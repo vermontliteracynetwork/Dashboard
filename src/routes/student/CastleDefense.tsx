@@ -696,9 +696,6 @@ export default function CastleDefense() {
           <button className="bakery-back-btn" onClick={() => back.go()}>
             <Icon name="arrowLeft" size={16} fallback="⬅️" /> {backLabel}
           </button>
-          <button className="bakery-gear-btn" onClick={() => setShowSourcePanel(true)} aria-label="Question settings">
-            <Icon name="settingsAlt" size={20} fallback="⚙️" />
-          </button>
 
           <div className="bakery-menu">
             <div className="bakery-menu-card">

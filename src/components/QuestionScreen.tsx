@@ -15,10 +15,10 @@ import { Calculator, HighlightableText, Scratchpad, TEXT_SIZES } from './Questio
 import ZoomableImage from './ZoomableImage';
 import { keyOfQuestion, recordAnswer } from '../lib/questionMastery';
 import { openCheckOnPet } from './CheckOnPet';
+import HelpOverlay from './HelpOverlay';
 import { currentGameName, logQuestion } from '../lib/questionLog';
-
-// Quick misses (under 3 seconds since the question or the last try), across questions.
-const FAST_MISSES: number[] = [];
+import { clearPendingQuestion, FAST_AFTER_UNLOCK_MS, logIntegrity, noteAnswer, readLockMs, savePendingQuestion, usePause, usePendingQuestion, type PendingQuestion } from '../lib/questionIntegrity';
+import { serverNow } from '../lib/serverClock';
 
 // Shared "question screen" UI — direct teacher instruction: a single visual
 // design (approved through several mockup rounds) for every question-set-
@@ -107,11 +107,16 @@ export interface QuestionScreenProps {
   // Build Queue 482: a game's own counter in the top bar instead of "N of M answered correctly" (the Restaurant's cash
   // register multiplier).
   topSlot?: React.ReactNode;
+  // V2 (Build Queue 986): a teacher's own preview keeps the close button and is not saved or counted.
+  teacherPreview?: boolean;
 }
 
 const LETTERS = 'ABCDEFGHIJ';
 const CORRECT_PAUSE_MS = 900;
-const READ_FIRST_MS = 3000; // Build Queue 241: answers wait 3 seconds so the question gets read first
+// Build Queue 241: answers wait so the question gets read first. V2 (Build Queue 986): 3 to 9 seconds, longer for longer
+// questions (readLockMs in src/lib/questionIntegrity.ts).
+// V2: after a miss the right answer shows and is read aloud for 3 seconds, then the next question comes.
+const SHOW_RIGHT_MS = 3000;
 // Build Queue 527: a question's picture shows full size over the question for 3 seconds first; the reading wait starts after.
 const PIC_FIRST_MS = 3000;
 
@@ -146,6 +151,7 @@ const TOOL_ICON = {
   pad: tIco(<><path d="M5 4h10l4 4v12H5z" /><path d="M15 4v4h4" /><path d="M8 13l3-3 4 4-3 3H8z" /></>),
   size: tIco(<><path d="M3 19l5-13 5 13M4.8 15h6.4" /><path d="M14 19l3.5-8 3.5 8M15.2 16.5h4.6" /></>),
   mark: tIco(<><path d="M14.5 4.5l5 5L10 19H5v-5z" /><path d="M4 21h16" stroke="#f5c400" strokeWidth="3" /></>),
+  help: tIco(<><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14" /><path d="M12 17h.01" strokeWidth="2.6" /></>),
   rest: tIco(<><path d="M5 11h12a3 3 0 0 1 0 6h-1a5 5 0 0 1-5 3H9a4 4 0 0 1-4-4z" /><path d="M17 12.5h1a1.5 1.5 0 0 1 0 3" /><path d="M9 4c0 1.5 1.5 1.5 1.5 3M12.5 4c0 1.5 1.5 1.5 1.5 3" /></>),
 };
 
@@ -172,7 +178,17 @@ function QuestionScreenInner({
   plain = false,
   playerName,
   topSlot,
+  teacherPreview = false,
 }: QuestionScreenProps) {
+  const sid = useStore((st) => (!teacherPreview && st.role === 'student' ? st.currentStudentId : null));
+  const pause = usePause(sid);
+  const answered = useRef(false);
+  // V2 (Build Queue 986, plan section 4.2): the Skip Question Pass. It shows when the student owns one; the first tap
+  // asks, the second uses it. A skipped question counts as skipped, never as right, and a new question comes.
+  const skipPasses = useStore((st) => (sid ? st.students.find((x) => x.id === sid)?.skipTokens ?? 0 : 0));
+  const [skipArmed, setSkipArmed] = useState(false);
+  // V2: with no close button, Help is in the toolbox so a student can always reach their teacher.
+  const [showHelp, setShowHelp] = useState(false);
   // Build Queue 291: the speaker reads the symbol sentence too, as the student has it so far.
   const sentenceRef = useRef('');
   const qKey = typed ? typed.id : prompt;
@@ -245,10 +261,14 @@ function QuestionScreenInner({
     setAnsweredCorrectly(false);
     setShowExitConfirm(false);
     setMarked(new Set());
+    setSkipArmed(false);
     const lead = imageUrl && typed?.kind !== 'symbol' ? PIC_FIRST_MS : 0;
     // Build Queue 596 (her words: "dont have a time out period before the question appears for the symbolic grammar
     // questions"): a symbol sentence is ready to answer right away.
-    const readMs = typed?.kind === 'symbol' ? 0 : READ_FIRST_MS;
+    const readMs = typed?.kind === 'symbol' ? 0 : readLockMs(prompt, choices);
+    // V2: the open question is saved on the student until it is answered, so leaving or reloading cannot drop it.
+    answered.current = false;
+    if (sid) savePendingQuestion(sid, { prompt, choices, correctIndex, imageUrl, imageAlt, typed, game: currentGameName(whoLabel) });
     shownAt.current = Date.now() + lead + readMs;
     if (advanceTimer.current) window.clearTimeout(advanceTimer.current);
     closeLog('skipped');
@@ -266,13 +286,21 @@ function QuestionScreenInner({
     if (advanceTimer.current) window.clearTimeout(advanceTimer.current);
     if (readTimer.current) window.clearTimeout(readTimer.current);
     if (picTimer.current) window.clearTimeout(picTimer.current);
+    if (sid && !answered.current) logIntegrity(sid, 'left', { game: currentGameName(whoLabel), prompt });
     closeLog('left');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleChoice = (i: number, said?: string) => {
     // Any answer already given locks the question: a later tap on the right answer never counts.
-    if (answeredCorrectly || feedback === 'wrong' || reading) return;
+    if (answeredCorrectly || feedback === 'wrong' || reading || pause) return;
+    const right = i === correctIndex;
+    // V2: one answer per question; it is no longer open, and too fast or too many misses in a row pause the game.
+    answered.current = true;
+    if (sid) {
+      clearPendingQuestion(sid);
+      noteAnswer(sid, right, Date.now() - shownAt.current < FAST_AFTER_UNLOCK_MS, currentGameName(whoLabel), prompt);
+    }
     if (qlog.current && !qlog.current.done) qlog.current.tries.push(said ?? choices[i] ?? String(i));
     // Build Queue 505: the answer counts toward how often this question comes back (missed ones come back more).
     recordAnswer(keyOfQuestion({ prompt, typed }), i === correctIndex, choices[i]);
@@ -289,18 +317,11 @@ function QuestionScreenInner({
     } else {
       setWrongIndices((prev) => new Set(prev).add(i));
       setFeedback('wrong');
-      // Her spec: a student answering in 2 to 3 seconds and missing again and again is guessing,
-      // not reading. Four quick misses within 90 seconds opens "Check on your pet".
-      const now = Date.now();
-      if (now - shownAt.current < 3000) {
-        FAST_MISSES.push(now);
-        while (FAST_MISSES.length && now - FAST_MISSES[0] > 90000) FAST_MISSES.shift();
-        if (FAST_MISSES.length >= 4) { FAST_MISSES.length = 0; openCheckOnPet('spam'); }
-      }
-      shownAt.current = now;
       onWrongAnswer?.(choices[i]);
-      // Build Queue 263: mark it wrong and move on to the next question by itself.
-      if (onSkip) advanceTimer.current = window.setTimeout(() => onSkip(), 1400);
+      // V2 (plan section 7, rule 2): the right answer shows and is read aloud for 3 seconds, then the next question
+      // comes by itself (this replaces Build Queue 263's "never show the right answer").
+      if (!typed && choices[correctIndex]) speak(`The right answer is ${choices[correctIndex]}.`, ttsSettings, undefined, voice);
+      if (onSkip) advanceTimer.current = window.setTimeout(() => onSkip(), SHOW_RIGHT_MS);
     }
   };
 
@@ -331,7 +352,7 @@ function QuestionScreenInner({
           padding: '0 32px',
         }}
       >
-        <button
+        {teacherPreview ? <button
           type="button"
           aria-label="Close"
           title="Close"
@@ -350,7 +371,7 @@ function QuestionScreenInner({
           }}
         >
           ✕
-        </button>
+        </button> : <span style={{ width: 44, flex: '0 0 auto' }} aria-hidden />}
         {playerName && <b style={{ fontSize: 20, fontWeight: 800, color: '#3A342A', marginLeft: 12, marginRight: 'auto', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '30vw' }}>{playerName}</b>}
 
         {topSlot ?? <ProgressPips done={done} total={total} />}
@@ -398,6 +419,7 @@ function QuestionScreenInner({
                 { icon: '🖍️', svg: TOOL_ICON.mark, label: highlightOn ? 'Highlight: on' : 'Highlight', active: highlightOn, onClick: () => { setHighlightOn((v) => !v); setShowToolbox(false); } },
                 // Pets v2 (her spec): "Questions set function needs to have a break in the tools".
                 { icon: '🐾', svg: TOOL_ICON.rest, label: 'Take a break', active: false, onClick: () => { setShowToolbox(false); openCheckOnPet('break'); } },
+                ...(sid ? [{ icon: '🙋', svg: TOOL_ICON.help, label: 'I need my teacher', active: false, onClick: () => { setShowToolbox(false); setShowHelp(true); } }] : []),
               ].map((tool) => (
                 <button
                   key={tool.icon}
@@ -557,7 +579,7 @@ function QuestionScreenInner({
               const isCorrectPick = answeredCorrectly && origIdx === correctIndex;
               // After a wrong pick the right answer is shown (outlined, locked), so the student still learns it.
               // Build Queue 263: the right answer is never shown after a miss (no outline, no message).
-              const showRight = false;
+              const showRight = feedback === 'wrong' && !typed && origIdx === correctIndex;
               const bg = reading ? '#F5EFE3' : isCorrectPick ? '#E7F7EE' : isWrong ? '#FDEBEA' : '#fff';
               const border = reading ? '#F5EFE3' : isCorrectPick || showRight ? '#8FD3AE' : isWrong ? '#F3B7B0' : '#F2E8D6';
               return (
@@ -605,6 +627,23 @@ function QuestionScreenInner({
             })}
           </div>
 
+          {sid && onSkip && skipPasses > 0 && !feedback && !reading && !pause && (
+            <button type="button" className="qs-skip-pass"
+              onClick={() => {
+                if (!skipArmed) { setSkipArmed(true); return; }
+                const st = useStore.getState(); const me = st.students.find((x) => x.id === sid);
+                if (!me || me.skipTokens <= 0) return;
+                st.updateStudent(sid, { skipTokens: me.skipTokens - 1 });
+                answered.current = true;
+                clearPendingQuestion(sid);
+                logIntegrity(sid, 'skipped', { game: currentGameName(whoLabel), prompt });
+                closeLog('skipped');
+                onSkip();
+              }}
+              style={{ alignSelf: 'center', minHeight: 48, padding: '0 22px', borderRadius: 999, border: '2px solid #C9B8FF', background: skipArmed ? '#EFE4FF' : '#fff', color: '#2B1452', fontWeight: 700, fontSize: 16, cursor: 'pointer', touchAction: 'manipulation' }}>
+              {skipArmed ? `Tap again to use 1 Skip Pass (you have ${skipPasses})` : `Skip this question (${skipPasses} Skip Pass${skipPasses === 1 ? '' : 'es'})`}
+            </button>
+          )}
           {feedback && (
             <div
               style={{
@@ -616,7 +655,7 @@ function QuestionScreenInner({
                 color: feedback === 'correct' ? '#1F6B45' : '#9C3A35',
               }}
             >
-              {feedback === 'correct' ? `${plain ? '' : '✅ '}Correct! Nice work.` : `${plain ? '' : '❌ '}Not quite. On to the next one.`}
+              {feedback === 'correct' ? `${plain ? '' : '✅ '}Correct! Nice work.` : (!typed && choices[correctIndex] ? `Not quite. The right answer is ${choices[correctIndex]}.` : 'Not quite. On to the next one.')}
             </div>
           )}
 
@@ -755,6 +794,8 @@ function QuestionScreenInner({
           </div>
         </div>
       )}
+      {showHelp && sid && <HelpOverlay studentId={sid} aboveLock onClose={() => setShowHelp(false)} />}
+      {pause && <SlowDown until={pause.until} why={pause.why} tts={ttsSettings} />}
       {hint && <HintCard text={hint} qKey={qKey} />}
       {picFirst && imageUrl && (
         <div className="qs-pic-first" role="img" aria-label={imageAlt || 'The picture for this question'}>
@@ -765,12 +806,53 @@ function QuestionScreenInner({
   );
 }
 
+// V2 (Build Queue 986): the 30 second "let's slow down" break. It covers the question and cannot be closed.
+function SlowDown({ until, why, tts }: { until: number; why: 'fast' | 'miss'; tts?: TTSSettings }) {
+  const left = Math.max(0, Math.ceil((until - serverNow().getTime()) / 1000));
+  const line = why === 'fast'
+    ? "Let's slow down. Those answers came very fast. Take a breath, and read each question all the way through."
+    : "Let's slow down. That was a tricky run. Take a breath. Your teacher knows, and you can keep going in a moment.";
+  useEffect(() => { speak(line, tts); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Let's slow down" style={{ position: 'absolute', inset: 0, zIndex: 220, display: 'grid', placeItems: 'center', background: 'rgba(46,42,36,0.6)', padding: 20 }}>
+      <div style={{ background: '#fff', borderRadius: 24, padding: '28px 32px', maxWidth: 460, textAlign: 'center', display: 'grid', gap: 14, justifyItems: 'center', fontFamily: "'Lexend', system-ui, sans-serif" }}>
+        <h2 style={{ margin: 0, fontFamily: "'Baloo 2', sans-serif", fontSize: 28, color: '#3A342A' }}>Let's slow down</h2>
+        <div className="breathe-circle" />
+        <p style={{ margin: 0, fontSize: 18, color: '#3A342A', lineHeight: 1.45 }}>{line}</p>
+        <b style={{ fontSize: 22, color: '#2E7BB8' }}>{left} seconds</b>
+        <button type="button" onClick={() => speak(line, tts)} style={{ minHeight: 48, padding: '0 20px', borderRadius: 999, border: '2px solid #BFDDF5', background: '#F2F9FF', color: '#2E7BB8', fontWeight: 700, fontSize: 16 }}>🔊 Listen</button>
+      </div>
+    </div>
+  );
+}
+
+// V2 (Build Queue 986): a question the student left (closed the game, reloaded, switched apps) comes back first, before
+// the game's own question. One answer clears it either way.
+function WithPending(props: QuestionScreenProps) {
+  const sid = useStore((st) => (st.role === 'student' ? st.currentStudentId : null));
+  const pending = usePendingQuestion(sid);
+  const [first, setFirst] = useState<PendingQuestion | null>(() => {
+    if (!pending) return null;
+    const key = pending.typed ? pending.typed.id : pending.prompt;
+    return key === (props.typed ? props.typed.id : props.prompt) ? null : pending;
+  });
+  if (!first) return <QuestionScreenInner {...props} />;
+  const done = () => setFirst(null);
+  return (
+    <QuestionScreenInner {...props}
+      prompt={first.prompt} choices={first.choices} correctIndex={first.correctIndex} imageUrl={first.imageUrl} imageAlt={first.imageAlt} typed={first.typed}
+      whoLabel={first.game ? `Finish this question from ${first.game} first` : 'Finish this question first'}
+      onCorrectAnswer={done} onSkip={done} onWrongAnswer={undefined} />
+  );
+}
+
 // Play mode (Build Queue 645): while a game is open in Play mode, its question breaks do not ask anything; the game
 // carries on as if the break were done (and payForAnswers pays nothing, see src/lib/learnPlay.tsx).
 export default function QuestionScreen(props: QuestionScreenProps) {
-  const [skip] = useState(playModeOn);
+  const [skip] = useState(() => !props.teacherPreview && playModeOn());
   const go = useRef(props.onCorrectAnswer); go.current = props.onCorrectAnswer;
   useEffect(() => { if (!skip) return; const t = window.setTimeout(() => go.current?.(), 300); return () => window.clearTimeout(t); }, [skip]);
   if (skip) return null;
-  return <QuestionScreenInner {...props} />;
+  if (props.teacherPreview) return <QuestionScreenInner {...props} />;
+  return <WithPending {...props} />;
 }

@@ -81,7 +81,7 @@ export default function GamesHub() {
     { title: 'New', games: fresh },
     ...SHELVES.map((sh) => ({ title: sh.title, games: sh.ids.map(byId).filter((g): g is NativeGameCard => !!g) })),
   ].filter((sh) => sh.games.length > 0);
-  // Build Queue 926: an adaptive assignment counts every answer in its own run
+  // Build Queue 926: an adaptive assignment counts in its own run (V2: right answers only)
   const done = !anyGame ? 0 : anyGame.task.adaptive ? adaptiveRunAnswered(student!.id, anyGame.task.id) : gameplayProgress(progress[student!.id]?.[anyGame.subject]?.quizState?.[anyGame.task.id]);
 
   return (

@@ -2,8 +2,8 @@
 // picks Cinema, Music or the Arcade on the break choice board, the teacher
 // sets 3 to 10 minutes, and a movable timer ring follows the student around
 // the app. When it ends the ring rings and brings them back to the check-in,
-// right at the next question. While a break runs, every Arcade game is in
-// Play mode (no questions).
+// right at the next question. V2 (Build Queue 986): a break no longer turns
+// games to Play mode; games keep their Learn mode questions.
 import { useSyncExternalStore } from 'react';
 
 export type BreakChoice = 'cinema' | 'music' | 'arcade' | 'gameBuilder';

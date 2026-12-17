@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBack } from '../../lib/navTrail';
 import LeaveButton from '../../components/LeaveButton';
+import { GAME_STANDARD } from '../../lib/gameStandard';
 import { useAsk } from '../../games/mini/useAsk';
 import { speak } from '../../components/ReadAloud';
 import { playCheer } from '../../lib/petSounds';
@@ -170,12 +171,8 @@ export default function MergeEm() {
   const [wide, setWide] = useState(false);
   // Question breaks on a timer (619, her rule): how many questions (1 to 10, default 1) after how many seconds of
   // play (10 to 60 in steps of 5, default 30). The clock only runs during play, never on a menu or pop up.
-  const setKey = `mergeem-settings:${studentId}`;
-  const [qset, setQset] = useState<{ per: number; secs: number }>(() => {
-    try { const v = JSON.parse(localStorage.getItem(setKey) ?? 'null'); if (v && v.per >= 1 && v.per <= 10 && v.secs >= 10 && v.secs <= 60) return v; } catch { /* defaults */ }
-    return { per: 1, secs: 30 };
-  });
-  const saveQset = (v: { per: number; secs: number }) => { setQset(v); try { localStorage.setItem(setKey, JSON.stringify(v)); } catch { /* fine */ } };
+  // V2 (Build Queue 986, plan section 6): fixed at the game standard, not a student setting.
+  const qset = { per: GAME_STANDARD.mergeEmPer as number, secs: GAME_STANDARD.mergeEmEverySec as number };
   const [started, setStarted] = useState(false);
   const [gear, setGear] = useState(false);
   const [left, setLeft] = useState(qset.secs);
@@ -437,7 +434,7 @@ export default function MergeEm() {
     setMode(null);
     sfx.beep();
     ask(qset.per === 1 ? 'Question break! Answer, then back to merging.' : `Question break! ${qset.per} questions, then back to merging.`, () => {
-      for (let i = 0; i < qset.per; i++) recordStreakCorrect(student.id);
+      // V2 (Build Queue 986, loophole 11): the question screen already counts each right answer toward the streak once.
       put({ meter: Math.min(METER_FULL - 1, gRef.current.meter + 3) });
       setUndo(null);
       setNote('Nice work! Your Power Meter went up 3. Back to merging!');
@@ -445,16 +442,7 @@ export default function MergeEm() {
   };
   const resetClock = (secs = qset.secs) => { leftRef.current = secs; setLeft(secs); };
   const sliders = (
-    <div className="me-sliders">
-      <label>
-        <span>Questions each break: <b>{qset.per}</b></span>
-        <input type="range" min={1} max={10} step={1} value={qset.per} onChange={(e) => saveQset({ ...qset, per: Number(e.target.value) })} aria-label="Questions each break" />
-      </label>
-      <label>
-        <span>A question break every <b>{qset.secs} seconds</b> of play</span>
-        <input type="range" min={10} max={60} step={5} value={qset.secs} onChange={(e) => { const secs = Number(e.target.value); saveQset({ ...qset, secs }); resetClock(secs); }} aria-label="Seconds between question breaks" />
-      </label>
-    </div>
+    <p className="round-fixed">{qset.per === 1 ? 'A question' : `${qset.per} questions`} every {qset.secs} seconds of play</p>
   );
   const pick = (id: PowerId) => {
     put({ powers: { ...gRef.current.powers, [id]: Math.min(POWER_CAP, gRef.current.powers[id] + 1) } });

@@ -2353,8 +2353,16 @@ export const useStore = create<AppState>()(
 
       completeTask: (studentId, subject, taskId) => {
         get().ensureProgress(studentId, subject);
+        // V2 (Build Queue 986, plan section 7 rule 6): a finished task never pays twice. Completing it again (Review
+        // mode) does nothing, and unchecking then re-checking it on the same day checks it off with no reward.
+        if (get().progress[studentId]?.[subject]?.completedTaskIds.includes(taskId)) return;
+        const paidOwner = `taskpaid:${studentId}`;
+        const paidRow = get().styleLooks.find((r) => r.ownerId === paidOwner)?.look as { day?: string; ids?: string[] } | undefined;
         const tasks = get().getTasks(studentId, subject);
         const today = todayISO();
+        const paidToday = paidRow?.day === today ? paidRow.ids ?? [] : [];
+        const alreadyPaid = paidToday.includes(taskId);
+        if (!alreadyPaid) get().mergeStyleRow(paidOwner, { day: today, ids: [...paidToday, taskId] });
         // A teacher can designate one activity (typically a quiz) as the
         // Final Check — completing it is what marks the subject done,
         // instead of requiring every single activity to be checked off.
@@ -2383,7 +2391,9 @@ export const useStore = create<AppState>()(
         const rewardedTask = tasks.find((t) => t.id === taskId);
         const taskLabel = rewardedTask?.title || 'Activity completed';
         const reward = rewardedTask?.reward ?? { type: 'money' as const };
-        if (reward.type === 'marketplaceItem' && reward.itemId) {
+        if (alreadyPaid) {
+          // Paid earlier today: checked off again, nothing paid.
+        } else if (reward.type === 'marketplaceItem' && reward.itemId) {
           const item = grantFreeMarketplaceItem(get, studentId, reward.itemId);
           get().recordTransaction(studentId, 0, item ? `${taskLabel}: won ${item.name}!` : taskLabel, item?.icon ?? rewardedTask?.icon ?? '🎁', 'task');
         } else if (reward.type === 'customItem') {
@@ -2398,7 +2408,7 @@ export const useStore = create<AppState>()(
 
         // lifetime completion count -> practice-makes-progress badge
         const key = `${studentId}:${taskId}`;
-        const count = (get().taskCompletionCounts[key] ?? 0) + 1;
+        const count = (get().taskCompletionCounts[key] ?? 0) + (alreadyPaid ? 0 : 1);
         set((s) => ({ taskCompletionCounts: { ...s.taskCompletionCounts, [key]: count } }));
         if (count === 3) get().awardBadge(studentId, 'practice-progress');
 

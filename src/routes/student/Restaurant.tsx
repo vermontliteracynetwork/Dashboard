@@ -244,8 +244,8 @@ const EVENTS = [
   { id: 'party', cost: 900, title: 'Birthday Party', text: 'For 5 minutes, groups ask for more pizzas and pay 50% more.', lv: 9 },
 ];
 interface QSet { closing: boolean; closingN: number; levels: boolean; levelsN: number; events: boolean; upgrades: boolean; upgradesN: number }
-// Only special events are on at first (Build Queue 470).
-const QS_DEFAULT: QSet = { closing: false, closingN: 2, levels: false, levelsN: 10, events: true, upgrades: false, upgradesN: 1 };
+// Build Queue 470 let the student pick; V2 (Build Queue 986) fixes them.
+const QS_FIXED: QSet = { closing: true, closingN: 3, levels: false, levelsN: 10, events: true, upgrades: true, upgradesN: 1 };
 const YUM = ['yum', 'yummy', 'delicious', 'satisfied', 'momma', 'mmm'] as const;
 const SND = { yum: '/sounds/restaurant/yum.mp3', yummy: '/sounds/restaurant/yummy.mp3', delicious: '/sounds/restaurant/delicious.mp3', satisfied: '/sounds/restaurant/satisfied.mp3', momma: '/sounds/restaurant/momma.mp3', mmm: '/sounds/restaurant/mmm.mp3', meh: '/sounds/restaurant/meh.mp3', bleh: '/sounds/restaurant/bleh.mp3', burn: '/sounds/restaurant/burn.mp3', stoveFlame: '/sounds/restaurant/stove-flame.mp3', lid: '/sounds/restaurant/lid.mp3', scrub: '/sounds/restaurant/scrub.mp3', chop: '/sounds/restaurant/chop-vegetable-fast.mp3', plate: '/sounds/restaurant/plate-set-down.mp3', timer: '/sounds/restaurant/kitchen-timer-ding.mp3', door: '/sounds/cupcake/cc-door-bell.mp3', cash: '/sounds/cupcake/cc-cash-register.mp3', click: '/sounds/cupcake/click.mp3', error: '/sounds/cupcake/lo-negative.mp3', level: '/sounds/cupcake/cc-jingle-perfect-order.mp3', open: '/sounds/cupcake/cc-jingle-cafe-open.mp3', report: '/sounds/cupcake/cc-jingle-day-earnings.mp3', buy: '/sounds/cupcake/lo-positive.mp3' };
 
@@ -607,7 +607,7 @@ function RestaurantGame({ which, onSwitch }: { which: Which; onSwitch: (to: Whic
         if (c.say && c.say.until < now) c.say = undefined;
       });
       G.guests = G.guests.filter((c) => !(c.state === 'leave' && !c.m.path.length));
-      if (G.open && okLv(s, 3) && !(s.qs ?? QS_DEFAULT).events && !G.event && now >= G.nextEvent) {
+      if (G.open && okLv(s, 3) && !QS_FIXED.events && !G.event && now >= G.nextEvent) {
         const pool = EVENTS.filter((e) => okLv(s, e.lv) && !(MC && e.id === 'pep'));
         setOffer(pool[Math.floor(Math.random() * pool.length)]); G.nextEvent = now + 180000;
       }
@@ -911,14 +911,16 @@ function RestaurantGame({ which, onSwitch }: { which: Which; onSwitch: (to: Whic
   };
 
   // ---- the questions (Build Queue 468f): how many, and when, is the student's own pick on the main menu ----
-  const qs: QSet = { ...QS_DEFAULT, ...(s.qs ?? {}) };
+  // V2 (Build Queue 986, plan section 6): fixed for everyone, not the student's pick: 3 questions at closing time,
+  // 1 per upgrade, 5 to start a special event.
+  const qs: QSet = QS_FIXED;
   const levelQ = qs.levels ? qs.levelsN : qs.closing ? qs.closingN : 0;
   // Upgrade questions follow the price (Build Queue 479): one question for every $10, so an $80 table is 8 questions.
   // Build Queue 485 replaced 479: every price is a multiple of $25, one question per $25, and never more than 10
   // questions; only the big upgrades (third oven, a cook, the top oven) cost $250 and 10 questions.
   // Build Queue 486 raised every price four times (the register can earn a lot), so a question now stands for $100 and
   // the counts stay what 485 set: never more than 10, and only the biggest upgrades reach 10.
-  const qFor = (cost: number) => (qs.upgrades ? Math.min(10, Math.max(1, Math.round(cost / 100))) : 0);
+  const qFor = (_cost: number) => (qs.upgrades ? qs.upgradesN : 0);
   const plural = (n: number) => `${n} question${n === 1 ? '' : 's'}`;
   // The team keeps working through the questions, and a "While you were away" report shows what they did (Build Queue
   // 492, her words: "all employees should continue working while player upgrades or answers any questions. a "whle you
@@ -1242,23 +1244,7 @@ function RestaurantGame({ which, onSwitch }: { which: Which; onSwitch: (to: Whic
             <button type="button" className="btn btn-primary btn-lg" onClick={() => { clip('click'); setPhase('play'); }}>{s.total > 0 || MC ? 'Continue my restaurant' : 'Start my restaurant'}</button>
             {ownsOther && <button type="button" className="btn btn-lg" onClick={switchTo}>{MC ? 'Go to my pizzeria' : 'Go to McYoga'}</button>}
             <h3>Settings</h3>
-            <p className="rt-small">How do you want your questions? Pick one or more.</p>
-            {/* Build Queue 470: laid out like a multiple choice question; a picked tile with a number shows its slider. */}
-            <div className="rt-qs">
-              {([
-                ['closing', 'At closing time and between levels', 'closingN', 1, 5],
-                ['levels', 'Between levels', 'levelsN', 10, 15],
-                ['events', 'To launch special events (5 questions)', null, 0, 0],
-                ['upgrades', 'At every upgrade: 1 question for every $100 (never more than 10)', null, 0, 0],
-              ] as const).map(([k, label, nk, min, max], i) => (
-                <div key={k} className="rt-q-wrap">
-                  <button type="button" className={`rt-q${qs[k] ? ' on' : ''}`} aria-pressed={qs[k]} onClick={() => { const next = { ...qs, [k]: !qs[k] }; if (!next.closing && !next.levels && !next.events && !next.upgrades) { clip('error', true); flash('Pick at least one way to get questions.'); return; } clip('click', true); s.qs = next; save(); setTick((n) => n + 1); }}>
-                    <b className="rt-q-letter">{'ABCD'[i]}</b><span>{label}</span>{qs[k] && <i className="rt-q-check" aria-hidden="true">✓</i>}
-                  </button>
-                  {nk && qs[k] && <span className="rt-q-n"><input type="range" min={min} max={max} value={qs[nk]} onChange={(e) => { s.qs = { ...qs, [nk]: Number(e.target.value) }; save(); setTick((n) => n + 1); }} aria-label={`${label}: how many questions`} /><b>{qs[nk]}</b></span>}
-                </div>
-              ))}
-            </div>
+            <p className="rt-small">In Learn mode: 3 questions at closing time, 1 question for each upgrade, and 5 questions to start a special event.</p>
             <button type="button" className={`rt-q${s.hints ? ' on' : ''}`} aria-pressed={!!s.hints} onClick={() => { s.hints = !s.hints; save(); clip('click', true); setTick((n) => n + 1); }}><b className="rt-q-letter">👆</b><span>Show the steps and where to tap{MC ? '' : ' (always on in level 1)'}</span>{s.hints && <i className="rt-q-check" aria-hidden="true">✓</i>}</button>
             <button type="button" className={`btn rt-restart${restartArmed ? ' armed' : ''}`} onClick={() => {
               if (!restartArmed) { setRestartArmed(true); return; }

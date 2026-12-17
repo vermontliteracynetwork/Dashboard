@@ -45,6 +45,7 @@ function sections(studentId: string | null, studentName: string): Section[] {
         { label: 'Question reports', to: '/teacher/question-reports', icon: 'file', on: starts('/teacher/question-reports') },
         { label: 'SEL check-ins', to: '/teacher/sel-checkins', icon: 'smile', on: starts('/teacher/sel-checkins') },
         { label: 'Provider reports', to: '/teacher/reports/provider', icon: 'users', on: starts('/teacher/reports/provider') },
+        { label: 'Question integrity', to: '/teacher/reports/integrity', icon: 'chart', on: starts('/teacher/reports/integrity') },
       ],
     },
     { id: 'inbox', label: 'Inbox', icon: 'inbox', to: '/teacher/inbox', on: starts('/teacher/inbox'), subs: [] },

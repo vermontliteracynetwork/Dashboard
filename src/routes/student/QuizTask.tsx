@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { answerText, useQLog } from '../../lib/questionLog';
 import { useStore } from '../../store/store';
+import { readLockMs } from '../../lib/questionIntegrity';
 import ReadAloud, { speak } from '../../components/ReadAloud';
 import { isCloseEnoughAnswer } from '../../lib/answerMatch';
 import SubjectProgressBar from '../../components/SubjectProgressBar';
@@ -104,8 +105,22 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
   const state = progress[student.id]?.[subject]?.quizState?.[task.id];
   const questions = task.quiz?.questions ?? [];
   const total = questions.length;
-  const activeId = state?.remainingIds[0];
+  // V2 (Build Queue 986, plan section 7 rules 2 and 4): an answer is saved the moment it is tapped (leaving before Next
+  // can no longer erase a miss). The answered question stays on screen until Next, and answers wait for the question
+  // to be read first.
+  const [frozenId, setFrozenId] = useState<string | null>(null);
+  const activeId = frozenId ?? state?.remainingIds[0];
   const activeQ = questions.find((q) => q.id === activeId);
+  const [reading, setReading] = useState(true);
+  useEffect(() => {
+    if (!activeQ) return;
+    const words = [activeQ.prompt, ...(activeQ.kind === 'mc' ? activeQ.choices : [])].join(' ');
+    const ms = activeQ.kind === 'symbol' ? 0 : readLockMs(words, []);
+    setReading(ms > 0);
+    const t = window.setTimeout(() => setReading(false), ms);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeQ?.id]);
   // Every question for the teacher's Question reports (2026-10-14).
   const qlog = useQLog(`${task.title}`);
   useEffect(() => { if (activeQ) qlog.show(activeQ.prompt, answerText(activeQ as Parameters<typeof answerText>[0])); // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,7 +188,19 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
     );
   }
 
-  const submitAnswer = (correct: boolean, overrideConfirmed = false, said?: string) => { qlog.tap(said ?? (correct ? answerText(activeQ as Parameters<typeof answerText>[0]) || 'right' : 'wrong'), correct); overrideRef.current = overrideConfirmed; setPendingCorrect(correct); };
+  const submitAnswer = (correct: boolean, overrideConfirmed = false, said?: string) => {
+    if (pendingCorrect !== null || submittingRef.current) return;
+    submittingRef.current = true;
+    qlog.tap(said ?? (correct ? answerText(activeQ as Parameters<typeof answerText>[0]) || 'right' : 'wrong'), correct);
+    setFrozenId(activeQ.id);
+    setPendingCorrect(correct);
+    try {
+      submitQuizAnswer(student.id, subject, task, activeQ.id, correct, overrideConfirmed);
+    } catch (err) {
+      console.error('submitQuizAnswer failed', err);
+    }
+    submittingRef.current = false;
+  };
 
   // Claudia's quiz-mode audit: the prompt was read-aloud-able but the
   // answer choices themselves never were — for a non/emerging-reader
@@ -192,19 +219,10 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
   };
 
   const goNext = () => {
-    if (pendingCorrect === null || submittingRef.current) return;
-    submittingRef.current = true;
-    // The local "move to the next question" reset must never get skipped —
-    // if recording the answer throws for any reason, the student would
-    // otherwise be stuck staring at an already-answered question with a
-    // button that looks like it does nothing.
-    try {
-      submitQuizAnswer(student.id, subject, task, activeQ.id, pendingCorrect, overrideRef.current);
-    } catch (err) {
-      console.error('submitQuizAnswer failed', err);
-    }
+    if (pendingCorrect === null) return;
+    // The answer was already saved when it was tapped; Next only moves on.
     overrideRef.current = false;
-    submittingRef.current = false;
+    setFrozenId(null);
     setPendingCorrect(null);
     setPicked(null);
     setFillValue('');
@@ -280,7 +298,7 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
                 <button
                   key={origIdx}
                   className={`btn btn-lg ${picked === origIdx ? (origIdx === activeQ.correctIndex ? 'btn-success' : 'btn-danger') : ''}`}
-                  disabled={answered}
+                  disabled={answered || reading}
                   onClick={() => {
                     setPicked(origIdx);
                     submitAnswer(origIdx === activeQ.correctIndex, false, activeQ.choices[origIdx]);
@@ -302,14 +320,14 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
           )}
 
           {activeQ.kind === 'speak' && (
-            <SpeakAnswer key={activeQ.id} q={activeQ} disabled={answered} onResult={(c, o) => submitAnswer(c, o)} />
+            <SpeakAnswer key={activeQ.id} q={activeQ} disabled={answered || reading} onResult={(c, o) => submitAnswer(c, o)} />
           )}
 
           {activeQ.kind === 'symbol' && (
             <SymbolSentenceAnswer key={activeQ.id} q={activeQ} disabled={answered} tts={student.ttsSettings} onResult={(c, said) => submitAnswer(c, false, said)} />
           )}
           {activeQ.kind === 'madlib' && (
-            <MadLibAnswer key={activeQ.id} q={activeQ} disabled={answered} tts={student.ttsSettings} onResult={(c, said) => submitAnswer(c, false, said)} />
+            <MadLibAnswer key={activeQ.id} q={activeQ} disabled={answered || reading} tts={student.ttsSettings} onResult={(c, said) => submitAnswer(c, false, said)} />
           )}
 
           {activeQ.kind === 'fill' && (
@@ -320,7 +338,7 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
                     <button
                       key={w}
                       className={`btn btn-lg ${usedWords.includes(w) ? (w.trim().toLowerCase() === activeQ.answer.trim().toLowerCase() ? 'btn-success' : 'btn-danger') : ''}`}
-                      disabled={answered}
+                      disabled={answered || reading}
                       onClick={() => {
                         setUsedWords([w]);
                         setFillValue(w);
@@ -343,11 +361,11 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
                     value={fillValue}
                     onChange={(e) => setFillValue(e.target.value)}
                     placeholder="Type your answer"
-                    disabled={answered}
+                    disabled={answered || reading}
                   />
                   <button
                     className="btn btn-primary"
-                    disabled={answered || !fillValue.trim()}
+                    disabled={answered || reading || !fillValue.trim()}
                     onClick={() => submitAnswer(isCloseEnoughAnswer(fillValue, activeQ.answer), false, fillValue)}
                   >
                     Check
@@ -360,7 +378,8 @@ export default function QuizTask({ student, subject, task, onDone, onExit }: Pro
 
           {answered && (
             <button className="btn btn-primary btn-lg pulse-cta" onClick={goNext} style={{ marginTop: 8 }}>
-              {remainingCount <= 1 ? 'Finish' : 'Next Question'}
+              {/* V2: the answer is already saved, so the count here is what is left after it. */}
+              {remainingCount === 0 ? 'Finish' : 'Next Question'}
             </button>
           )}
         </div>

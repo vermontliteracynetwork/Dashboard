@@ -32,7 +32,7 @@ export default function SymbolMock() {
     const q = variant(v);
     return (
       <>
-        <QuestionScreen prompt={q.prompt} choices={[]} correctIndex={-1} done={0} total={5} typed={q} onCorrectAnswer={() => setRes('right')} onWrongAnswer={() => setRes('wrong')} onExit={() => setRes('exit')} />
+        <QuestionScreen teacherPreview prompt={q.prompt} choices={[]} correctIndex={-1} done={0} total={5} typed={q} onCorrectAnswer={() => setRes('right')} onWrongAnswer={() => setRes('wrong')} onExit={() => setRes('exit')} />
         <p id="res" style={{ position: 'fixed', bottom: 0, left: 0, zIndex: 999 }}>{res}</p>
       </>
     );
