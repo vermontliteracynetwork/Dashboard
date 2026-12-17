@@ -15,6 +15,6 @@ export default function StudentStyle() {
   const back = useBack();
   const backTo = back.path;
   if (!hydrated) return <div className="center-screen"><p>Loading Style…</p></div>;
-  if (!studentId || !released) return <Navigate to="/world/town" replace />;
+  if (!studentId || !released) return <Navigate to="/student/home" replace />;
   return <StyleRoomView owner={studentId} studentMode backTo={backTo} />;
 }

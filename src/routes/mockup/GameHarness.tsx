@@ -5,33 +5,25 @@ import { useStore } from '../../store/store';
 // MOCK-UP ONLY (Build Queue 207 iPad check): opens one game with a throwaway test student and no login, so its
 // layout can be checked at iPad sizes. Never linked from the app.
 const GAMES: Record<string, LazyExoticComponent<ComponentType>> = {
-  'fishing-dock': lazy(() => import('../student/FishingDock')),
-  bakery: lazy(() => import('../student/BakeryMatch3')),
   'bubble-shooter': lazy(() => import('../student/BubbleShooter')),
   'shape-dash': lazy(() => import('../student/ShapeDash')),
   alchemy: lazy(() => import('../student/Alchemy')),
   'quiz-mode': lazy(() => import('../student/QuizMode')),
   'castle-defense': lazy(() => import('../student/CastleDefense')),
-  'space-bowling': lazy(() => import('../student/SpaceBowling')),
   chess: lazy(() => import('../student/SlimeChess')),
-  gym: lazy(() => import('../student/BuffDogeGym')),
-  'pet-show': lazy(() => import('../student/PetShowRing')),
   'cupcake-tycoon': lazy(() => import('../student/IdleTycoon')),
-  crossy: lazy(() => import('../student/CrossyHopper')),
-  plinko: lazy(() => import('../student/PlinkoDrop')),
   'world-box': lazy(() => import('../student/WildMeasures')),
   'word-search': lazy(() => import('../student/WordSearch')),
-  'memory-match': lazy(() => import('../student/MemoryMatch')),
-  'gem-mine': lazy(() => import('../student/GemMine')),
-  lighthouse: lazy(() => import('../student/LighthouseSignal')),
-  'farm-grow': lazy(() => import('../student/FarmGrow')),
-  'rescue-shelter': lazy(() => import('../student/RescueShelter')),
   'farmers-market': lazy(() => import('../student/FarmersMarket')),
   supernature: lazy(() => import('../student/Supernature')),
-  'grammar-gus': lazy(() => import('../../games/grammarGus/ui/GusWorkboard')),
   diary: lazy(() => import('../student/Diary')),
   restaurant: lazy(() => import('../student/Restaurant')),
   'sky-slap': lazy(() => import('../student/SkySlap')),
+  // Student screens for V2 browser checks (no live data needed).
+  home: lazy(() => import('../student/StudentHome')),
+  arcade: lazy(() => import('../student/GamesHub')),
+  'pet-finder': lazy(() => import('../student/PetFinder')),
+  marketplace: lazy(() => import('../../components/Marketplace')),
 };
 
 // Mock-up only: lets a browser test seed saves (for example a Restaurant that already owns McYoga).

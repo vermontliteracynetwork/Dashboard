@@ -4,7 +4,6 @@ import MusicManager from './MusicManager';
 import TeacherNav from '../../components/TeacherNav';
 import GameTabs from './GameTabs';
 import EconomySettingsPanel from './EconomySettingsPanel';
-import GusSettingsPanel from '../../games/grammarGus/ui/GusSettingsPanel';
 
 // A dedicated home for pure play-for-fun content — direct teacher
 // request, splitting this out of Activities (which is academic tasks/
@@ -22,7 +21,6 @@ export default function GameManager() {
 
         <EconomySettingsPanel />
 
-        <GusSettingsPanel />
 
         <CinemaVideosManager />
 

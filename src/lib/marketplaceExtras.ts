@@ -16,6 +16,7 @@ const PRIZES_SEED = 'irl-prizes-2026-10-08';
 // Teacher 2026-10-08, the same day: "remove all IRL prizes from marketplace. keep category but remove all that you added".
 const PRIZES_REMOVED = 'irl-prizes-removed-2026-10-08';
 const HOME_SEED = 'home-items-2026-10-08';
+const FURNITURE_REMOVED = 'furniture-removed-v2-2026-12-17';
 // Teacher 2026-10-09: "remove all current real world prizes. they are not applicable to me. only add
 // minecraft coin redeeming to start". Every prize already in the shop (hers too) is removed once, then
 // the five Minecoin redeeming prizes go in. Her rate: $10 in game = $1 USD.
@@ -44,26 +45,6 @@ export const IRL_PRIZES: Seed[] = [
   prize('lunch', 'Lunch with the teacher', '🥪', 30, 'Eat lunch with your teacher.'),
 ];
 
-// The free Home Room starters (HomeRoom.tsx STARTER_ITEMS) are never sold.
-const FREE_HOME_MODELS = new Set(['couch-medium1', 'bed-single', 'kitchen-cabinet1', 'houseplant-1', 'window-large1']);
-const BIG = /bed|couch|sofa|bathtub|shower|table|desk|wardrobe|closet|fridge|stove|oven|piano|bookshelf|bunk|dresser/i;
-const MEDIUM = /chair|cabinet|shelf|lamp|tv|television|sink|toilet|counter|rug|mirror|stool|bench/i;
-const ROOMS = ['bathroom', 'kitchen', 'bedroom', 'living', 'office', 'dining'];
-export function homeSeedsFrom(assets: { path: string; label: string; category: string }[]): Seed[] {
-  return assets
-    .filter((a) => a.category === 'interior' && a.path.endsWith('.glb'))
-    .map((a) => ({ a, name: a.path.split('/').pop()!.replace(/\.glb$/, '') }))
-    .filter(({ name }) => !FREE_HOME_MODELS.has(name))
-    .map(({ a, name }) => {
-      const dollars = BIG.test(name) ? 20 : MEDIUM.test(name) ? 10 : 5;
-      const room = ROOMS.find((r) => name.startsWith(r));
-      return {
-        id: `home-${name}`, kind: 'furniture' as const, name: a.label, icon: `/world/thumbnails/interior_${name}.png`,
-        price: dollars * 100, category: 'Home', tags: room ? [room] : [], modelPath: a.path,
-      };
-    });
-}
-
 export async function seedMarketplaceExtras(): Promise<void> {
   const s = useStore.getState();
   const done = ((s.styleLooks.find((r) => r.ownerId === SEEDS_OWNER)?.look as { done?: string[] } | undefined)?.done) ?? [];
@@ -84,15 +65,11 @@ export async function seedMarketplaceExtras(): Promise<void> {
     add.push(...MINECOIN_PRIZES);
     nowDone.push(MINECOIN_SEED);
   }
-  if (!done.includes(HOME_SEED)) {
-    try {
-      const res = await fetch('/world/asset-manifest.json');
-      const manifest = (await res.json()) as { assets?: { path: string; label: string; category: string }[] };
-      // Skip any model the teacher already sells as a home item.
-      const sold = new Set(useStore.getState().marketplaceItems.filter((it) => it.kind === 'furniture').map((it) => it.modelPath));
-      add.push(...homeSeedsFrom(manifest.assets ?? []).filter((it) => !sold.has(it.modelPath)));
-      nowDone.push(HOME_SEED);
-    } catch { /* try again next time the app loads */ }
+  // V2 Phase 1 (Build Queue 976): homes are gone, so home furniture is no longer seeded and is taken out of the shop once.
+  if (!done.includes(HOME_SEED)) nowDone.push(HOME_SEED);
+  if (!done.includes(FURNITURE_REMOVED)) {
+    for (const it of s.marketplaceItems) if (it.kind === 'furniture') s.deleteMarketplaceItem(it.id);
+    nowDone.push(FURNITURE_REMOVED);
   }
   if (nowDone.length === done.length) return;
   const now = new Date().toISOString();

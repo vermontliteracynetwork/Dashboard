@@ -31,18 +31,14 @@ export const WIDGETS: WidgetDef[] = [
   { key: 'clock', kind: 'clock', name: 'Clock', note: 'Tap to move the hands', group: 'Apps', size: 'm' },
   { key: 'day', kind: 'day', name: 'My day', note: 'My calendar and day plan', group: 'Apps', size: 'l' },
   { key: 'diary', kind: 'diary', name: 'My diary', note: 'With what is on my day plan', group: 'Apps', route: '/student/diary', size: 'm' },
-  app('town', 'Town Square', 'Go to the town', { route: '/world/town', icon: '🌳' }),
   app('market', 'Marketplace', 'Shop with my coins', { route: '/student/marketplace', icon: '🛍️' }),
   { key: 'bank', kind: 'bank', name: 'Piggy Bank', note: 'My money and its chart', group: 'Apps', route: '/student/piggy-bank', size: 'm' },
   { key: 'arcade', kind: 'arcade', name: 'Arcade', note: 'All my games', group: 'Apps', route: '/student/games', size: 'm' },
   app('builder', 'Game Builder', 'Make my own games', { route: '/student/game-builder', icon: '🕹️' }),
   app('ecards', 'E-Cards', 'Make cards for family and friends', { route: '/student/ecards', icon: '💌' }),
-  app('gus', 'Grammar Gus', 'The grammar machine', { route: '/student/grammar-gus', icon: '🧪' }),
-  app('library', 'Library', 'Read and respond', { route: '/student/library', icon: '📚' }),
   app('lm', 'Literacy Manipulatives', 'Build sentences', { route: '/student/grammar', img: '/literacy/symbols/noun.png' }),
   app('assess', 'Assessments', 'My assessments', { route: '/student/assessments', icon: '🧭' }),
   app('petfinder', 'Pet Finder', 'Adopt a pet', { route: '/student/pet-finder', icon: '🐾' }),
-  app('gym', "Buff Doge's Gym", 'Train my pets', { route: '/student/gym', img: '/pets/gym/doge.png' }),
   app('worldbox', 'World Box', 'Watch the Burrowbacks', { route: '/student/world-box', icon: '📏' }),
   app('feelings', 'Feelings', 'Check in', { route: '/student/feelings', icon: '🎡' }),
   app('supernature', 'Supernature', 'Explore', { route: '/student/supernature', img: '/games/supernature/theme/kitty-curiousIdleBreaker.gif' }),
@@ -95,7 +91,7 @@ export interface DeskLayout {
 export const isChristmasSeason = (d = new Date()) => d.getMonth() === 11;
 export const winterOn = (l: DeskLayout, d = new Date()) => (l.winter === 'auto' ? isChristmasSeason(d) : l.winter === 'on');
 
-const BASE: DeskWidget[] = ['clock', 'day', 'town', 'market', 'bank', 'arcade', 'diary', 'builder', 'join'].map((key) => ({ key, size: widgetDef(key)!.size }));
+const BASE: DeskWidget[] = ['clock', 'day', 'market', 'bank', 'arcade', 'diary', 'builder', 'join'].map((key) => ({ key, size: widgetDef(key)!.size }));
 const WINTER: DeskWidget[] = [{ key: 'countdown', size: 's' }, { key: 'snow', size: 's' }, { key: 'dogs', size: 'm' }];
 
 export function defaultLayout(d = new Date()): DeskLayout {

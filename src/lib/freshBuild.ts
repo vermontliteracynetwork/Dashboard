@@ -21,8 +21,8 @@ import { lazy, type ComponentType } from 'react';
 const RELOAD_KEY = 'iwd-fresh-build-reload-at';
 const CHECK_EVERY_MS = 3 * 60 * 1000;
 const CALM_PATHS = new Set([
-  '/', '/student/login', '/student/home', '/world/town', '/world/home-room',
-  '/student/mailbox', '/student/piggy-bank', '/student/marketplace', '/student/passport', '/student/pet-journal',
+  '/', '/student/login', '/student/home',
+  '/student/piggy-bank', '/student/marketplace', '/student/passport', '/student/pet-journal',
 ]);
 
 export function reloadForNewBuild(): void {

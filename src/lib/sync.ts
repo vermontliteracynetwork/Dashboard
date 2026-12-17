@@ -47,7 +47,7 @@ import type {
 } from '../types';
 import { STARTER_EMOTE_IDS } from './emoteCatalog';
 import { STARTER_FONT_IDS, STARTER_COLOR_IDS, STARTER_VOICE_IDS } from './marketplaceSeed';
-import { sanitizeGroundBounds } from '../routes/world/townLayout';
+import { sanitizeGroundBounds } from './groundBounds';
 
 // ---------------------------------------------------------------------------
 // Row <-> app-shape mapping

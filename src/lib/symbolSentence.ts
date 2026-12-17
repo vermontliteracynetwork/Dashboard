@@ -3,9 +3,9 @@
 // Symbols, colors and definitions match her Literacy Manipulatives whiteboard (the same ten pictures).
 import type { SymbolMode, SymbolPos, SymbolQuestion, SymbolSettings, SymbolSlot } from '../types';
 import type { BankFormula } from './formulaBank';
-import { NOUNS, VERBS, ADJECTIVES as GUS_ADJ, ADVERBS as GUS_ADV, PREPOSITIONS, SUBJECT_PRONOUNS, ARTICLES, CONJUNCTIONS, INTERJECTIONS } from '../games/grammarGus/data/wordbank';
-import { PROPER_NOUN_WORDS } from '../games/grammarGus/data/extraNouns';
-import { IRREGULAR_PAST } from '../games/grammarGus/data/irregularVerbs';
+import { NOUNS, VERBS, ADJECTIVES as GUS_ADJ, ADVERBS as GUS_ADV, PREPOSITIONS, SUBJECT_PRONOUNS, ARTICLES, CONJUNCTIONS, INTERJECTIONS } from './wordLists/wordbank';
+import { PROPER_NOUN_WORDS } from './wordLists/extraNouns';
+import { IRREGULAR_PAST } from './wordLists/irregularVerbs';
 import { SYMBOL_SENTENCE_PAGES } from './symbolDeck';
 import { fitsType, isDictionaryWord, loadWordTypes, readSentence, typeList, typesOf } from './wordTypes';
 

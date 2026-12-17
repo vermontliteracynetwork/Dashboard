@@ -11,10 +11,7 @@ import SelZoneCheckIn from './SelZoneCheckIn';
 // wherever they land, but only on a calm screen (never mid-game or
 // mid-task, same rule as the Neighbor re-check).
 export const CALM_PATHS = new Set([
-  '/world/town',
-  '/world/home-room',
   '/student/home',
-  '/student/mailbox',
   '/student/piggy-bank',
   '/student/marketplace',
   '/student/passport',

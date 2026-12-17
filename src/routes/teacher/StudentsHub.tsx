@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import TeacherNav from '../../components/TeacherNav';
 import TeacherIcon from '../../components/TeacherIcon';
 import { StylePortrait } from '../../style/StylePortrait';
-import ChatPanel from '../../components/ChatPanel';
 import type { StudentStatus } from '../../types';
 import { setAssignmentsPaused, useAssignmentsPaused } from '../../lib/assignmentPause';
 import { setTeacherPlay, useTeacherPlay } from '../../lib/playMode';
@@ -22,10 +20,8 @@ export function StudentCards({ compact = false }: { compact?: boolean }) {
   const navigate = useNavigate();
   const store = useStore();
   const { students, studentStatus, helpPings } = store;
-  const [chatStudentId, setChatStudentId] = useState<string | null>(null);
   return (
     <>
-      {chatStudentId && <ChatPanel studentId={chatStudentId} role="teacher" onClose={() => setChatStudentId(null)} />}
       <div className="th-students">
         {students.map((st) => {
           const meta = STATUS_META[studentStatus(st.id)];
@@ -45,7 +41,6 @@ export function StudentCards({ compact = false }: { compact?: boolean }) {
               </div>
               <div className="th-actions">
                 <button className="btn btn-sm" onClick={() => navigate(`/teacher/live/${st.id}`)}><TeacherIcon name="monitor" size={16} />Live View</button>
-                <button className="btn btn-sm" onClick={() => setChatStudentId(st.id)}><TeacherIcon name="chat" size={16} />Chat</button>
                 <button className="btn btn-sm" onClick={() => navigate(`/teacher/lesson-plan/${st.id}`)}><TeacherIcon name="clipboard" size={16} />Plan</button>
                 <button className="btn btn-sm" onClick={() => navigate(`/teacher/bank/${st.id}`)}><TeacherIcon name="wallet" size={16} />Bank</button>
               </div>

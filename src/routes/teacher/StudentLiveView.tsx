@@ -5,7 +5,6 @@ import TeacherNav from '../../components/TeacherNav';
 import AvatarWithEmote from '../../components/AvatarWithEmote';
 import TaskChecklist from '../../components/TaskChecklist';
 import SubjectProgressBar from '../../components/SubjectProgressBar';
-import ChatPanel from '../../components/ChatPanel';
 import { nextRequiredTaskId } from '../../lib/taskOrder';
 import { formatMoney, DEFAULT_TASK_REWARD_CENTS } from '../../lib/money';
 import type { Subject, Task } from '../../types';
@@ -29,7 +28,6 @@ export default function StudentLiveView() {
   const completeTask = useStore((s) => s.completeTask);
   const uncompleteTask = useStore((s) => s.uncompleteTask);
   const [subject, setSubject] = useState<Subject>('math');
-  const [showChat, setShowChat] = useState(false);
   const [overrideNotice, setOverrideNotice] = useState<string | null>(null);
 
   const student = students.find((s) => s.id === studentId);
@@ -101,11 +99,9 @@ export default function StudentLiveView() {
             <h1 style={{ margin: 0 }}>{student.name}: Live View</h1>
           </div>
           <div className="row-wrap">
-            <button className="btn btn-sm" onClick={() => setShowChat(true)}>Chat</button>
             <button className="btn btn-sm" onClick={() => navigate('/teacher')}>← Overview</button>
           </div>
         </div>
-        {showChat && <ChatPanel studentId={student.id} role="teacher" onClose={() => setShowChat(false)} />}
         <div className="lv-screen">
           <ScreenControl
             frame={frame}

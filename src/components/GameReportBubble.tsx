@@ -24,18 +24,17 @@ import { speak } from './ReadAloud';
 // The bubble shows on every student screen except Grammar Gus (nothing may overlap his machine, her
 // standing Gus rule); the Tools menu's Give Feedback opens Azalea everywhere, Gus included.
 const EXTRA: Record<string, string> = {
-  '/student/gym': "Buff Doge's Gym", '/student/science-lab': 'Science Lab', '/student/supernature': 'Supernature',
+  '/student/science-lab': 'Science Lab', '/student/supernature': 'Supernature',
   '/student/farmers-market': 'Farmers Market', '/student/grammar': 'Literacy Manipulatives', '/student/game-builder': 'Game Builder', '/student/home': 'Home',
-  '/student/marketplace': 'Marketplace', '/student/piggy-bank': 'Piggy Bank', '/student/mailbox': 'Mailbox',
-  '/student/passport': 'Passport', '/student/games': 'Arcade', '/student/arcade': 'Arcade', '/student/library': 'Library',
+  '/student/marketplace': 'Marketplace', '/student/piggy-bank': 'Piggy Bank',
+  '/student/passport': 'Passport', '/student/games': 'Arcade', '/student/arcade': 'Arcade', 
   '/student/style': 'Style', '/student/pet-shelter': 'Pet Finder', '/student/pet-finder': 'Pet Finder',
-  '/student/pet-journal': 'Pet Journal', '/student/cinema': 'Cinema', '/world/town': 'Town Square',
-  '/student/grammar-gus': 'Grammar Gus', '/student/grammar-gus/classic': 'Grammar Gus',
+  '/student/pet-journal': 'Pet Journal', '/student/cinema': 'Cinema',
+  
 };
 export const placeOf = (pathname: string) => {
   const g = [...NATIVE_GAME_CARDS, QUIZ_MODE_CARD].find((x) => x.route.split('?')[0] === pathname)?.title ?? EXTRA[pathname];
   if (g) return g;
-  if (pathname.startsWith('/world')) return 'Town Square';
   const last = pathname.split('/').filter(Boolean).pop() ?? '';
   return last ? `${last.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}` : 'The app';
 };

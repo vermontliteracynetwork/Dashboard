@@ -18,10 +18,7 @@ type Phase = 'ask' | 'result' | 'again' | 'bye';
 // moment the student lands back on one of these. Town Square also holds
 // it while a conversation or gas question is open (selRecheckHold).
 const RECHECK_OK_PATHS = new Set([
-  '/world/town',
-  '/world/home-room',
   '/student/home',
-  '/student/mailbox',
   '/student/piggy-bank',
   '/student/marketplace',
   '/student/passport',

@@ -4,7 +4,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { ModelBoundary } from '../routes/world/WorldObjectRenderer';
+import { ModelBoundary } from './ModelBoundary';
 import { setupPoseRig, markAnimated, applyPose, lowestFootY, trickFrame, trickSeconds, startFeetFollow, applyFeetFollow, stopFeetFollow } from '../lib/petPoses';
 
 // One pet standing on a round platform, for 2D screens (Buff Doge's Gym, Check on your pet).

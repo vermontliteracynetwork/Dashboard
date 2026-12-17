@@ -9,6 +9,7 @@ import { pickWeighted, playableOf } from './questionPick';
 import { isAssignmentsPaused } from './assignmentPause';
 import { useStore } from '../store/store';
 import { drawRunQuestion } from './adaptivePractice';
+import { isLiveGame } from './nativeGames';
 
 // Native games only render multiple-choice questions (QuestionScreen's
 // choices/correctIndex shape) — a Matching/FillBlank question in the same
@@ -59,7 +60,7 @@ export function countCorrectAnywhere(questionKey: string) {
   const subjects: Subject[] = ['math', 'literacy'];
   for (const subject of subjects) {
     const done = st.progress[sid]?.[subject]?.completedTaskIds ?? [];
-    const task = (st.rotations[sid]?.[subject] ?? []).find((t) => t.completionMode === 'anyGame' && gameplayQuestionPool(t).length > 0 && !done.includes(t.id));
+    const task = (st.rotations[sid]?.[subject] ?? []).find((t) => (t.completionMode === 'anyGame' || (t.completionMode === 'specificGame' && !isLiveGame(t.nativeGameId))) && gameplayQuestionPool(t).length > 0 && !done.includes(t.id));
     if (task) { st.submitGameplayAnswer(sid, subject, task, questionKey, true); return; }
   }
 }
@@ -89,7 +90,7 @@ export function findActiveGameplayTask(
     if (match) return { task: match, subject };
   }
   for (const subject of subjects) {
-    const match = (tasksBySubject[subject] ?? []).find((t) => isOpen(t, subject) && (t.completionMode === 'anyGame' || !!t.adaptive));
+    const match = (tasksBySubject[subject] ?? []).find((t) => isOpen(t, subject) && (t.completionMode === 'anyGame' || !!t.adaptive || (t.completionMode === 'specificGame' && !isLiveGame(t.nativeGameId))));
     if (match) return { task: match, subject };
   }
   return null;

@@ -77,12 +77,9 @@ export default function TeacherHome() {
           <Card to="/teacher/assignments" icon="clipboard" title="Assignments" text="Active, upcoming, past and drafts." />
           <Card to="/teacher/assignments?tab=question-sets" icon="library" title="Library" text="Question sets and activities." />
           <Card to="/teacher/assignments?tab=math" icon="calculator" title="Math" text="Bridges, Illustrative and Assessments." />
-          <Card to="/teacher/academics/writing" icon="pencil" title="Writing" text="Grammar Gus boards." />
-          <Card to="/teacher/academics/reading" icon="book" title="Reading" text="Gus's Library: read and respond." />
           <Card to="/teacher/scores" icon="chart" title="Scores" text="Quiz scores by student and subject." />
           <Card to="/teacher/question-reports" icon="file" title="Question reports" text="Every answer by game and by day." />
           <Card to="/teacher/reports/provider" icon="users" title="Provider reports" text="Reports for specialists, as PDF." />
-          <Card to="/teacher/inbox?compose=1" icon="send" title="Message students" text="Send a message to the class." />
         </div>
 
         <h2 className="th-section-title">Settings</h2>

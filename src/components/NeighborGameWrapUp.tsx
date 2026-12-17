@@ -34,15 +34,15 @@ export default function NeighborGameWrapUp({ neighborId, game, outcome, route, o
       : `Okay, we are stopping our game of ${game}. Thanks for playing with me, ${first}.`;
     return [how, 'How did that feel? What do you want to do next?'];
   }, [outcome, game, student?.name]);
-  const go = (to: string) => navigate(to, { replace: true, state: { from: 'town' } });
+  const go = (to: string) => navigate(to, { replace: true });
 
   return (
     <>
       <NeighborScene neighbor={{ id: neighborId, name }} voice={voice} npcLines={lines} talkKey={`wrap-${outcome}`} log={lines.map((text) => ({ sender: 'npc' as const, text }))}>
         <div className="sel-convo-choices wrapup-choices">
           <button type="button" className="sel-pill" onClick={() => setPicking(true)}>Play another game together</button>
-          <button type="button" className="sel-pill" onClick={() => go('/world/town')}>Back to Town Square</button>
-          {hasPet && <button type="button" className="sel-pill" onClick={() => { go('/world/town'); window.setTimeout(() => openCheckOnPet('break'), 400); }}>Check in with my pet</button>}
+          <button type="button" className="sel-pill" onClick={() => go('/student/home')}>Back to my computer</button>
+          {hasPet && <button type="button" className="sel-pill" onClick={() => { go('/student/home'); window.setTimeout(() => openCheckOnPet('break'), 400); }}>Check in with my pet</button>}
           <button type="button" className="sel-pill" onClick={() => go('/student/games')}>Go to the Arcade</button>
         </div>
       </NeighborScene>

@@ -19,7 +19,7 @@ import type { PetDef } from '../lib/petCatalog';
 // townLayout.ts is pure data/helpers, no React/Three.js imports (see its own
 // header comment), so importing it here doesn't drag TownSquare.tsx's heavy
 // R3F bundle into the store.
-import { DEFAULT_GROUND_BOUNDS, clampGroundBoundsValue, sanitizeGroundBounds } from '../routes/world/townLayout';
+import { DEFAULT_GROUND_BOUNDS, clampGroundBoundsValue, sanitizeGroundBounds } from '../lib/groundBounds';
 import { gameplayProgress, gameplayTarget } from '../lib/gameplayAssignment';
 import { SEL_RECHECK_DELAY_MIN } from '../lib/selZones';
 
@@ -1679,7 +1679,8 @@ export const useStore = create<AppState>()(
       tickPetDecay: (studentId) => {
         const owned = get().pets.filter((p) => p.studentId === studentId);
         owned.forEach((pet) => {
-          const food = Math.max(PET_STAT_FLOOR, pet.food - PET_DECAY_AMOUNT);
+          // V2 Phase 1 (Build Queue 976): no pet food any more, so the food bar stays full.
+          const food = 100;
           const social = Math.max(PET_STAT_FLOOR, pet.social - PET_DECAY_AMOUNT);
           // Health only falls as a consequence of food/social running low,
           // never decayed independently (see StudentPet's own comment).

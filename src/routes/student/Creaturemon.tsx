@@ -7,7 +7,6 @@ import { sfx, SfxToggle } from '../../lib/miniSfx';
 import { MyBest } from '../../components/MyBest';
 import { MenuItems } from '../../lib/mainMenu';
 import Battle from '../../games/creaturemon/Battle';
-import Versus from '../../games/creaturemon/Versus';
 import Explore from '../../games/creaturemon/Explore';
 import Deck from '../../games/creaturemon/Deck';
 import { CreatureCard, Sprite } from '../../games/creaturemon/Card';
@@ -27,7 +26,7 @@ export default function Creaturemon() {
   const back = useBack();
   const cm = useCmSave(); const S = cm.S; const team = cm.team; const student = cm.student;
   const { ask, element, pay, settingsPanel, learn } = useAsk('Creaturemon', '🐉', 'creaturemon', { startCard: false, perLabel: 'Questions for each move, orb or training' });
-  const [panel, setPanel] = useState<'' | 'team' | 'cards' | 'train' | 'help' | 'gear' | 'battle' | 'versus'>('');
+  const [panel, setPanel] = useState<'' | 'team' | 'cards' | 'train' | 'help' | 'gear' | 'battle'>('');
   const [cardOpen, setCardOpen] = useState<string | null>(null);
   const [teamPage, setTeamPage] = useState(0);
   const [reveal, setReveal] = useState<{ formId: string; isNew: boolean; title: string } | null>(null);
@@ -69,7 +68,6 @@ export default function Creaturemon() {
     { id: 'cards', icon: 'card', label: 'My cards', sub: `${S.caught.length} of ${FORMS.length}`, on: () => setPanel('cards') },
     { id: 'team', icon: 'bag', label: 'My team', sub: `${team.length} on the team`, on: () => setPanel('team') },
     { id: 'battle', icon: 'sword', label: 'Battle', sub: 'One creature or a team', on: () => setPanel('battle'), off: !team.length },
-    { id: 'versus', icon: 'unlock', label: 'Battle a friend', sub: 'Make or join with a code', on: () => setPanel('versus'), off: !team.length },
     { id: 'train', icon: 'trophy', label: 'Train', sub: 'Tap berries for XP', on: () => setPanel('train'), off: !team.length },
     { id: 'orbs', icon: 'coin', label: 'Make orbs', sub: `${S.orbs} orbs now`, on: makeOrbs },
     { id: 'help', icon: 'magnifier', label: 'How to play', sub: 'Read or listen', on: () => setPanel('help') },
@@ -119,7 +117,6 @@ export default function Creaturemon() {
 
       {panel === 'battle' && <div className="cmb-host"><Battle cm={cm} ask={ask} learn={learn} onClose={() => setPanel('')} /></div>}
       {explore && <div className="cmb-host"><Explore cm={cm} ask={ask} gfx={gfx} learn={learn} onClose={() => setExplore(false)} /></div>}
-      {panel === 'versus' && <div className="cmb-host"><Versus cm={cm} ask={ask} learn={learn} onClose={() => setPanel('')} /></div>}
 
       {trainRun && (
         <div className="cm-over">

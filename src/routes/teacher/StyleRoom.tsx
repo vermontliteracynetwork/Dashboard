@@ -86,7 +86,7 @@ export default function StyleRoom() {
 // Shared by the teacher's Style (owner 'teacher', with the Item workshop and
 // the release switch) and the students' Style (owner = their student id,
 // Dress up only), so both always look and work the same.
-export function StyleRoomView({ owner, studentMode = false, backTo = '/world/town' }: { owner: string; studentMode?: boolean; backTo?: string }) {
+export function StyleRoomView({ owner, studentMode = false, backTo = '/student/home' }: { owner: string; studentMode?: boolean; backTo?: string }) {
   const navigate = useNavigate();
   const settings = useStyleSettings();
   const setStyleReleased = useStore((s) => s.setStyleReleased);
@@ -404,7 +404,7 @@ export function StyleRoomView({ owner, studentMode = false, backTo = '/world/tow
           <div>
             {studentMode && (
               <button type="button" className="style-btn" style={{ marginBottom: 8 }} onClick={() => { if (!wtActive && dirty && canSave) save(); navigate(backTo); }}>
-                ← {wtActive ? 'Finish later' : dirty && canSave ? 'Save and go back' : 'Back to Town Square'}
+                ← {wtActive ? 'Finish later' : dirty && canSave ? 'Save and go back' : 'Back to my computer'}
               </button>
             )}
             <h1>{studentMode ? '🧵 The Seamstress' : 'Style'}</h1>

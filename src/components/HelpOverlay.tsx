@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useStore } from '../store/store';
-import ChatPanel from './ChatPanel';
 import ReadAloud from './ReadAloud';
 import { openCheckOnPet } from './CheckOnPet';
 
@@ -20,9 +19,6 @@ export default function HelpOverlay({ studentId, onClose, aboveLock }: Props) {
   const pingHelp = useStore((s) => s.pingHelp);
   const pets = useStore((s) => s.pets);
   const [pinged, setPinged] = useState(false);
-  const [showChat, setShowChat] = useState(false);
-
-  if (showChat) return <ChatPanel studentId={studentId} role="student" onClose={() => setShowChat(false)} aboveLock={aboveLock} />;
 
   // SEL co-regulation, strictly opt-in (Claudia's plan, Phase 5): a
   // trained companion shows up here purely as a passive comfort presence
@@ -62,12 +58,7 @@ export default function HelpOverlay({ studentId, onClose, aboveLock }: Props) {
           )}
           <hr className="divider" style={{ width: '100%' }} />
           {pinged ? (
-            <>
-              <p>🙋 Your teacher has been quietly let know. They'll come check on you.</p>
-              <button className="btn btn-pink" onClick={() => setShowChat(true)}>
-                💬 Chat with your teacher
-              </button>
-            </>
+            <p>Your teacher has been quietly let know. They'll come check on you.</p>
           ) : (
             <button
               className="btn btn-pink"

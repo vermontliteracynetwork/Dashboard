@@ -30,13 +30,11 @@ function sections(studentId: string | null, studentName: string): Section[] {
     { id: 'students', label: 'Students', icon: 'users', to: '/teacher/students', on: (p) => p === '/teacher/students' || STUDENT_PAGE.test(p), subs: studentSubs },
     {
       id: 'academics', label: 'Academics', icon: 'book', to: '/teacher/assignments',
-      on: (p) => starts('/teacher/assignments', '/teacher/question-sets', '/teacher/academics')(p),
+      on: (p) => starts('/teacher/assignments', '/teacher/question-sets')(p),
       subs: [
         { label: 'Assignments', to: '/teacher/assignments', icon: 'clipboard', on: (p, q) => p === '/teacher/assignments' && tab(q) === 'assignments' },
         { label: 'Library', to: '/teacher/assignments?tab=question-sets', icon: 'library', on: (p, q) => (p === '/teacher/assignments' && tab(q) === 'question-sets') || p.startsWith('/teacher/question-sets') },
         { label: 'Math', to: '/teacher/assignments?tab=math', icon: 'calculator', on: (p, q) => p === '/teacher/assignments' && tab(q) === 'math' },
-        { label: 'Writing', to: '/teacher/academics/writing', icon: 'pencil', on: (p) => p === '/teacher/academics/writing' },
-        { label: 'Reading', to: '/teacher/academics/reading', icon: 'book', on: (p) => p === '/teacher/academics/reading' },
       ],
     },
     {
@@ -47,19 +45,17 @@ function sections(studentId: string | null, studentName: string): Section[] {
         { label: 'Question reports', to: '/teacher/question-reports', icon: 'file', on: starts('/teacher/question-reports') },
         { label: 'SEL check-ins', to: '/teacher/sel-checkins', icon: 'smile', on: starts('/teacher/sel-checkins') },
         { label: 'Provider reports', to: '/teacher/reports/provider', icon: 'users', on: starts('/teacher/reports/provider') },
-        { label: 'Grammar Gus report', to: '/teacher/reports/gus', icon: 'pencil', on: starts('/teacher/reports/gus') },
       ],
     },
     { id: 'inbox', label: 'Inbox', icon: 'inbox', to: '/teacher/inbox', on: starts('/teacher/inbox'), subs: [] },
     {
       id: 'settings', label: 'Settings', icon: 'lock', to: '/teacher/game',
-      on: (p) => starts('/teacher/game', '/teacher/marketplace', '/teacher/supernature', '/teacher/style', '/teacher/world-editor', '/teacher/settings', '/teacher/credits', '/teacher/holiday-heist')(p),
+      on: (p) => starts('/teacher/game', '/teacher/marketplace', '/teacher/supernature', '/teacher/style', '/teacher/settings', '/teacher/credits', '/teacher/holiday-heist')(p),
       subs: [
         { label: 'Game play', to: '/teacher/game', icon: 'gamepad', on: starts('/teacher/game') },
         { label: 'Marketplace', to: '/teacher/marketplace', icon: 'bag', on: starts('/teacher/marketplace') },
         { label: 'Supernature', to: '/teacher/supernature', icon: 'sparkles', on: starts('/teacher/supernature') },
         { label: 'Characters', to: '/teacher/style', icon: 'shirt', on: starts('/teacher/style') },
-        { label: 'World', to: '/teacher/world-editor', icon: 'map', on: starts('/teacher/world-editor') },
         { label: 'Holiday Heist', to: '/teacher/holiday-heist', icon: 'sparkles', on: starts('/teacher/holiday-heist') },
         { label: 'Student settings', to: '/teacher/settings/students', icon: 'user', on: starts('/teacher/settings/students') },
         { label: 'Access', to: '/teacher/settings/access', icon: 'key', on: starts('/teacher/settings/access') },

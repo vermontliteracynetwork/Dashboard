@@ -36,7 +36,7 @@ export default function MainMenu() {
 
   const inTest = useAssessmentLocked(); // Build Queue 893: no way out of an assessment until it is finished
   const show = role === 'student' && !!studentId && (pathname.startsWith('/student') || pathname.startsWith('/world'))
-    && pathname !== '/student/login' && !pathname.startsWith('/student/grammar-gus') && !inTest;
+    && pathname !== '/student/login' && !inTest;
 
   useEffect(() => {
     const on = () => { setPage(0); setOpen(true); };
@@ -64,16 +64,15 @@ export default function MainMenu() {
   if (!show) return null;
 
   // A screen's leave check (for example Game Builder's "Save your game?", Build Queue 701) runs first.
-  const go = (to: string) => () => guardLeave(() => navigate(to, { state: { from: pathname.startsWith('/world/town') ? 'town' : undefined } }));
+  const go = (to: string) => () => guardLeave(() => navigate(to));
   const base: MenuItem[] = [
     { id: 'report', icon: '🐱', label: 'Report', bg: '#5b6bd6', order: 1, onSelect: () => window.dispatchEvent(new Event(OPEN_AZALEA)) },
     { id: 'streak', icon: '🔥', label: `My Streak (${streak.count ?? 0})`, bg: '#e0611a', order: 2, onSelect: () => openStreakView() },
-    ...(pathname.startsWith('/world/town') ? [] : [{ id: 'town', icon: '🌳', label: 'Town Square', bg: '#2f8f6b', order: 0, onSelect: go('/world/town') }]),
     { id: 'arcade', icon: '🕹️', label: 'Arcade', bg: '#7c3aed', order: 13, onSelect: go('/student/games') },
     { id: 'piggybank', icon: '🐷', label: 'Piggy Bank', bg: '#e0709a', order: 14, onSelect: go('/student/piggy-bank') },
-    // Build Queue 381: Settings, with Afterschool mode (Town Square keeps its own Settings, which also has it).
-    ...(pathname.startsWith('/world/town') ? [] : [{ id: 'settings', icon: '⚙️', label: 'Settings', bg: '#5b6b8a', order: 15, onSelect: () => setSettings(true) }]),
-    ...(pathname === '/student/home' ? [] : [{ id: 'computer', icon: '💻', label: 'Computer', bg: '#3e6b7c', order: pathname.startsWith('/world') ? 21 : 3, onSelect: go('/student/home') }]),
+    // Build Queue 381: Settings, with Afterschool mode.
+    { id: 'settings', icon: '⚙️', label: 'Settings', bg: '#5b6b8a', order: 15, onSelect: () => setSettings(true) },
+    ...(pathname === '/student/home' ? [] : [{ id: 'computer', icon: '💻', label: 'Computer', bg: '#3e6b7c', order: 3, onSelect: go('/student/home') }]),
   ];
   const ids = new Set(base.map((b) => b.id));
   const all = [...base, ...registered.filter((r) => !ids.has(r.id))].sort((a, b) => a.order - b.order);

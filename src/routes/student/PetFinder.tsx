@@ -11,6 +11,7 @@ import { playCashRegister } from '../../lib/chime';
 import { playAnticipation, playReveal, playCheer } from '../../lib/petSounds';
 import { todayISO } from '../../lib/dates';
 import { useBack } from '../../lib/navTrail';
+import { loadLayout, saveLayout } from '../../lib/desktop';
 
 // Pet Finder (her Pets v2 spec, 2026-10-11): "The pet shelter should be a 2D screen similar to pet
 // finder and other online pet apps. it should be an app in the students computer. Students can
@@ -182,7 +183,7 @@ export default function PetFinder() {
       </header>
 
       {hasCoupon && <div className="pf-coupon">🎟️ You have a free pet coupon! Pick any pet below and adopt it for free.</div>}
-      {full && <div className="pf-note">Your home is full ({PET_CAP} pets). Every pet here still loves a visit!</div>}
+      {full && <div className="pf-note">You have all the pets you can have ({PET_CAP} pets). Every pet here still loves a visit!</div>}
 
       <section className="pf-box-card">
         <div className={`pf-gift${reduceMotion() ? '' : ' idle'}`} aria-hidden="true"><i className="pf-gift-lid" /><i className="pf-gift-bow" /><i className="pf-gift-body" /></div>
@@ -191,7 +192,7 @@ export default function PetFinder() {
           <p>Always a pet inside. Which one is the surprise! One box a day.</p>
         </div>
         <button type="button" className="btn btn-primary btn-lg pf-box-btn" disabled={full || mysteryToday || student.coins < MYSTERY_BOX_CENTS} onClick={() => setFlow({ kind: 'box', stage: 'confirm' })}>
-          {mysteryToday ? 'Come back tomorrow!' : full ? 'Home is full' : `Open for ${formatMoney(MYSTERY_BOX_CENTS)}`}
+          {mysteryToday ? 'Come back tomorrow!' : full ? 'You have all your pets' : `Open for ${formatMoney(MYSTERY_BOX_CENTS)}`}
         </button>
       </section>
 
@@ -276,7 +277,12 @@ export default function PetFinder() {
 
             {flow.kind === 'cert' && (
               <AdoptionCertificate cert={flow.cert} defId={flow.defId}>
-                <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/world/home-room')}>Take {flow.cert.petName} home</button>
+                <button type="button" className="btn btn-primary btn-lg" onClick={() => {
+                  // V2 Phase 1 (Build Queue 976): homes are gone; a new pet lives on the student's computer.
+                  const l = loadLayout(student.id);
+                  if (!l.pets.includes(flow.petId)) saveLayout(student.id, { ...l, pets: [...l.pets, flow.petId] });
+                  navigate('/student/home');
+                }}>Take {flow.cert.petName} to my computer</button>
                 <button type="button" className="btn btn-lg" onClick={() => setFlow(null)}>Keep looking</button>
               </AdoptionCertificate>
             )}

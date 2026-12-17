@@ -5,14 +5,12 @@ import { useStore } from '../store/store';
 // and is used up at the start of their next game. Kept in the style_looks
 // row `boosts:<studentId>` (no new database columns).
 
-export type BoostId = 'sd-heart' | 'sd-shield' | 'sb-shuttle' | 'sb-ufo';
+export type BoostId = 'sd-heart' | 'sd-shield';
 export interface BoostDef { id: BoostId; game: string; name: string; icon: string; price: number; text: string }
 
 export const GAME_BOOSTS: BoostDef[] = [
   { id: 'sd-heart', game: 'Shape Dash', name: 'Extra Heart', icon: '❤️', price: 500, text: 'Start your next Shape Dash run with 4 hearts instead of 3.' },
   { id: 'sd-shield', game: 'Shape Dash', name: 'Starting Shield', icon: '🛡️', price: 500, text: 'Start your next Shape Dash run with a shield that saves you once.' },
-  { id: 'sb-shuttle', game: 'Space Bowling', name: 'Strike Shuttle', icon: '🚀', price: 800, text: 'Ready in your next Space Bowling game. The shuttle knocks down every pin.' },
-  { id: 'sb-ufo', game: 'Space Bowling', name: 'UFO', icon: '🛸', price: 400, text: 'Ready in your next Space Bowling game. The UFO beams up two pins.' },
 ];
 
 export const boostsOwner = (studentId: string) => `boosts:${studentId}`;

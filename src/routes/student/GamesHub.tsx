@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { openMainMenu } from '../../lib/mainMenu';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import { useBack } from '../../lib/navTrail';
 import { GameCardGrid } from '../../components/GameDashboard';
@@ -17,10 +17,9 @@ import type { NativeGameCard } from '../../lib/nativeGames';
 // a swipe, stacked down the page. "View all" first, then this student's own favorites, then themes.
 type Id = NativeGameCard['id'];
 const SHELVES: { title: string; ids: Id[] }[] = [
-  { title: 'Food games', ids: ['bakery', 'idleTycoon', 'dinerDash', 'farmGrow'] },
-  { title: 'Pet and animal games', ids: ['petShow', 'rescueShelter', 'fishingDock', 'crossyHopper'] },
-  { title: 'Basics', ids: ['mergeEm', 'memoryMatch', 'wordSearch', 'quizMode', 'plinkoDrop'] },
-  { title: 'Cool themes', ids: ['skySlap', 'christmasCatChase', 'creaturemon', 'rocketChickens', 'chess', 'spaceBowling', 'alchemy', 'castleDefense', 'shapeDash', 'gemMine', 'lighthouse', 'bubbleShooter'] },
+  { title: 'Food games', ids: ['idleTycoon', 'dinerDash'] },
+  { title: 'Basics', ids: ['mergeEm', 'wordSearch', 'quizMode'] },
+  { title: 'Cool themes', ids: ['skySlap', 'creaturemon', 'rocketChickens', 'chess', 'alchemy', 'castleDefense', 'shapeDash', 'bubbleShooter'] },
 ];
 const NEW_FOR_MS = 14 * 24 * 3600 * 1000;
 interface Plays { plays?: Partial<Record<Id, number>>; last?: Partial<Record<Id, number>> }
@@ -32,8 +31,7 @@ interface Plays { plays?: Partial<Record<Id, number>>; last?: Partial<Record<Id,
 // top: whichever game they pick, their right answers count toward it.
 export default function GamesHub() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from === 'town' ? 'town' : 'home';
+  const from = 'home';
   const back = useBack();
   const student = useStore((s) => s.students.find((st) => st.id === s.currentStudentId));
   const rotations = useStore((s) => s.rotations);
@@ -49,20 +47,16 @@ export default function GamesHub() {
   }, [student, rotations, progress]);
   const anyGame = active?.task.completionMode === 'anyGame' || active?.task.adaptive ? active : null;
   // Each card shows this student's own best (personal only, never compared).
-  const bowling = useBestGames(student?.id, 'spaceBowling');
   const castle = useBestGames(student?.id, 'castleDefense');
   const dash = useBestGames(student?.id, 'shapeDash');
   const bubbles = useBestGames(student?.id, 'bubbleShooter');
   const chessGames = useStore((s) => s.chessGames);
   const chessBest = Math.max(0, ...chessGames.filter((g) => g.studentId === student?.id).map((g) => g.xp));
-  const bakeryBest = Math.max(0, ...(student?.bakeryLeaderboard ?? []).map((e) => e.xp));
   const styleLooks = useStore((s) => s.styleLooks);
   const scratchCount = useStore((s) => s.scratchGames.length);
   const bests = {
     ...gameProgressLabels(styleLooks, student?.id),
-    ...(bowling[0] ? { spaceBowling: `${bowling[0].score} pins` } : {}),
     ...(chessBest > 0 ? { chess: `${chessBest} XP` } : {}),
-    ...(bakeryBest > 0 ? { bakery: `${bakeryBest} XP` } : {}),
     ...(castle[0] ? { castleDefense: `${castle[0].score} right` } : {}),
     ...(dash[0] ? { shapeDash: `${dash[0].score} blocks` } : {}),
     ...(bubbles[0] ? { bubbleShooter: `⭐ ${bubbles[0].score}` } : {}),

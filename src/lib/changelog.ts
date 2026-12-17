@@ -15,6 +15,7 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  { id: 'v2-phase1', date: '2026-12-17', icon: '🖥️', title: 'A cleaner Computer', body: 'Your Computer is your home base now. Town Square, Grammar Gus, the Library and the Gym are gone, and some Arcade games are resting for now. Pets live on your Computer: adopt one in Pet Finder and it climbs around your apps. Pets do not need food any more. If you need your teacher, open Help and tap I need my teacher.' },
   { id: 'skyslap-nohelpers', date: '2026-12-16', icon: '🖐️', title: 'Sky Slap: new powers for the grab and helper gloves', body: 'Grabby, Pocket and Shadow Pal now snatch the closest bot and fling it away right away. Ferry sends a bot off on a boat ride. The helper gloves, like Tinker Bots, Robo Pal, Squad and Snow Pal, now give you super strong slaps for a while.' },
   { id: 'skyslap-castle', date: '2026-12-16', icon: '🏰', title: 'Sky Slap: Castle Keep arena', body: 'A new arena! Castle Keep is a stone castle on a floating island. Climb the stairs to walk along the walls, ride the jump pad up the tall tower and fire its cannon, cross the bridge to the hexagon tower, and hop up the steps to its spinning island. Use any glove you own.' },
   { id: 'skyslap-spinner', date: '2026-12-16', icon: '🖐️', title: 'Sky Slap: the Spinning Island', body: 'Both arenas have a big Spinning Island that turns and tips toward whoever stands on it. Too close to the edge and you slide off! Hop up the floating steps, or fire yourself onto it from a cannon.' },

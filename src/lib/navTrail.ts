@@ -12,20 +12,14 @@ import { NATIVE_GAME_CARDS, QUIZ_MODE_CARD } from './nativeGames';
 export interface TrailStep { path: string; label: string; state?: unknown }
 
 const KEY = 'nav-trail';
-const ROOTS = ['/student/home', '/world/town'];
+const ROOTS = ['/student/home'];
 const LABELS: Record<string, string> = {
   '/student/home': '🖥️ Computer',
-  '/world/town': '🌳 Town Square',
-  '/world/home-room': '🏠 My Home',
-  '/world/island': '🏝️ Creative Island',
   '/student/games': '🕹️ Arcade',
   '/student/marketplace': '🛍️ Marketplace',
   '/student/piggy-bank': '🏦 Bank',
-  '/student/mailbox': '📬 Mail',
   '/student/cinema': '🎬 Cinema',
   '/student/arcade': '🕹️ Arcade',
-  '/student/grammar-gus': '⚙️ Grammar Gus',
-  '/student/library': '📚 Library',
   '/student/alchemy': '⚗️ Alchemy',
   '/student/science-lab': '🔬 Science Lab',
   '/student/math': '➗ Math',
@@ -33,9 +27,7 @@ const LABELS: Record<string, string> = {
   '/student/style': '👗 Seamstress',
   '/student/shape-dash': '🟦 Shape Dash',
   '/student/bubble-shooter': '🫧 Bubble Shooter',
-  '/student/space-bowling': '🎳 Space Bowling',
   '/student/sky-slap': 'Sky Slap',
-  '/student/bakery': '🧁 Bakery Match',
   '/student/grammar': '🔤 Literacy Manipulatives',
   '/student/game-builder': 'Game Builder',
   '/student/castle-defense': '🏰 Castle Defense',
@@ -45,25 +37,15 @@ const LABELS: Record<string, string> = {
   '/student/farmers-market': '🌾 Farmers Market',
   '/student/pet-shelter': '🐾 Pet Finder',
   '/student/pet-finder': '🐾 Pet Finder',
-  '/student/gym': "🏋️ Buff Doge's Gym",
-  '/student/pet-show': '🏅 Pet Show Ring',
   '/student/diner': "🍕 Restaurant",
   '/student/cupcake-tycoon': "🧁 Bakery Tycoon",
-  '/student/crossy': "🐔 Crossy Road Hopper",
-  '/student/plinko': "🎯 Plinko Drop",
   '/student/word-search': "🔤 Word Search",
-  '/student/memory-match': "🃏 Memory Match",
-  '/student/gem-mine': "💎 Gem Mine",
-  '/student/lighthouse': "🗼 Lighthouse Signal",
-  '/student/farm-grow': "🌱 Farm Grow",
-  '/student/fishing-dock': "🎣 Doc Fishing",
-  '/student/rescue-shelter': "🐶 Rescue Shelter",
   '/student/pet-journal': '📓 Pet Journal',
   '/student/passport': '🛂 Passport',
 };
 export const labelFor = (path: string) =>
   LABELS[path] ?? path.split('/').filter(Boolean).pop()!.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-const tracked = (path: string) => (path.startsWith('/student/') || path.startsWith('/world/')) && path !== '/student/login';
+const tracked = (path: string) => path.startsWith('/student/') && path !== '/student/login';
 
 let trail: TrailStep[] = (() => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? '[]') as TrailStep[]; } catch { return []; } })();
 const subs = new Set<() => void>();

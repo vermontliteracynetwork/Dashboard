@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import { useStore } from '../store/store';
 import { StylePortrait } from '../style/StylePortrait';
-import ChatPanel from './ChatPanel';
 
 // Mounted once at the app root (only does anything while role === 'teacher')
 // so a student's help ping surfaces immediately as a large, impossible-to-
@@ -13,7 +11,6 @@ export default function TeacherHelpAlert() {
   const helpPings = useStore((s) => s.helpPings);
   const resolveHelp = useStore((s) => s.resolveHelp);
   const students = useStore((s) => s.students);
-  const [chatStudentId, setChatStudentId] = useState<string | null>(null);
 
   if (role !== 'teacher') return null;
 
@@ -40,17 +37,8 @@ export default function TeacherHelpAlert() {
                     </p>
                   )}
                   <div className="row-wrap" style={{ justifyContent: 'center', marginTop: 8 }}>
-                    <button
-                      className="btn btn-primary btn-lg pulse-cta"
-                      onClick={() => {
-                        setChatStudentId(current.studentId);
-                        resolveHelp(current.id);
-                      }}
-                    >
-                      💬 Open Chat
-                    </button>
-                    <button className="btn btn-lg" onClick={() => resolveHelp(current.id)}>
-                      ✓ Got it
+                    <button className="btn btn-primary btn-lg pulse-cta" onClick={() => resolveHelp(current.id)}>
+                      Got it
                     </button>
                   </div>
                 </>
@@ -60,7 +48,6 @@ export default function TeacherHelpAlert() {
         </div>
       )}
 
-      {chatStudentId && <ChatPanel studentId={chatStudentId} role="teacher" onClose={() => setChatStudentId(null)} />}
     </>
   );
 }
