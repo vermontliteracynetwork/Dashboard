@@ -1,6 +1,6 @@
-# Homeplot V2 Plan (version 3): her answers, Fur Tokens, the math pathway, question integrity, Report, Style
+# Homeplot V2 Plan (version 4): her answers, Fur Tokens, the math pathway, question integrity, Report, Style
 
-**Status: PLAN ONLY (Build Queue 976 to 981; version 3, 2026-12-17, with her second round of answers).**
+**Status: PLAN ONLY (Build Queue 976 to 983; version 4, 2026-12-17, with her third round of answers).**
 
 - Nothing here is built yet.
 - Each phase (section 11) starts only after she says go. It ships to the preview link first, and goes to main only with her approval.
@@ -13,7 +13,7 @@
 - Rebuilds the math adaptive engine around each student's **individual learning pathway** to 6th grade equivalency by June 2027.
 - Sets one fixed question standard for every arcade game. Students cannot change it.
 - Closes every way to avoid, skip or game a question.
-- **Priority:** a much simpler Report, so students can ask for things, report bugs and message her easily (section 13).
+- **Priority:** a much simpler Report, so students can ask for things, report bugs and tell her anything easily (section 13). It is one-way: no Messages app, no replies.
 - Adds a **Style** app and a **3D character spot** on the Computer, with the same character used in games (section 14).
 
 **Not in V2 for now (her words):**
@@ -92,6 +92,19 @@ What it decides (open question numbers from version 2):
   - Q9: where pets and pet food are bought
   - Q10: the streak day and milestones
 
+**1c. Her third round (2026-12-17, verbatim, answering open questions 1 to 6 of version 3):** "1. What Minecoin prizes are worth in Fur Dollars. keep the exact prices and ratios (A $2 USD Minecraft Minecoin code (320 Minecoins). Show your teacher to redeem it. = $20 fur dollars) 2. Whether students keep the fonts, colors, voices and clothes they already own. - unlock all fonts, colors, voices - only clothes can be bought 3. Where pets and pet food are bought now. -- no pet food. keep pet store, just as an app on their dashboard. 4. Whether a streak day is "finished the day's assignment, or 20 right answers on a day with no assignment", and whether bonus spins at 5, 10, 20, 40 and 60 days are right. -- streak is completed when 10 questions are answered correctly 5. Whether clothes are bought in the Style shop with Fur Tokens. - yes 6. Whether students see your replies in the Messages app. - remove messages entirely"
+
+What it decides:
+
+- **Minecoins:** exact prices and ratios stay. A US$2 Minecoin code (320 Minecoins) costs F$20, so F$10 = US$1. The other codes keep their current prices.
+- **Fonts, colors and voices:** unlocked for every student. They are no longer sold anywhere.
+- **Clothes:** the only look items that are bought. They are bought in the Style shop with Fur Tokens.
+- **Pets:**
+  - No pet food.
+  - The pet store stays as its Computer app (Pet Finder, already on the Computer).
+- **The streak day:** a school day is complete at **10 right answers** (in Learn mode).
+- **Messages:** removed entirely. Report is one-way (section 13).
+
 **This replaces earlier rules:**
 
 - $1 per right answer (shipped 2026-10-04)
@@ -106,12 +119,13 @@ What it decides (open question numbers from version 2):
 
 | Removed | How | Kept |
 |---|---|---|
-| **12 games:** Space Bowling, Bakery Match, Pet Show Ring, Rescue Shelter, Doc Fishing, Farm Grow, Lighthouse Signal, Gem Mine, Memory Match, Plinko, Crossy Road Hopper, Christmas Cat Chase | Card, route, Arcade shelf, breadcrumb and building role removed. Old links and old assignments open the Arcade. The teacher Plinko Theme Builder and Game Themes page go too. | Their code goes to `library/retired-games/` and their art and sounds to `library/retired-assets/` (not shipped, kept in the repository), with a list in `library/RETIRED.md`. These shared pieces stay in the app: `public/games/fishing` and `public/games/farm` (pet food pictures), `/sounds/bakery` (Castle Defense) and `PlinkoBonus.tsx` (Bubble Shooter). |
+| **12 games:** Space Bowling, Bakery Match, Pet Show Ring, Rescue Shelter, Doc Fishing, Farm Grow, Lighthouse Signal, Gem Mine, Memory Match, Plinko, Crossy Road Hopper, Christmas Cat Chase | Card, route, Arcade shelf, breadcrumb and building role removed. Old links and old assignments open the Arcade. The teacher Plinko Theme Builder and Game Themes page go too. | Their code goes to `library/retired-games/` and their art and sounds to `library/retired-assets/` (not shipped, kept in the repository), with a list in `library/RETIRED.md`. These shared pieces stay in the app: `/sounds/bakery` (Castle Defense) and `PlinkoBonus.tsx` (Bubble Shooter). `public/games/fishing` and `public/games/farm` were only kept for pet food pictures; with pet food gone (her answer 1c) they go to the library too. |
 | **The live world:** Town Square / Yogalandia, Home Room and home lots, Creative Island, home visits and knocks, the Gas Pump, the Joke Book, the Town menu entry and Computer widget, the teacher World Editor | Deleted (her answer 9). Everything bought for the world (furniture, yard items, emotes) is deleted with no refund. | Pets. The Neighbors' character data moves to `src/lib/` because the SEL check-in, game wrap-ups and the Mailbox use it. The world's 3D assets go to `library/retired-assets/world/`. The world's database rows are exported to a backup file in the library, then deleted. |
 | **Grammar Gus,** the engine and the app: the Workboard, Classic, boards, Read and Respond, the teacher Writing and Reading pages, the Gus report and settings, live boards, the Gus Computer app | Deleted (her answer 10). | Its word lists (`wordbank`, `extraNouns`, `irregularVerbs`) move to `src/lib/wordData/` first. Symbol sentence questions on the question screen, the teacher's symbol set editors and the Dictionary/Thesaurus all read them. |
 | **The Library** (`/student/library`, Gus's Read and Respond reading shelf, and its teacher shelf) | Deleted. | Nothing. (This reads "library" as the Library app, not the folder where retired games are kept.) |
 | **Buff Doge Gym** (the gym, sign-in, drop-off fee and gym watcher) | Deleted. | The pets' trick data in `petGym.ts`, because pet talk and pet speak use it. Pets keep the tricks they know. |
-| **Marketplace tabs:** style, emotes, writing (fonts and colors), voices, power-ups as they are now, pets, pet food | Removed from the Marketplace (her answer 2). | Prizes (Minecoins) stay. See section 4 for the new tabs. |
+| **Marketplace tabs:** style, emotes, writing (fonts and colors), voices, power-ups as they are now, pets, pet food | Removed from the Marketplace (her answer 2). Pet food is gone entirely (1c). | Prizes (Minecoins) stay. Fonts, colors and voices are unlocked for every student (1c). Clothes are bought in the Style shop. Pets are adopted in the Pet Finder app on the Computer. See section 4 for the new tabs. |
+| **Messages and replies to students** | Removed entirely (her answer 1c). There is no Messages app, and the Report gets no replies or status for students. | Report itself, one-way (section 13). Help / Break's urgent "I need my teacher" ping. |
 | **Game money systems:** Arcade Coins, the 4 Marketplace power-ups, Yoga's Revenge points shop | Replaced by game shops in Fur Tokens. | In-game earnings that are the game itself stay inside the game (section 4.4). |
 | **Classmate rankings and bought wins** | There are no class leaderboards today. Personal boards stay. | Personal bests and personal boards. |
 
@@ -122,6 +136,8 @@ What it decides (open question numbers from version 2):
   - Every mention of the shelter in Town, Home Room or "home is full" is reworded to "your dashboard".
 - **New pets show on the Computer automatically.** Today a student must turn each pet on in edit mode.
 - **Pet Journal:** its Town Square button is removed.
+- **No pet food** (1c). The pet food tab, pet food items and feeding go.
+- **The pet store stays as the Pet Finder app on the Computer** (it is already there).
 - **Pet needs:** they only dropped in Town Square, so they stop dropping until a dashboard care plan is made.
 
 ---
@@ -132,7 +148,8 @@ What it decides (open question numbers from version 2):
 
 - **1 Fur Token = 1 cent. 100 Fur Tokens = F$1.00.**
 - Prices are shown as Fur Dollars ("F$25.00"). Small amounts can show as tokens ("12 Fur Tokens").
-- It is still one balance with one register in the Piggy Bank, so every purchase and earning is a row the student can read.
+- It is still one balance with one register in the Bank, so every purchase and earning is a row the student can read.
+- **"Piggy Bank" is renamed to just "Bank"** everywhere students and she see it: the Computer app, the main menu, breadcrumbs and help text (her words, verbatim: "change piggy bank to just "Bank"", Build Queue 983).
 - The weekend double ends: weekends are not school days.
 
 ### 3.2 Earning
@@ -175,8 +192,7 @@ What it decides (open question numbers from version 2):
 
 - **The two V1 streaks merge into one:** the question streak and the assignment streak.
 - **What counts:**
-  - A **school day** (Monday to Friday) counts when the student **finishes that day's assignment**.
-  - On a school day with no assignment, it counts at **20 right answers in Learn mode**. (Open Question 10.)
+  - A **school day** (Monday to Friday) is complete at **10 right answers in Learn mode** (her answer 1c).
 - **Weekends:**
   - Saturday and Sunday are frozen for everyone, automatically.
   - They never break a streak and never add to it.
@@ -186,7 +202,7 @@ What it decides (open question numbers from version 2):
   - With none owned, the student can buy one **ahead of time** (pick the day) or **any number of days later** to mend the streak.
   - A freeze costs **F$100**.
   - No free starting freeze.
-- **Streak milestones** replace daily chests: 1 bonus spin at 5, 10, 20, 40 and 60 days. Chests end. (Open Question 10.)
+- **Streak milestones** replace daily chests: 1 bonus spin at 5, 10, 20, 40 and 60 days. Chests end. (Proposed; she did not change it in 1c.)
 
 ### 3.5 Interest (teaches saving)
 
@@ -200,7 +216,7 @@ What it decides (open question numbers from version 2):
 | 20 or more days | 3% |
 | 40 or more days | 5% |
 
-- **Capped at F$20.00 a week.** It shows in the Piggy Bank with a "how interest works" chart.
+- **Capped at F$20.00 a week.** It shows in the Bank with a "how interest works" chart.
 
 ---
 
@@ -211,9 +227,10 @@ What it decides (open question numbers from version 2):
 - **Dashboard tab:**
   - **Skip Question Pass,** F$25, buy as many as you want.
   - **Streak Freeze,** F$100, bought ahead, kept in the inventory (used automatically on a missed school day) or bought later to mend a missed day (section 3.4).
-- **Prizes tab:** Minecoins. The Fur Dollar to real-dollar rate needs her number: Open Question 3.
+- **Prizes tab:** Minecoins at the exact current prices and ratios (her answer 1c). A US$2 code (320 Minecoins) is F$20, so F$10 = US$1.
 - **One tab per arcade game.** Each shows that game's shop. Anything bought there goes straight into the game.
-- **Removed:** all other tabs (style, emotes, fonts and colors, voices, pets, pet food, power-ups as they are now). What happens to items students already own is Open Question 8.
+- **Style tab:** the Style clothes shop, in Fur Tokens (her answer 1c).
+- **Removed:** all other tabs: emotes, fonts and colors, voices, pets, pet food, and power-ups as they are now. Fonts, colors and voices are unlocked for everyone. Pets are adopted in the Pet Finder app.
 
 ### 4.2 The Skip Question Pass on the question screen
 
@@ -409,23 +426,24 @@ The audit found **30 ways** to avoid, skip or game questions in V1. These are th
 ## 9. How academics and the bank fit together (the V2 loop)
 
 1. In Learn hours, every game asks questions from the student's own pathway, at the game's fixed rate.
-2. Each right answer earns F$0.10 (10 Fur Tokens), straight into the Piggy Bank.
+2. Each right answer earns F$0.10 (10 Fur Tokens), straight into the Bank.
 3. Finishing an assignment earns 1 spin. The streak and the weekly interest reward coming back every school day and saving.
 4. Fur Tokens buy special things in each game's shop, plus Skip Question Passes and Streak Freezes.
 5. After 3:00 PM and on weekends, Play mode lets students enjoy what they bought, with no questions and no earning.
 
 ---
 
-## 10. Open questions (she decides; suggestions in brackets)
+## 10. Open questions
 
-Answered 2026-12-17: Q1 (right answers only, F$0.10 each), Q2 (balances stay), Q4 (looks, access, or stronger power-ups and abilities), Q5 (freezes any days later, F$100, owned freezes used automatically), Q6 (no Play in school hours unless she turns it on), Q7 (classmate versus modes deleted; to confirm, see 1b). Still open:
+All questions from versions 1 to 3 are answered (sections 1, 1b and 1c). Two readings to confirm:
 
-1. **Minecoins:** what are they worth in Fur Dollars? [Keep today's rate: F$10 in the game = US$1.]
-2. **Items students already own** from the removed Marketplace tabs (fonts, colors, voices, character clothes; emotes go with the world): keep using them, or delete? [Keep them, since the new Style app (section 14) uses the clothes.]
-3. **Pets:** where are pets and pet food bought now that the Marketplace pet tabs go? [In Pet Finder itself.] Do pets need care on the dashboard? [Not for now.]
-4. **The streak day:** is "finished the day's assignment, or 20 right answers on a day with no assignment" right? Are bonus spins at 5, 10, 20, 40 and 60 days right?
-5. **New clothes:** the Style room already has its own clothes shop (locked items bought with money). Keep it, priced in Fur Tokens and also shown as a Marketplace tab like the game shops, or make all clothes free? [Keep the shop, in Fur Tokens, with a Marketplace tab.]
-6. **Report replies:** should students see your replies on their Computer (a "Your messages" app), read aloud? [Yes.]
+1. **Versus modes:** her version 3 answer "6. yes delete as i dont use it" is read as: delete the classmate versus modes (Sky Slap live matches, Creaturemon "Battle a friend").
+2. **"Remove messages entirely":**
+   - Read as: no Messages app, and no replies to students.
+   - Also planned under that reading:
+     - The typed teacher-and-student chat goes: the chat window behind Help / Break, and the "New message from your teacher" pop-up.
+     - Her one-way class pop-up messages go too.
+   - Help / Break's urgent "I need my teacher" ping stays, for safety.
 
 ---
 
@@ -433,13 +451,13 @@ Answered 2026-12-17: Q1 (right answers only, F$0.10 each), Q2 (balances stay), Q
 | Phase | What | Waits on |
 |---|---|---|
 | 1 | **Removals:** the 12 games, the live world, Grammar Gus, the Library, Buff Doge Gym (kept pieces moved first); Pet Finder and Pet Journal updated; pets shown on the Computer automatically | Her go |
-| 2 | **Report V2 (priority):** section 13 | Open Question 6 |
+| 2 | **Report V2 (priority):** section 13, one-way; messages and chat removed | Confirm 10.2 |
 | 3 | **Question integrity:** section 7 rules 1 to 7 in the shared question screen, quiz assignments and the pay paths (double pay, pay on Leave, Merge 'Em double streak) | Her go |
 | 4 | **Learn/Play and the game standard:** sections 5 and 6, every game on the one helper, server clock, no student settings; classmate versus modes deleted | Her go |
 | 5 | **Math engine V2:** the pathway, nightly re-plan, mastery with speed, monthly checkpoints, the pace meter, bank coverage to grade 6 | Her go |
-| 6 | **Fur Tokens:** the currency, F$0.10 per right answer, the wheel, the streak with automatic freezes, interest | Open Question 4 |
-| 7 | **Marketplace V2 and game shops:** the Dashboard and Prizes tabs, Skip Question Pass on the question screen, game tabs; Sky Slap's shop finalized first, then each game | Open Questions 1, 2, 3 |
-| 8 | **Style app and the 3D character spot:** section 14 | Open Questions 2, 5 |
+| 6 | **Fur Tokens:** the currency, F$0.10 per right answer, the wheel, the 10-right-answer streak with automatic freezes, interest | Her go |
+| 7 | **Marketplace V2, game shops and the Bank rename** ("Piggy Bank" becomes "Bank"): the Dashboard, Prizes and Style tabs, Skip Question Pass on the question screen, game tabs; fonts, colors and voices unlocked; pet food removed; Sky Slap's shop finalized first, then each game | Her go |
+| 8 | **Style app and the 3D character spot:** section 14 | Her go |
 | 9 | **Server checks:** tokens, spins, purchases, streak and interest through checked server functions; open database writes tightened; her integrity panel | Her go |
 | Later | ELA strand; the V1 teacher-side audit | Her |
 
@@ -475,7 +493,7 @@ Answered 2026-12-17: Q1 (right answers only, F$0.10 each), Q2 (balances stay), Q
 
 **V2 design:**
 
-1. **One door.** "Tell my teacher" in the main menu, and a **Messages** app on the Computer. Everything else that opened Report goes there.
+1. **One door.** "Tell my teacher" in the main menu (and a Tell my teacher app on the Computer that opens the same screen). Everything else that opened Report goes there. **One-way:** there is no Messages app and no replies to students (her answer 1c).
 2. **One question, four big picture buttons, read aloud:**
 
 | Button | Lands as |
@@ -491,28 +509,23 @@ Answered 2026-12-17: Q1 (right answers only, F$0.10 each), Q2 (balances stay), Q
    - **A picture of the screen they were on is added automatically.** They can remove it.
    - The place (game or app) is filled in automatically. It is only shown to change if it is wrong.
    - No starters, no second mic, no Clear.
-4. **Send.** Azalea says "Sent! I'll tell you when your teacher answers."
+4. **Send.** Azalea says "Sent! Your teacher will see it."
    - The shortest path is 4 taps: menu, button, talk/stop, Send.
-5. **Messages app (two-way):**
-   - Every report and message the student sent, with a picture sticker for where it is: **Sent**, **Teacher saw it**, **Working on it**, **Done**.
-   - Her replies, read aloud in a human voice. The student replies by talking or typing.
-   - A dot on the app and on the menu shows a new reply.
-   - Her chats and class messages land here too.
-6. **Help / Break stays** for calming down and for an urgent "I need my teacher" ping, but it is no longer the only way to message her.
-7. **Her side:**
-   - One Inbox list with the four kinds, a status button on each item (Saw it, Working on it, Done), and a reply box (type or record).
-   - The status and reply show up in the student's Messages app.
-   - Kept from V1: CSV export and the transcript.
-8. **Integrity:**
+5. **Help / Break stays** for calming down and for an urgent "I need my teacher" ping. Its typed chat window goes (10.2).
+6. **Her side:**
+   - One Inbox list with the four kinds and a Done button on each item, for her own tracking. Students do not see it.
+   - Kept from V1: CSV export, voice playback and the transcript.
+7. **Integrity:**
    - Opening "Tell my teacher" during a question pauses the game, and the question waits (section 7, rule 1).
    - Reports cannot be used to leave a question.
    - A student can send up to 10 messages a day, so it is not used to stall. She can change that number.
-9. **Removed:**
+8. **Removed:**
    - the dead `FeedbackTool.tsx`
    - the second open signal
    - the model sentences
    - the duplicate mic
    - the About picker as a first step
+   - the chat window and the chat pop-up (10.2)
 
 ---
 
@@ -546,6 +559,6 @@ Answered 2026-12-17: Q1 (right answers only, F$0.10 each), Q2 (balances stay), Q
 3. **One character everywhere:**
    - Every game that shows the player uses the shared `StyleAvatar` (Creaturemon already does). Future games use it too.
    - Restaurant moves onto it.
-4. **Clothes shop:** Style keeps its shop, priced in Fur Tokens and also shown as a Marketplace tab (Open Question 5).
+4. **Clothes shop:** Style keeps its shop, priced in Fur Tokens and also shown as a Marketplace tab (her answer 1c). Clothes are the only look items that are bought; fonts, colors and voices are free for everyone.
 5. **Kept from V1:** saved looks carry over, so every student keeps their current character.
 
