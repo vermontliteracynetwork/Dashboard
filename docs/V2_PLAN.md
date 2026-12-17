@@ -1,9 +1,9 @@
 # Homeplot V2 Plan (version 4): her answers, Fur Tokens, the math pathway, question integrity, Report, Style
 
-**Status: PLAN ONLY (Build Queue 976 to 983; version 4, 2026-12-17, with her third round of answers).**
+**Status: PLAN ONLY (Build Queue 976 to 984; version 4, 2026-12-17, with her third round of answers).**
 
 - Nothing here is built yet.
-- Each phase (section 11) starts only after she says go. It ships to the preview link first, and goes to main only with her approval.
+- The 5 phases (section 11) start only after she says go. Each ships to the preview link first, and goes to main only with her approval.
 - Her standing rule while planning (verbatim): "nothing should be done right now but building the dev plan for v2".
 
 **What V2 is.** The current dashboard is V1. V2 makes the following changes:
@@ -447,26 +447,87 @@ All questions from versions 1 to 3 are answered (sections 1, 1b and 1c). Two rea
 
 ---
 
-## 11. Phases (each on the preview link first; main only with her approval)
-| Phase | What | Waits on |
-|---|---|---|
-| 1 | **Removals:** the 12 games, the live world, Grammar Gus, the Library, Buff Doge Gym (kept pieces moved first); Pet Finder and Pet Journal updated; pets shown on the Computer automatically | Her go |
-| 2 | **Report V2 (priority):** section 13, one-way; messages and chat removed | Confirm 10.2 |
-| 3 | **Question integrity:** section 7 rules 1 to 7 in the shared question screen, quiz assignments and the pay paths (double pay, pay on Leave, Merge 'Em double streak) | Her go |
-| 4 | **Learn/Play and the game standard:** sections 5 and 6, every game on the one helper, server clock, no student settings; classmate versus modes deleted | Her go |
-| 5 | **Math engine V2:** the pathway, nightly re-plan, mastery with speed, monthly checkpoints, the pace meter, bank coverage to grade 6 | Her go |
-| 6 | **Fur Tokens:** the currency, F$0.10 per right answer, the wheel, the 10-right-answer streak with automatic freezes, interest | Her go |
-| 7 | **Marketplace V2, game shops and the Bank rename** ("Piggy Bank" becomes "Bank"): the Dashboard, Prizes and Style tabs, Skip Question Pass on the question screen, game tabs; fonts, colors and voices unlocked; pet food removed; Sky Slap's shop finalized first, then each game | Her go |
-| 8 | **Style app and the 3D character spot:** section 14 | Her go |
-| 9 | **Server checks:** tokens, spins, purchases, streak and interest through checked server functions; open database writes tightened; her integrity panel | Her go |
-| Later | ELA strand; the V1 teacher-side audit | Her |
+## 11. Phases (5 phases; each on the preview link first; main only with her approval)
+
+Her order (verbatim, 2026-12-17, Build Queue 984): "the removals need to come first, followed by updates to Question integrity and the general engine behind the assignments/questions (and also how the learn/play mode reacts) including the updates to the bank and fur tokens as they are directly responsible/related to how the questions/adpative engines will fuel for students, then do the upates to marketplace and other things. give me an updated phase list, no more than 5 phases"
+
+**Phase 1: Removals (clear the ground)**
+
+- **Games:** the 12 games go to the library (code and art kept, not shipped).
+- **The live world is deleted:** Town Square / Yogalandia, homes, Creative Island, the Gas Pump, the Joke Book and the World Editor. Its purchases are deleted with no refunds.
+- **Also deleted:** Grammar Gus (app and engine), the Library and Buff Doge Gym.
+- **Moved first:** Gus's word lists and the Neighbors' data, because other features use them.
+- **Pets:** Pet Finder says the pet lives on the dashboard, and pets show on the Computer automatically.
+- **Pet food:** removed.
+- **Classmate versus modes:** deleted.
+- **Messages:** the typed chat and the message pop-ups are removed.
+
+**Phase 2: Question integrity and Learn/Play (how every question is asked)**
+
+- **Leaving:** students cannot leave a question to escape it. A left question comes back first, even after a reload or an app switch.
+- **One answer:** one answer per question, then the right answer is shown and read aloud.
+- **Pauses:** answering too fast or missing many in a row pauses the game, and she gets a note.
+- **Skip pass:** the Skip Question Pass button shows on the question screen and works for passes students already own. Using one counts as skipped, not right.
+- **Assignments and tasks:**
+  - Quiz answers save the moment they are tapped.
+  - Adaptive assignments count only right answers.
+  - Finished tasks never pay twice.
+- **Learn/Play:**
+  - Learn runs 7AM to 3PM, Monday to Friday, by the server's clock.
+  - Play opens only by her switch, or after school hours.
+  - Every V1 unlock is removed.
+- **Fixed question rate:** every game asks at its fixed rate (section 6). Students have no sliders and no question-set picker.
+- **One helper:** every game uses the same question helper.
+- **Her integrity panel:** leaves, skips, fast answers and pauses for each student.
+
+**Phase 3: The engine that fuels students: adaptive math and Fur Tokens**
+
+- **Math engine V2:**
+  - Each student's pathway to the end of 6th grade by June 2027.
+  - Updated after every answer and re-planned every night.
+  - Mastery also counts answer speed.
+  - A monthly checkpoint, and a pace meter for her.
+  - Question coverage for every 6th grade standard.
+- **Fur Tokens and the Bank:**
+  - F$0.10 per right answer, paid the moment it is answered. Balances stay as they are.
+  - A finished assignment earns 1 spin on the new wheel.
+  - A streak day is 10 right answers. Weekends are frozen automatically. Owned freezes are used automatically.
+  - Weekly interest on savings.
+  - "Piggy Bank" becomes "Bank".
+- **Server checks:** tokens, spins, streak and interest are checked by the server and cannot be changed from the iPad.
+
+**Phase 4: Marketplace and game shops (what students spend on)**
+
+- **Marketplace tabs:**
+  - **Dashboard:** the Skip Question Pass for F$25 (as many as wanted) and the Streak Freeze for F$100.
+  - **Prizes:** Minecoins at today's prices.
+  - **Style:** the clothes shop.
+  - **One tab for each game's shop.**
+- **Unlocked:** fonts, colors and voices, for everyone.
+- **Game shops:** Sky Slap's shop is finalized first, then each other game gets its shop. Bought items can be looks, access, or stronger power-ups and abilities. Every item goes into the game.
+- **Replaced:** Arcade Coins (unused coins are converted back to Fur Tokens) and the old Marketplace power-ups.
+- **Server checks:** purchases are checked by the server.
+
+**Phase 5: Report V2, Style and the 3D character (the student's own space)**
+
+- **Report V2:**
+  - One "Tell my teacher" door with 4 picture buttons.
+  - One talk button, with a picture of the screen added automatically. It takes 4 taps.
+  - One-way. The urgent Help ping stays.
+- **Style app** on the Computer, with a movable "My character" spot showing the student's 3D character.
+- **One character in every game.**
+
+**Later:** ELA; the V1 teacher-side audit.
+
+---
 
 ## 12. Watch-outs
 
 - **Old data names removed things:** tasks, register rows, saved buildings and pets "at home". Every one must fall back to the Computer or the Arcade, never an error.
 - **Math adaptivity must stay right while it is rebuilt.** Tests compare the old and new pickers before switching.
 - **Phase 1 is large** (the world alone is about 14,000 lines). It ships in its own push and is checked on an iPad before anything else rides with it.
-- **The F$0.10 rate is 10 times smaller than V1's $1, but balances stay as they are.** Some students start V2 with large savings, so all prices are re-set together in Phase 5, so nothing is accidentally free or impossible.
+- **Report V2 is a priority but sits in Phase 5** because she ordered the phases this way. It can move up whenever she says.
+- **The F$0.10 rate is 10 times smaller than V1's $1, but balances stay as they are.** Some students start V2 with large savings, so all prices are re-set together in Phase 3 (earning) and Phase 4 (prices), so nothing is accidentally free or impossible.
 
 ---
 
