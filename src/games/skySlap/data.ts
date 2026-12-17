@@ -83,12 +83,12 @@ export const BADGES: Badge[] = [
   { id: 'last_standing', name: 'Last One Standing', rule: 'Win the Shrinking Ring.', reward: 'crown' },
   { id: 'collector', name: 'Collector', rule: 'Own 10 gloves.' },
   // 1000: her new badges (Top of the Board and Comeback Kid are counted in one round, since rounds have no time limit)
-  { id: 'sky_high', name: 'Sky High', rule: 'Get an Oof while you are up in the air.', reward: 'skydiver' },
-  { id: 'teeter_totter', name: 'Teeter Totter', rule: 'Get slapped at an edge 5 times in one round without falling.', reward: 'brink' },
-  { id: 'air_time', name: 'Air Time', rule: 'Slap the same bot twice before it lands.', reward: 'juggler' },
-  { id: 'speed_slapper', name: 'Speed Slapper', rule: 'Land 20 slaps in 10 seconds.', reward: 'overheat' },
-  { id: 'top_board', name: 'Top of the Board', rule: 'Get 20 Oofs in one round.', reward: 'spotlight' },
-  { id: 'comeback_kid', name: 'Comeback Kid', rule: 'Fall 3 times in a round, then get 5 Oofs in that same round.', reward: 'underdog' },
+  { id: 'sky_high', name: 'Sky High', rule: 'Get an Oof while you are up in the air.' },
+  { id: 'teeter_totter', name: 'Teeter Totter', rule: 'Get slapped at an edge 5 times in one round without falling.' },
+  { id: 'air_time', name: 'Air Time', rule: 'Slap the same bot twice before it lands.' },
+  { id: 'speed_slapper', name: 'Speed Slapper', rule: 'Land 20 slaps in 10 seconds.' },
+  { id: 'top_board', name: 'Top of the Board', rule: 'Get 20 Oofs in one round.' },
+  { id: 'comeback_kid', name: 'Comeback Kid', rule: 'Fall 3 times in a round, then get 5 Oofs in that same round.' },
 ];
 
 export type ArenaId = 'sky' | 'space' | 'castle' | 'classic' | 'ring';

@@ -338,7 +338,7 @@ export function liveRoster(n: number, arena: ArenaId) {
   const shop = GLOVES.filter((g) => !g.badge && !g.hidden && g.id !== 'boulder');
   return Array.from({ length: n }, (_, i) => ({ glove: !freeGloves(arena) ? 'classic' : shop[Math.floor(Math.random() * shop.length)].id, name: BOT_NAMES[i % BOT_NAMES.length] }));
 }
-export interface GameOpts { net?: NetOpts; arena: ArenaId; gloveId: string; botLevel: BotLevel; bots: number; roundSeconds: number; calm: boolean; on: (e: GameEvent) => void; owned?: string[]; played?: number; oofsTotal?: number }
+export interface GameOpts { net?: NetOpts; arena: ArenaId; gloveId: string; botLevel: BotLevel; bots: number; roundSeconds: number; calm: boolean; on: (e: GameEvent) => void; owned?: string[]; played?: number; oofsTotal?: number; mysteryAt?: number }
 
 export class SkySlapGame {
   private r: THREE.WebGLRenderer;
@@ -363,6 +363,8 @@ export class SkySlapGame {
   private recentHits: { o: Fighter; power: number; t: number }[] = [];
   private stolen: { fx: Fx; name: string } | null = null;
   private slapTimes: number[] = [];
+  // 1001: what the student did this round (mystery gloves need these), one mystery glove a round at most
+  private acts: Record<string, number> = {}; private mysteryThisRound = false;
   private lightT = 0; private histT = 0; private teeter = 0; private newBadges = new Set<string>();
   private dog: Dog | null = null;
   private kit: Record<string, THREE.Object3D> = {};
@@ -1116,7 +1118,7 @@ export class SkySlapGame {
     this.fighters = this.fighters.filter((f) => !f.gone);
     this.time = this.o.roundSeconds; this.ended = false;
     this.stats = { bumps: 0, slaps: 0, falls: 0, pears: 0, visited: new Set(), bells: 0, rockBlocks: this.stats.rockBlocks, streak: 0 };
-    this.clearNew();
+    this.clearNew(); this.acts = {}; this.mysteryThisRound = false;
     for (const z of this.zones) { this.scene.remove(z.obj); this.disposeObj(z.obj); } this.zones = [];
     for (const b of this.bees) { this.scene.remove(b.obj); this.disposeObj(b.obj); } this.bees = [];
     for (const g of this.gifts) { this.scene.remove(g.obj); this.disposeObj(g.obj); } this.gifts = [];
@@ -1151,7 +1153,7 @@ export class SkySlapGame {
     this.lastInput = performance.now(); const p = this.player;
     if (this.aiming || !p) return;
     if (this.paused || p.out || !p.grounded || p.ragdoll > 0 || p.frozen > 0 || p.stone || p.snooze > 0 || this.blocked(p) || this.S(p, 'stick')) return;
-    p.vel.y = 11; p.grounded = false; sfx.jump();
+    p.vel.y = 11; p.grounded = false; sfx.jump(); this.act('jump');
   }
   slap() {
     this.lastInput = performance.now();
@@ -1185,7 +1187,7 @@ export class SkySlapGame {
       return;
     }
     if (p.abilityCool > 0 || p.stone || p.snooze > 0) return;
-    if (this.useAbility(p)) { p.abilityCool = g.abilityCooldown; sfx.ability(); }
+    if (this.useAbility(p)) { p.abilityCool = g.abilityCooldown; sfx.ability(); this.act('power'); }
   }
   abilityLabel(): string {
     const p = this.player; if (!p) return ''; const g = p.glove;
@@ -1325,6 +1327,7 @@ export class SkySlapGame {
     if (!landed) { this.burst(at, 0.6); tone(150, 0.12, 'square', 0.05); if (o.isPlayer || o.stone) { if (o.isPlayer && o.stone) { this.stats.rockBlocks += 1; this.o.on({ type: 'blocked' }); if (this.stats.rockBlocks === 25) this.o.on({ type: 'badge', id: 'rock_steady' }); } } return; }
     if (om === 'kinetic') o.kin = Math.min(5, o.kin + 1);
     this.afterHit(a, o, power, am);
+    if (a.isPlayer) this.act('hit');
     if (om === 'rage') o.st.fired = 5;
     const heavy = power >= 48;
     const twin = a.glove.ability === 'twin';
@@ -1470,7 +1473,7 @@ export class SkySlapGame {
     this.played += dt; this.progressT += dt; this.unlockT += dt; this.robT += dt;
     if (!this.robOn && !this.robOut && !this.o.net && freeGloves(this.o.arena) && this.robT > 40) this.spawnRob();
     if (this.unlockT >= 1) { this.unlockT = 0; this.checkUnlocks(); }
-    if (this.progressT >= 5) { this.progressT = 0; this.o.on({ type: 'progress', played: this.played, oofs: this.oofsTotal }); }
+    if (this.progressT >= 5) { this.progressT = 0; this.o.on({ type: 'progress', played: this.played, oofs: this.oofsTotal }); this.checkUnlocks(); }
     // people bump apart
     for (let i = 0; i < this.fighters.length; i++) for (let j = i + 1; j < this.fighters.length; j++) {
       const a = this.fighters[i], b = this.fighters[j]; if (a.out || b.out) continue;
@@ -1709,7 +1712,7 @@ export class SkySlapGame {
     if (!quiet) { const fw = new THREE.Vector3(Math.sin(C.yaw), 0, Math.cos(C.yaw)); p.pos.set(C.c.x - fw.x * 2.2, C.c.y, C.c.z - fw.z * 2.2); this.puff(p.pos); }
   }
   fireCannon() {
-    const C = this.aiming; if (!C) return; const p = this.player;
+    const C = this.aiming; if (!C) return; const p = this.player; this.act('cannon');
     const { from, dir, speed } = this.muzzle(C);
     this.leaveCannon(true);
     p.pos.copy(from).setY(from.y - 1); p.vel.copy(dir).multiplyScalar(speed); p.grounded = false; p.fly = 8; p.ragdoll = 0; p.grace = Math.max(p.grace, 1.5);
@@ -1989,7 +1992,7 @@ export class SkySlapGame {
         if (this.stats.bumps === 1) this.o.on({ type: 'badge', id: 'first_bump' });
         if (this.stats.bumps === 10) this.o.on({ type: 'badge', id: 'ten_in_a_round' });
         if (this.stats.bumps === 20) this.newBadge('top_board');
-        if (!this.player.grounded) this.newBadge('sky_high');
+        if (!this.player.grounded) { this.newBadge('sky_high'); this.act('airoof'); }
         if (this.stats.falls >= 3) { const px = this.X(this.player); px.after = (px.after ?? 0) + 1; if (px.after >= 5) this.newBadge('comeback_kid'); }
         const p = this.player; p.streak += 1; this.stats.streak += 1; this.oofsTotal += 1;
         if ([3, 5, 10, 15, 20, 25, 30, 40, 50].includes(this.stats.streak)) this.o.on({ type: 'toast', text: `${this.stats.streak} Oofs in a row!` });
@@ -2635,6 +2638,20 @@ export class SkySlapGame {
 
   // ---------- hidden gloves ----------
   private hiddenGloves() { return GLOVES.filter((g) => g.hidden && !this.owned.has(g.id)); }
+  private act(k: string) { this.acts[k] = (this.acts[k] ?? 0) + 1; }
+  /** 1001: how many times this round the student did a mystery glove's action */
+  private actCount(k: string) {
+    if (k === 'oof') return this.stats.bumps; if (k === 'island') return this.stats.visited.size; if (k === 'bell') return this.stats.bells;
+    if (k === 'pear') return this.stats.pears; if (k === 'streak') return this.stats.streak; return this.acts[k] ?? 0;
+  }
+  /** 1001: a mystery glove may show up: enough play in all, its own action this round, 20 minutes of play since the
+   *  last one was found, none yet this round, and then only a small chance each check (every 5 seconds or Oof). */
+  private mysteryReady(g: Glove) {
+    const h = g.hidden!;
+    if (this.mysteryThisRound || this.played < (h.n ?? 0) || this.actCount(h.act ?? 'oof') < (h.k ?? 1)) return false;
+    if (this.played - (this.o.mysteryAt ?? -1e9) < 20 * 60) return false;
+    return Math.random() < 0.04;
+  }
   private giftSpot(near: THREE.Vector3, toward?: THREE.Vector3) {
     const p = near.clone();
     if (toward) { const d = new THREE.Vector3(toward.x - near.x, 0, toward.z - near.z); if (d.lengthSq() > 0.01) p.addScaledVector(d.normalize(), 1.8); }
@@ -2648,7 +2665,9 @@ export class SkySlapGame {
     const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 6, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#fff3a8', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })); glow.position.y = 3; g.add(glow);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 1, 28), new THREE.MeshBasicMaterial({ color: '#ffd23f', side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
     const spin = new THREE.Group(); spin.name = 'spin'; spin.position.y = 1.3; g.add(spin);
-    if (this.geo) { const gm = gloveObject(this.geo, gl); gm.rotation.x = -Math.PI / 2; gm.scale.setScalar(0.9); spin.add(gm); }
+    // 1001: a mystery glove hides inside a purple glowing box, so nobody sees it before it is found
+    if (gl.hidden?.how === 'mystery') { const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), std('#7a4fd6')); box.rotation.set(0.5, 0, 0.5); spin.add(box); (glow.material as THREE.MeshBasicMaterial).color.set('#c9a8ff'); }
+    else if (this.geo) { const gm = gloveObject(this.geo, gl); gm.rotation.x = -Math.PI / 2; gm.scale.setScalar(0.9); spin.add(gm); }
     else spin.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), std('#ffd23f')));
     this.scene.add(g); this.gifts.push({ id, obj: g, x: at.x, y: at.y, z: at.z });
     this.burst(at.clone().setY(at.y + 1.3), 1.4); sfx.pear();
@@ -2657,6 +2676,13 @@ export class SkySlapGame {
     if (!this.player || this.player.out) return;
     for (const g of this.hiddenGloves()) {
       const h = g.hidden!;
+      if (h.how === 'mystery') {
+        if (this.gifts.some((x) => x.id === g.id) || !this.mysteryReady(g)) continue;
+        this.mysteryThisRound = true;
+        const fw = this.fwd(this.player); this.spawnGift(g.id, this.giftSpot(this.player.pos.clone().addScaledVector(fw, 3)));
+        this.o.on({ type: 'toast', text: 'Something mysterious is glowing near you...' });
+        continue;
+      }
       const met = (h.how === 'time' && this.played >= h.n!) || (h.how === 'oofs' && this.oofsTotal >= h.n!) || (h.how === 'streak' && this.stats.streak >= h.n!);
       if (met && !this.gifts.some((x) => x.id === g.id)) {
         const fw = this.fwd(this.player); const spot = this.giftSpot(this.player.pos.clone().addScaledVector(fw, 3));
@@ -2671,6 +2697,7 @@ export class SkySlapGame {
       const s = g.obj.getObjectByName('spin'); if (s) { s.rotation.y = t * 2; s.position.y = 1.3 + (this.o.calm ? 0 : Math.sin(t * 3) * 0.15); }
       if (!p.out && Math.hypot(p.pos.x - g.x, p.pos.z - g.z) < 1.6 && Math.abs(p.pos.y - g.y) < 2.5) {
         const id = g.id; this.owned.add(id); g.id = ''; this.confetti(new THREE.Vector3(g.x, g.y, g.z)); sfx.badge();
+        if (gloveById(id).hidden?.how === 'mystery') this.o.mysteryAt = this.played; // 1001: the next one waits 20 minutes of play
         this.o.on({ type: 'found', id });
       }
     }
@@ -2794,6 +2821,7 @@ export class SkySlapGame {
   private touchProps(p: Fighter, reach: number) {
     for (const pr of this.props) {
       if (pr.kind === 'shed' || Math.hypot(p.pos.x - pr.x, p.pos.z - pr.z) > reach + 1.8 || Math.abs(p.pos.y - pr.y) > 2.5) continue;
+      this.act('prop'); if (pr.kind === 'chest' && pr.hits >= 1 && !pr.done) this.act('chest');
       pr.hits += 1; pr.wob = 1; playCue('slap', 0.5); this.burst(new THREE.Vector3(pr.x, pr.y + 1.4, pr.z), 0.8);
       const gift = (id: string, at?: THREE.Vector3) => { if (this.owned.has(id)) return false; this.spawnGift(id, at ?? this.giftSpot(new THREE.Vector3(pr.x, pr.y, pr.z), p.pos)); return true; };
       switch (pr.kind) {

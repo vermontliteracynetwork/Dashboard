@@ -29,8 +29,10 @@ export type Fx =
 export type PatKind = 'stripes' | 'dots' | 'stars' | 'checks' | 'zigzag' | 'waves' | 'scales' | 'bolts' | 'hearts' | 'bricks' | 'grid' | 'camo' | 'flames' | 'leaves' | 'diamonds' | 'plaid' | 'galaxy' | 'wood' | 'swirl' | 'rings' | 'confetti' | 'triangles' | 'drops' | 'clouds' | 'gems';
 export interface Pat { base: string; accent: string; kind: PatKind; accent2?: string }
 
-export type HiddenHow = 'time' | 'oofs' | 'streak' | 'tree' | 'cherry' | 'palm' | 'dog' | 'mailbox' | 'hive' | 'snowman' | 'cannon' | 'table' | 'shed' | 'chest' | 'star' | 'flag' | 'target' | 'rob';
-export interface Hidden { how: HiddenHow; n?: number; hint: string; at?: string }
+export type HiddenHow = 'mystery' | 'time' | 'oofs' | 'streak' | 'tree' | 'cherry' | 'palm' | 'dog' | 'mailbox' | 'hive' | 'snowman' | 'cannon' | 'table' | 'shed' | 'chest' | 'star' | 'flag' | 'target' | 'rob';
+// 1001: a mystery glove (how 'mystery') needs n seconds of Sky Slap in all, then act done k times in one round
+export type MysteryAct = 'oof' | 'jump' | 'power' | 'cannon' | 'prop' | 'island' | 'hit' | 'airoof' | 'bell' | 'streak' | 'chest' | 'pear';
+export interface Hidden { how: HiddenHow; n?: number; hint: string; at?: string; act?: MysteryAct; k?: number }
 
 export const pat = (base: string, accent: string, kind: PatKind, accent2?: string): Pat => ({ base, accent, kind, accent2 });
 

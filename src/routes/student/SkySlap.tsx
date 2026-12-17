@@ -21,7 +21,7 @@ import './SkySlap.css';
 // and names are original. Slap bots off floating sky islands, earn slaps, buy gloves, and answer questions between
 // rounds. iPad landscape first: joystick bottom left, big action buttons bottom right (clear of the main menu).
 
-type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string; askEvery: number; loadout?: string[]; playTest?: boolean; opponents?: number };
+type Save = { slaps: number; owned: string[]; equipped: string; badges: string[]; botLevel: BotLevel; roundSeconds: number; arena: ArenaId; best: number; played: number; oofsTotal: number; news?: string; askEvery: number; loadout?: string[]; playTest?: boolean; opponents?: number; mysteryAt?: number };
 const FRESH: Save = { slaps: 0, owned: ['classic'], equipped: 'classic', badges: [], botLevel: 'normal', roundSeconds: CONFIG.defaultRound, arena: 'sky', best: 0, played: 0, oofsTotal: 0, askEvery: 90 };
 type Shelf = 'all' | 'owned' | 'hidden';
 type Sort = '' | 'power' | 'speed' | 'reach' | 'cost';
@@ -123,7 +123,7 @@ export default function SkySlap() {
   // 931: the NEW GLOVES ADDED notice, once per student
   // 1000: her 30 new gloves
   const NEWS = 'gloves30';
-  const newsLine = `30 new gloves! Each one has a brand new power, like Tip Jar, Yo-Yo, Turf, Tick Tock and Ticking Hat. Some are in the shop, some come from 6 new badges, and some are hidden in the world. That makes ${GLOVES.length} gloves in all. Look in the Gloves tab.`;
+  const newsLine = `30 mystery gloves are hiding in Sky Slap. Nobody knows what they do. They are very rare and show up only after lots of playing, never more than one in a round. Look for the question marks in the Gloves tab.`;
   const [news, setNews] = useState(() => save.news !== NEWS);
   const closeNews = (toGloves = false) => { setNews(false); persist((s) => ({ ...s, news: NEWS })); if (toGloves) { setShelf('all'); setTab('gloves'); } };
   useEffect(() => { if (news) { const t = window.setTimeout(() => say(newsLine), 600); return () => window.clearTimeout(t); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -263,9 +263,9 @@ export default function SkySlap() {
           if (s.owned.includes(g.id)) return s;
           const owned = [...s.owned, g.id]; const badges = [...s.badges];
           if (owned.length >= 10 && !badges.includes('collector')) badges.push('collector');
-          return { ...s, owned, badges };
+          return { ...s, owned, badges, ...(g.hidden?.how === 'mystery' ? { mysteryAt: s.played } : {}) };
         });
-        const line = `You found a hidden glove: ${g.name}! Put it on in the Gloves tab.`; toast(line, 'badge'); say(line);
+        const line = g.hidden?.how === 'mystery' ? `You found a mystery glove: ${g.name}! ${g.about} Put it on in the Gloves tab.` : `You found a hidden glove: ${g.name}! Put it on in the Gloves tab.`; toast(line, 'badge'); say(line);
         break;
       }
       case 'progress': persist((s) => ({ ...s, played: Math.max(s.played, Math.round(e.played)), oofsTotal: Math.max(s.oofsTotal, e.oofs) })); break;
@@ -304,7 +304,7 @@ export default function SkySlap() {
     const ar = ARENAS.find((a) => a.id === (L ? L.game.arena : s.arena)) ?? ARENAS[0];
     arenaRef.current = ar.id;
     const net = L ? { role: L.role, team: L.game.team, goal: L.game.goal, byOofs: L.game.byOofs, peer: { name: L.peer.name, glove: L.peer.glove }, roster: L.roster, me: myName, send: L.room.send } : undefined;
-    const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.forced ? ar.bots : (s.opponents ?? ar.bots), roundSeconds: L ? (L.game.byOofs ? 1e9 : L.game.secs) : 1e9, calm, on: (e) => onEventRef.current(e), owned: realRef.current.owned, played: s.played, oofsTotal: s.oofsTotal });
+    const g = new SkySlapGame(cv.current, { net, arena: ar.id, gloveId: s.equipped, botLevel: s.botLevel, bots: ar.forced ? ar.bots : (s.opponents ?? ar.bots), roundSeconds: L ? (L.game.byOofs ? 1e9 : L.game.secs) : 1e9, calm, on: (e) => onEventRef.current(e), owned: realRef.current.owned, played: s.played, oofsTotal: s.oofsTotal, mysteryAt: s.mysteryAt });
     game.current = g;
     if (import.meta.env.DEV) (window as unknown as { __ss?: SkySlapGame }).__ss = g;
     void g.start().then(() => {
@@ -457,7 +457,11 @@ export default function SkySlap() {
   const leave = () => { if (live.current || hostRoom.current) endLive(); pay(); back.go(); };
   const sel = gloveById(pick);
   const secret = (g: Glove) => !!g.hidden && !save.owned.includes(g.id);
-  const hintIcon = (g: Glove) => { const h = g.hidden?.how; return h === 'time' ? ICONS.clock : h === 'oofs' || h === 'streak' ? ICONS.star : h === 'tree' || h === 'cherry' || h === 'palm' ? ICONS.tree : h === 'dog' ? ICONS.paw : ICONS.house; };
+  // 1001: a mystery glove shows nothing at all (a question mark, no name, no power, no clue) until it is found
+  const MYSTERY = 'A mystery glove. Nobody knows what it does or how to find it. Keep playing Sky Slap, and maybe one day it will find you.';
+  const isMystery = (g: Glove) => g.hidden?.how === 'mystery';
+  const hintOf = (g: Glove) => (isMystery(g) ? MYSTERY : g.hidden!.hint);
+  const hintIcon = (g: Glove) => { const h = g.hidden?.how; return h === 'mystery' ? ICONS.question : h === 'time' ? ICONS.clock : h === 'oofs' || h === 'streak' ? ICONS.star : h === 'tree' || h === 'cherry' || h === 'palm' ? ICONS.tree : h === 'dog' ? ICONS.paw : ICONS.house; };
   const [sort, setSort] = useState<Sort>('');
   const shelfGloves = GLOVES.filter((g) => shelf === 'all' || (shelf === 'owned' ? save.owned.includes(g.id) : !!g.hidden));
   // 968: filter the shelf by Power, Speed, Reach or Cost (hidden gloves not found yet stay at the end)
@@ -568,7 +572,7 @@ export default function SkySlap() {
                 {shelfGloves.map((g) => {
                   const own = save.owned.includes(g.id);
                   if (secret(g)) return (
-                    <button key={g.id} type="button" aria-label={`Hidden glove. ${g.hidden!.hint}`} className={`ss-card ss-mystery${pick === g.id ? ' on' : ''}`} onClick={() => { setPick(g.id); say(g.hidden!.hint); }} aria-pressed={pick === g.id}>
+                    <button key={g.id} type="button" aria-label={isMystery(g) ? hintOf(g) : `Hidden glove. ${hintOf(g)}`} className={`ss-card ss-mystery${pick === g.id ? ' on' : ''}`} onClick={() => { setPick(g.id); say(hintOf(g)); }} aria-pressed={pick === g.id}>
                       <span className="ss-thumb ss-mystery-art">{ICONS.question}</span>
                       <span className="ss-price">{hintIcon(g)}</span>
                     </button>
@@ -587,9 +591,9 @@ export default function SkySlap() {
               {secret(sel) ? (
               <aside className="ss-detail">
                 <span className="ss-thumb huge ss-mystery-art">{ICONS.question}</span>
-                <h2>Hidden glove</h2>
-                <p className="ss-about">{sel.hidden!.hint}</p>
-                <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Listen" onClick={() => speak(`Hidden glove. ${sel.hidden!.hint}`, tts)}>{ICONS.listen}</button>
+                <h2>{isMystery(sel) ? 'Mystery glove' : 'Hidden glove'}</h2>
+                <p className="ss-about">{hintOf(sel)}</p>
+                <button type="button" className="btn ss-btn ss-icon-btn" aria-label="Listen" onClick={() => speak(`${isMystery(sel) ? 'Mystery' : 'Hidden'} glove. ${hintOf(sel)}`, tts)}>{ICONS.listen}</button>
                 <span className="ss-hint-ico" aria-hidden>{hintIcon(sel)}</span>
               </aside>
               ) : (
