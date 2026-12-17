@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../store/store';
 import { useBack } from '../../lib/navTrail';
 import { useAsk, useGameQuestions } from '../../games/mini/useAsk';
+import { GAME_STANDARD } from '../../lib/gameStandard';
 import QuestionScreen from '../../components/QuestionScreen';
 import type { MCQuestion } from '../../types';
 import { playClip, preloadClips } from '../../lib/miniSfx';
@@ -424,7 +425,7 @@ export default function Restaurant() {
 function RestaurantGame({ which, onSwitch }: { which: Which; onSwitch: (to: Which) => void }) {
   MC = which === 'mcyoga'; OFF = MC ? MCYOGA_OFFSET : 0; setTableLayout(MC);
   const back = useBack();
-  const { ask, element, pay, student, learn } = useAsk(MC ? 'McYoga' : 'Restaurant', MC ? '🍔' : '🍕', 'dinerDash', { startCard: false });
+  const { ask, element, pay, student, learn, asking } = useAsk(MC ? 'McYoga' : 'Restaurant', MC ? '🍔' : '🍕', 'dinerDash', { startCard: false });
   const styleLooks = useStore((s) => s.styleLooks);
   const mergeStyleRow = useStore((s) => s.mergeStyleRow);
   const owner = student ? `${MC ? 'mcyoga' : 'diner'}:${student.id}` : '';
@@ -689,6 +690,20 @@ function RestaurantGame({ which, onSwitch }: { which: Which; onSwitch: (to: Whic
     if (ti !== undefined) { sv.path = route(sv, use.table(ti)); sv.job = () => { if (G2.mess[ti]) { G2.mess[ti] = false; sv.hands.push({ item: 'trash' }); tally('cleaned'); } }; }
   }
 
+  // V2 (her plan section 6): one question every 90 seconds while the restaurant is open (the menu, a question or the
+  // day's report does not count). The team keeps working, like any other question (Build Queue 492).
+  const timedAsk = useRef<() => void>(() => {});
+  const openSecs = useRef(0);
+  const qPaused = phase !== 'play' || asking || !!report;
+  useEffect(() => {
+    if (qPaused) return;
+    const t = window.setInterval(() => {
+      if (!g.current?.open) return;
+      openSecs.current += 1;
+      if (openSecs.current >= GAME_STANDARD.restaurantEverySec) { openSecs.current = 0; timedAsk.current(); }
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [qPaused]);
   if (!student) return null;
   const G = g.current, s = G.s;
   const menu = menuNow(s);
@@ -931,6 +946,7 @@ function RestaurantGame({ which, onSwitch }: { which: Which; onSwitch: (to: Whic
     const done = () => { const a = G.away; G.away = null; if (a && Object.values(a).some((v) => v > 0)) setAway(a); };
     ask(label, () => { act(); done(); }, () => { onCancel?.(); done(); }, n);
   };
+  timedAsk.current = () => gate('Question time! Your team keeps working.', 1, () => {});
   // Answering closes the level message first, so the questions are in front (Build Queue 468e).
   const claimLevel = (lv: number) => {
     setLevelUp(null);
@@ -1244,7 +1260,7 @@ function RestaurantGame({ which, onSwitch }: { which: Which; onSwitch: (to: Whic
             <button type="button" className="btn btn-primary btn-lg" onClick={() => { clip('click'); setPhase('play'); }}>{s.total > 0 || MC ? 'Continue my restaurant' : 'Start my restaurant'}</button>
             {ownsOther && <button type="button" className="btn btn-lg" onClick={switchTo}>{MC ? 'Go to my pizzeria' : 'Go to McYoga'}</button>}
             <h3>Settings</h3>
-            <p className="rt-small">In Learn mode: 3 questions at closing time, 1 question for each upgrade, and 5 questions to start a special event.</p>
+            <p className="rt-small">In Learn mode: 1 question every 90 seconds while you are open, 3 questions at closing time, 1 question for each upgrade, and 5 questions to start a special event.</p>
             <button type="button" className={`rt-q${s.hints ? ' on' : ''}`} aria-pressed={!!s.hints} onClick={() => { s.hints = !s.hints; save(); clip('click', true); setTick((n) => n + 1); }}><b className="rt-q-letter">👆</b><span>Show the steps and where to tap{MC ? '' : ' (always on in level 1)'}</span>{s.hints && <i className="rt-q-check" aria-hidden="true">✓</i>}</button>
             <button type="button" className={`btn rt-restart${restartArmed ? ' armed' : ''}`} onClick={() => {
               if (!restartArmed) { setRestartArmed(true); return; }

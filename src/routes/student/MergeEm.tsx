@@ -179,7 +179,7 @@ export default function MergeEm() {
   const leftRef = useRef(qset.secs);
   const timers = useRef<number[]>([]);
   const savedScore = useRef(0);
-  const earnedAt = useRef(-3);
+  const rescued = useRef(false);
   // The block being dragged: its id, where it started, the pointer now, and where on the block it was grabbed.
   const [drag, setDrag] = useState<{ id: number; from: Pos; x: number; y: number; gx: number; gy: number } | null>(null);
   const [noAnim, setNoAnim] = useState<number | null>(null);
@@ -258,6 +258,21 @@ export default function MergeEm() {
     if (powers.hammer > 0 || powers.bomb > 0 || (powers.auto > 0 && hasMatch(grid))) {
       setNote('No moves left! Use a Hammer, Bomb or Auto Merge to make room.');
       sfx.boing();
+      return;
+    }
+    // V2 (her plan section 6): one rescue question per game when the board is full; a right answer clears the
+    // smallest tile so the game goes on.
+    if (!rescued.current) {
+      rescued.current = true;
+      setNote('The board is full! Answer a rescue question to clear a tile.');
+      ask('Rescue question: answer to clear a tile!', () => {
+        const cur = gRef.current.grid; let at: [number, number] | null = null, low = Infinity;
+        cur.forEach((row, r) => row.forEach((t, c) => { if (t && t.e < low) { low = t.e; at = [r, c]; } }));
+        if (!at) return;
+        const [r0, c0] = at as [number, number];
+        put({ grid: cur.map((row, r) => row.map((t, c) => (r === r0 && c === c0 ? null : t))) });
+        setNote('Rescued! A tile is cleared. Keep merging.'); sfx.coin();
+      }, () => endCheck(gRef.current.grid));
       return;
     }
     put({ over: true });
@@ -423,21 +438,14 @@ export default function MergeEm() {
     setMode(null); setUndo(null);
   };
 
-  const earnPower = () => {
-    const open = POWERS.some((p) => G.powers[p.id] < POWER_CAP);
-    if (!open) { setNote('Your power ups are full (3 of each). Use some, then answer for more.'); return; }
-    const wait = earnedAt.current + 3 - G.moves;
-    if (wait > 0) { setNote(`Make ${wait} more drag${wait === 1 ? '' : 's'}, then you can answer for another power up.`); sfx.bonk(); return; }
-    ask('Answer to pick a power up', () => { earnedAt.current = gRef.current.moves; recordStreakCorrect(student.id); setPicker(true); sfx.coin(); });
-  };
   breakRef.current = () => {
     setMode(null);
     sfx.beep();
     ask(qset.per === 1 ? 'Question break! Answer, then back to merging.' : `Question break! ${qset.per} questions, then back to merging.`, () => {
-      // V2 (Build Queue 986, loophole 11): the question screen already counts each right answer toward the streak once.
-      put({ meter: Math.min(METER_FULL - 1, gRef.current.meter + 3) });
+      // V2 (Build Queue 986): the question screen counts each right answer toward the streak once, and a right answer
+      // is never the price of a power up (her answer 6), so the break gives no meter points.
       setUndo(null);
-      setNote('Nice work! Your Power Meter went up 3. Back to merging!');
+      setNote('Nice work! Back to merging!');
     }, () => setNote('Back to merging! The next question break comes soon.'), qset.per);
   };
   const resetClock = (secs = qset.secs) => { leftRef.current = secs; setLeft(secs); };
@@ -464,7 +472,7 @@ export default function MergeEm() {
     const powers = gRef.current.powers;
     const fresh = newGame({ auto: Math.max(1, powers.auto), double: Math.max(1, powers.double), hammer: Math.max(1, powers.hammer), bomb: powers.bomb });
     idRef.current = 10;
-    earnedAt.current = -3;
+    rescued.current = false;
     put(fresh);
     setBusy(false); setMode(null); setNote(null); setBump(null); setGhosts([]); setUndo(null); setPredict(null); resetClock();
   };
@@ -521,7 +529,6 @@ export default function MergeEm() {
     <div className="me-actions">
       <button type="button" className="btn me-btn" onClick={takeBack} disabled={!undo || busy} aria-label="Undo your last drag"><PowerIcon id="undo" /> Undo</button>
       <button type="button" className="btn me-btn" onClick={listen}>🔊 Listen</button>
-      <button type="button" className="btn me-btn me-earn" onClick={earnPower} disabled={busy}>Answer for a power up</button>
       <button type="button" className="btn me-btn" onClick={restart}>New game</button>
     </div>
   );
@@ -662,8 +669,8 @@ export default function MergeEm() {
               <li>You can also drag a block to any <b>empty square</b>.</li>
               <li>After each drag, a new <b>2</b> (sometimes a 4) appears.</li>
               <li><b>Undo</b> takes back your last move.</li>
-              <li><b>Merges fill the Power Meter.</b> When it is full you get a free power up. You can also answer a question to pick one.</li>
-              <li><b>Question breaks</b> come after some seconds of play (choose how many and how often in Game settings). Right answers add 3 to your Power Meter.</li>
+              <li><b>Merges fill the Power Meter.</b> When it is full you get a free power up.</li>
+              <li><b>Question breaks</b> come every minute of play. If the board fills up, you get one rescue question to clear a tile.</li>
               <li><b>New biggest tile?</b> Guess what two of them make for a Power Meter boost.</li>
             </ol>
             <div className="me-help-powers">

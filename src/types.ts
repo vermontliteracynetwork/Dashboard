@@ -601,7 +601,7 @@ export interface TaskReward {
 // target — see NATIVE_GAME_STANDARD.md for the wider "native games per
 // building/asset" direction this mirrors. Extend as more ship.
 export type NativeGameId = 'gasPump' | 'castleDefense' | 'chess' | 'shapeDash' | 'bubbleShooter'
-  | 'wordSearch' | 'idleTycoon' | 'dinerDash' | 'mergeEm' | 'rocketChickens' | 'creaturemon' | 'skySlap';
+  | 'wordSearch' | 'idleTycoon' | 'dinerDash' | 'mergeEm' | 'rocketChickens' | 'creaturemon' | 'skySlap' | 'yogasRevenge';
 
 export const NATIVE_GAME_LABELS: Record<NativeGameId, string> = {
   gasPump: '⛽ Gas Pump',
@@ -610,6 +610,7 @@ export const NATIVE_GAME_LABELS: Record<NativeGameId, string> = {
   shapeDash: '🟦 Shape Dash',
   bubbleShooter: '🫧 Bubble Shooter',
   wordSearch: '🔤 Word Search',
+  yogasRevenge: "🐕 Yoga's Revenge",
   idleTycoon: '🧁 Bakery Tycoon',
   dinerDash: '🍕 Restaurant',
   mergeEm: "🔢 Merge 'Em",

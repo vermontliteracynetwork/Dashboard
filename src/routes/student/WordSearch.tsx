@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../store/store';
 import { useBack } from '../../lib/navTrail';
 import LeaveButton from '../../components/LeaveButton';
@@ -55,7 +55,7 @@ function build(theme: Theme) {
 
 export default function WordSearch() {
   const back = useBack();
-  const { settings, ask, element, pay, student } = useAsk('Word Search', '🔤', 'wordSearch');
+  const { settings, ask, element, pay, student, started, asking } = useAsk('Word Search', '🔤', 'wordSearch');
   const visit = useVisitScore('wordSearch');
   const styleLooks = useStore((s) => s.styleLooks);
   const mergeStyleRow = useStore((s) => s.mergeStyleRow);
@@ -69,6 +69,15 @@ export default function WordSearch() {
   const [hint, setHint] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [won, setWon] = useState(false);
+  // V2 (Phase 2, her plan section 6): one question for each word, asked on its own before the next
+  // word appears, so there is no Reveal button to put off the questions.
+  const revealRef = useRef<() => void>(() => {});
+  const allFound = found.size >= shown;
+  useEffect(() => {
+    if (!started || asking || won || !allFound || shown >= board.placed.length) return;
+    const t = window.setTimeout(() => revealRef.current(), shown === 0 ? 300 : 1200);
+    return () => window.clearTimeout(t);
+  }, [started, asking, won, allFound, shown, board]);
   if (!student) return null;
   const owner = `wordsearch:${student.id}`;
   const saved = (styleLooks.find((r) => r.ownerId === owner)?.look as { themes?: Record<string, number> } | undefined) ?? {};
@@ -77,11 +86,12 @@ export default function WordSearch() {
   const cellsOf = (p: Placed) => [...p.word].map((_, i) => (p.y + p.dy * i) * N + p.x + p.dx * i);
   const foundCells = new Set(board.placed.filter((p) => found.has(p.word)).flatMap(cellsOf));
   const revealed = board.placed.slice(0, shown);
-  const reveal = () => ask('🔍 Answer to reveal a hidden word!', () => {
+  const reveal = () => ask('Answer to get your next word!', () => {
     const w = board.placed[shown];
     setShown((n) => n + 1); setNote(`New word: ${w.icon} ${w.word}. Find it in the letters!`);
     speak(w.word.toLowerCase(), student.ttsSettings);
   });
+  revealRef.current = reveal;
   const tap = (i: number) => {
     if (start === null) { setStart(i); sfx.pop(); setNote('Next, tap the last letter of the word.'); return; }
     if (start === i) { setStart(null); setNote(null); return; }
@@ -99,7 +109,7 @@ export default function WordSearch() {
         pay();
         window.setTimeout(() => setWon(true), 600);
       }
-    } else setNote(revealed.some((p) => !found.has(p.word)) ? 'Not quite. Tap the first letter of a word on your list, then its last letter.' : 'Reveal a word first, then look for it!');
+    } else setNote(revealed.some((p) => !found.has(p.word)) ? 'Not quite. Tap the first letter of a word on your list, then its last letter.' : 'Your next word is on its way.');
   };
   const nextPuzzle = () => {
     setWon(false); setFound(new Set()); setShown(0); setHint(null); setNote(null); setStart(null);
@@ -121,7 +131,7 @@ export default function WordSearch() {
         <span className="mc-hud">{theme.icon} {theme.name} · {found.size} / {board.placed.length}</span>
       </header>
       <div className="ws-main">
-        <p className="fd-msg ws-msg" aria-live="polite">{note ?? 'Answer a question to reveal a hidden word, then find it in the letters.'}</p>
+        <p className="fd-msg ws-msg" aria-live="polite">{note ?? 'Answer a question to get each hidden word, then find it in the letters.'}</p>
         <div className="ws-wrap">
           <div className="ws-grid" role="grid" aria-label="Letter grid">
             {board.grid.map((ch, i) => (
@@ -138,7 +148,6 @@ export default function WordSearch() {
                 </li>
               ))}
             </ul>
-            {shown < board.placed.length && <button type="button" className="btn btn-primary btn-lg ws-go" onClick={reveal}>Reveal a word</button>}
             {waiting.length > 0 && <button type="button" className="btn ws-hint" onClick={() => setHint(waiting[0].word)}>Show the first letter of {waiting[0].word}</button>}
           </div>
         </div>

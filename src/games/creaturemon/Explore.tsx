@@ -1,11 +1,12 @@
 // Creaturemon's own 3D pixel world, back (Build Queue 740, her words: "return the creaturemon back to their own pixel
 // theme world. push immediately"). Six habitats in 3D pixel art seen from behind the player, her Stamper trees and her
-// Pixel Skies (World.tsx). Walk up to a wild creature: Throw orb, Battle (the turn based battles, fueled by questions in
-// Learn mode, with hearts and abilities), or, when it is meditating, Sit with it so it joins you. The lead creature
+// Pixel Skies (World.tsx). Walk up to a wild creature: Throw orb, Battle (live battles with hearts and abilities; V2: a
+// question every 90 seconds of exploring in Learn mode, never one to power a move), or, when it is meditating, Sit with it so it joins you. The lead creature
 // (or the one marked Follow me) walks behind you.
 import { useEffect, useRef, useState } from 'react';
 import { speak } from '../../components/ReadAloud';
 import { sfx } from '../../lib/miniSfx';
+import { GAME_STANDARD } from '../../lib/gameStandard';
 import World, { SKY_OF, type Target, type Wild, type WorldCtl } from './World';
 import Battle, { type BattleEnd } from './Battle';
 import { Sprite } from './Card';
@@ -75,6 +76,21 @@ export default function Explore({ cm, ask, gfx, onClose, learn = true }: { cm: C
   const tf = target ? form(target.formId) : null;
   const seenIt = tf && (S.seen.includes(tf.id) || S.caught.includes(tf.id));
   const busy = !!battle || !!catching || !!reveal || !!zen || cm.evoQ.length > 0 || cm.abQ.length > 0;
+  // V2 (her plan section 6): in Learn mode, one question every 90 seconds of exploring (battles, catches and the
+  // question itself do not count). Leaving a question gives nothing.
+  const [qOpen, setQOpen] = useState(false);
+  const roamSecs = useRef(0);
+  const roaming = learn && !busy && !qOpen;
+  useEffect(() => {
+    if (!roaming) return;
+    const t = window.setInterval(() => {
+      roamSecs.current += 1;
+      if (roamSecs.current < GAME_STANDARD.creaturemonEverySec) return;
+      roamSecs.current = 0; setQOpen(true);
+      ask('Creaturemon: explorer question!', () => setQOpen(false), () => setQOpen(false));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [roaming, ask]);
 
   return (
     <div className="cmx">
@@ -112,7 +128,7 @@ export default function Explore({ cm, ask, gfx, onClose, learn = true }: { cm: C
       </div>
       {catching && <CatchScene shakes={catching.shakes} onDone={caught} />}
       {reveal && <RevealScene formId={reveal.formId} isNew={reveal.isNew} title={reveal.title} onClose={() => setReveal(null)} tts={tts} />}
-      {battle && <div className="cmb-host"><Battle cm={cm} wildFoe={{ formId: battle.formId, level: battle.level }} ask={ask} onClose={endBattle} learn={learn} /></div>}
+      {battle && <div className="cmb-host"><Battle cm={cm} wildFoe={{ formId: battle.formId, level: battle.level }} onClose={endBattle} /></div>}
       {zen && <Meditate formId={zen.formId} calm={cm.calm} tts={tts} onDone={joined} onStop={() => setZen(null)} />}
     </div>
   );

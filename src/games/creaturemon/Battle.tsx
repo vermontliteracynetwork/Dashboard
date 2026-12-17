@@ -94,8 +94,8 @@ export function foeAt(level: number) {
 }
 export type BattleEnd = { won: boolean; foe: { formId: string; level: number } } | null;
 
-export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
-  cm: CmApi; wildFoe?: { formId: string; level: number }; ask: (label: string, onRight: () => void, onCancel?: () => void, count?: number) => void; learn?: boolean;
+export default function Battle({ cm, wildFoe, onClose }: {
+  cm: CmApi; wildFoe?: { formId: string; level: number };
   onClose: (r: BattleEnd) => void;
 }) {
   const tts = cm.student?.ttsSettings;
@@ -279,13 +279,12 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
   // Build Queue 762 (her words: "for createmon, students want an active battle, not turn taking"): the battle is live.
   // Both creatures move at the same time: tap any move the moment it is ready (each one has a short recharge ring),
   // and the other creature attacks on its own clock (faster creatures attack more often). Guard blocks for 2 seconds.
-  // Learn mode (728) still fuels the battle with questions: the special move needs a charge, and a right answer gives
-  // 3 charges at full power (the battle waits while the question is open). Play mode has no questions; the special
-  // move just has a longer recharge.
+  // V2 (her answer 6): a question is never the price of a move, so the special move just has a longer recharge in
+  // both modes (the questions come every 90 seconds while exploring instead).
   const meR = useRef<F | null>(null); const foeR = useRef<F | null>(null);
   meR.current = me; foeR.current = foe;
   const live = useRef(false); const hold = useRef(false);
-  const CD: Record<MoveId, number> = { tackle: 900, special: learn ? 1800 : 3200, guard: 3500, berry: 0, dodge: 1500, dash: 1200 };
+  const CD: Record<MoveId, number> = { tackle: 900, special: 3200, guard: 3500, berry: 0, dodge: 1500, dash: 1200 };
   const [ready, setReady] = useState<Record<MoveId, number>>({ tackle: 0, special: 0, guard: 0, berry: 0, dodge: 0, dash: 0 }); const readyR = useRef(ready); readyR.current = ready;
   const [charges, setCharges] = useState(0); const chargesRef = useRef(0); chargesRef.current = charges;
   const [, setTick] = useState(0);
@@ -362,13 +361,6 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
       if ((m === 'tackle' || m === 'special') && foeR.current && Math.random() < Math.min(0.22, 0.06 + foeR.current.spd * 0.004) * SMART[rulesR.current.smarts].dodge) window.setTimeout(() => { dodgeUntil.current.foe = Date.now() + 500; hop('foe', 600); }, 120);
       const cdk = (pwActive('boots') ? 0.6 : 1) * (m === 'special' && pwActive('focus') ? 0.33 : 1) * pace();
       busy.current.me = true; setReady((r) => ({ ...r, [m]: Date.now() + CD[m] * cdk })); if (foc >= 1 && m !== 'guard' && m !== 'berry') showGlow('me', 'power'); applyHit('me', m, foc); };
-    if (m === 'special' && learn) {
-      if (chargesRef.current > 0) { setCharges((c) => c - 1); go(1); return; }
-      hold.current = true; setStage('power');
-      ask(`Creaturemon: answer to charge ${moveName(a, m)}`, () => { hold.current = false; setStage('choose'); setCharges(2); add(`Charged! ${moveName(a, m)} is ready 3 times at full power.`); go(1); },
-        () => { hold.current = false; setStage('choose'); add(`${a.name} has no charge, so the move is weak.`, false); go(0.35); });
-      return;
-    }
     go(m === 'special' ? 0.85 : 0.6);
   };
   // The other creature fights on its own clock and plays to win (737): its strongest move, a berry when low, a Guard
@@ -483,7 +475,6 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
     : phase === 'done' ? (won ? (wildFoe ? 'You won! Tap Throw orb to catch it.' : 'You won! Tap Battle again or Done.') : 'Good try! Tap Battle again or Done.')
     : stage === 'power' ? 'Answer the question to charge your special move. The battle waits for you.'
     : paused ? 'Paused. Change your stance or the battle rules, then tap Keep battling.'
-    : learn ? `Walk or Dash, get close to Tackle, and Jump when the other creature flashes !. Your special move needs a charge${charges ? ` (${charges} left)` : ': tap it to answer a question'}.`
     : 'Walk or Dash, get close to Tackle, and Jump when the other creature flashes !. Land hits fast for a combo.';
   useEffect(() => { if (phase === 'pick' || phase === 'foe') say(doNow); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [phase]);
 
@@ -666,7 +657,6 @@ export default function Battle({ cm, wildFoe, ask, onClose, learn = true }: {
                   <button key={mv.id} type="button" className={`fb-btn ${mv.id}`} disabled={stage !== 'choose' || (mv.id === 'berry' && !me.berry)} onClick={() => act(mv.id)} title={mv.how(me)} aria-label={`${mv.name(me)}: ${mv.how(me)}`}
                     style={{ ['--cd' as string]: `${cdPct(mv.id)}%`, ...(mv.id === 'special' ? { background: `radial-gradient(circle at 35% 30%, #fff8, ${TYPE_COLOR[me.type]} 55%, #1d2238)` } : {}) } as React.CSSProperties} data-cooling={cdPct(mv.id) > 0 || undefined}>
                     <img src={`${UI}i_${mv.icon}.png`} alt="" /><small>{mv.name(me)}</small>
-                    {mv.id === 'special' && learn && <span className="fb-charge" aria-label={`${charges} charges`}>{charges ? `x${charges}` : 'Q'}</span>}
                     {mv.id === 'tackle' && Math.abs(pos.foe - pos.me) > TACKLE_REACH && <span className="fb-far">too far</span>}
                   </button>
                 ))}

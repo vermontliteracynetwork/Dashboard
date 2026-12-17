@@ -158,6 +158,20 @@ export default function Alchemy() {
     setQuestion(null); setQLeft(0);
     say(`Back to mixing! Questions again after ${every} combination${every === 1 ? '' : 's'}.`);
   };
+  // V2 (her plan section 6): a question at least every 90 seconds of play, even with few mixes.
+  const quietSecs = useRef(0);
+  const floorAsk = useRef(() => {});
+  floorAsk.current = () => { setSinceQ(0); setQLeft(qCount); setQuestion(pickQ()); };
+  const floorOn = mode === 'play' && !question;
+  useEffect(() => {
+    quietSecs.current = 0;
+    if (!floorOn) return;
+    const t = window.setInterval(() => {
+      quietSecs.current += 1;
+      if (quietSecs.current >= GAME_STANDARD.alchemyMaxGapSec) { quietSecs.current = 0; floorAsk.current(); }
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [floorOn]);
   const [disc, setDisc] = useState<string[]>(() => [...START]);
   const [soundOn, setSoundOn] = useState(() => { try { return localStorage.getItem('alchemy.sound') !== '0'; } catch { return true; } });
   const [fresh, setFresh] = useState<string[]>([]);
@@ -414,7 +428,7 @@ export default function Alchemy() {
               </div>
             ) : null}
             <LearnPlayAuto />
-            {learn && <><p className="round-fixed" style={{ textAlign: 'center' }}>{qCount === 1 ? 'A question' : `${qCount} questions`} after every {every} combinations</p>
+            {learn && <><p className="round-fixed" style={{ textAlign: 'center' }}>{qCount === 1 ? 'A question' : `${qCount} questions`} after every {every} combinations, and at least one every 90 seconds</p>
             {active ? (
               <p style={{ margin: 0, textAlign: 'center' }}>📋 Your questions come from your assignment.</p>
             ) : (

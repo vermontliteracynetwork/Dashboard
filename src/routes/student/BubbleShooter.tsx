@@ -210,13 +210,12 @@ export default function BubbleShooter() {
     askQuestions();
   };
   const askQuestions = () => { setQDone(0); setQuestion(pickQuestion()); setPhase('question'); };
-  // Every right answer reveals a surprise power-up (Baamboozle style).
+  // V2 (her answer 6): a right answer is never the price of a power-up. Power-ups come from star bubbles and big pops.
   const answered = () => {
     right.current += 1; sessionRight.current += 1;
     if (student && activeGameplayTask && question) submitGameplayAnswer(student.id, activeGameplayTask.subject, activeGameplayTask.task, question.id, true);
-    const p = POWERS[Math.floor(Math.random() * POWERS.length)];
-    gain(p); setReveal(p); play(SFX.powerup);
-    setQuestion(null); setPhase('reveal');
+    if (qDone + 1 < roundSet.perRound) { setQDone(qDone + 1); setQuestion(pickQuestion(question?.id)); return; }
+    setQuestion(null); setPhase('play'); syncHud();
   };
   const afterReveal = () => {
     setReveal(null);
@@ -510,7 +509,7 @@ export default function BubbleShooter() {
           <div className="bs-menu-card">
             <h1 className="bs-title"><span>BUBBLE</span><span>SHOOTER</span></h1>
             <div className="bs-menu-bubbles" aria-hidden>{[0, 1, 2, 3, 4, 5].map((k) => <span key={k} style={{ background: `radial-gradient(circle at 35% 30%, ${PALETTE[k].light}, ${PALETTE[k].base} 45%, ${PALETTE[k].dark})` }} />)}</div>
-            <p className="bs-note">Drag to aim, let go to shoot. Match 3 or more to pop them! Every right answer gives you a surprise power-up and {formatMoney(perRight)}. Pop a ⭐ star bubble to earn another one! Each round ends when the board is clear, or after 3 minutes.</p>
+            <p className="bs-note">Drag to aim, let go to shoot. Match 3 or more to pop them! Every right answer earns {formatMoney(perRight)}. Pop a ⭐ star bubble to earn a power-up! Each round ends when the board is clear, or after 3 minutes.</p>
             <div className="bs-power-key">{POWERS.map((p) => <span key={p}><b>{POWER_INFO[p].icon} {POWER_INFO[p].name}</b> {POWER_INFO[p].how}</span>)}</div>
             {lifetimeXp > 0 && <p className="bs-note">⭐ Your total XP: <b>{lifetimeXp}</b></p>}
             <RoundSettings ranges={BS_RANGES} roundsLabel="Rounds" perLabel="Questions before each round (5 or more)" rounds={roundSet.rounds} perRound={roundSet.perRound} onRounds={roundSet.setRounds} onPerRound={roundSet.setPerRound} locked={roundSet.locked} />
@@ -637,7 +636,7 @@ export default function BubbleShooter() {
       {phase === 'question' && question && !confirmLeave && (
         <QuestionScreen
           key={question.id + qDone}
-          whoLabel={`🫧 Question ${qDone + 1} of ${roundSet.perRound} before round ${round}: each right answer is a surprise power-up!`}
+          whoLabel={`🫧 Question ${qDone + 1} of ${roundSet.perRound} before round ${round}`}
           prompt={question.prompt} typed={question.typed}
           choices={question.choices}
           correctIndex={question.correctIndex}

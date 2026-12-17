@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../../store/store';
 import { useBack } from '../../lib/navTrail';
 import { useAsk } from '../../games/mini/useAsk';
+import { GAME_STANDARD } from '../../lib/gameStandard';
 import { playCheer } from '../../lib/petSounds';
 import { setCafeMusicVolume, setCafeSfxVolume, startCafeMusic, stopCafeMusic } from '../../lib/cafeSound';
 import { playClip, preloadClips } from '../../lib/miniSfx';
@@ -17,8 +18,8 @@ import { speak } from '../../components/ReadAloud';
 // cakes), tap a counter to run a batch, buy more ovens for bigger batches, and hire a baker so a counter
 // runs by itself. Numbers grow, new counters open, the shop earns stars. A right answer gives a 30 second
 // Golden Whisk (every counter three times as fast). Shop coins are pretend shop money that only buys
-// shop things, never real money; real money is $1 per right answer, as always. Counters with a baker keep
-// earning while the student is away (up to 10 minutes' worth).
+// shop things, never real money; real money is $1 per right answer, as always. V2: bakers do not earn
+// while the student is away.
 
 interface Line { id: string; name: string; icon: string; open: number; base: number; income: number; time: number; baker: number }
 // Her pixel art (Build Queue 289, her words: "use for Cupcake Tycoon", eight packs in assets/held/cupcake-tycoon):
@@ -48,7 +49,6 @@ const RUSH_PUSH = 0.25, RUSH_WAIT = 15;
 const bakerLv = (o: Own) => BAKER_AT.filter((n) => (o.sold ?? 0) >= n).length;
 interface Shop { coins: number; total: number; whisk?: number; book?: Record<string, number>; stickers?: string[]; orders?: number; oven?: number; boost?: number; menu?: Record<string, string[]>; lines: Record<string, Own>; savedAt: number }
 const ovenCost = (l: Line, ovens: number) => Math.round(l.base * Math.pow(1.15, ovens));
-const AWAY_MAX_S = 600;
 const STAR_AT = [0, 100, 1000, 10000, 100000];
 const fresh = (): Shop => ({ coins: 0, total: 0, lines: { cupcake: { ovens: 1, baker: false } }, savedAt: Date.now() });
 
@@ -162,7 +162,7 @@ const Px = ({ src, size = 20, alt = '' }: { src: string; size?: number; alt?: st
 const WHISK_IMG: Record<string, string> = { bronze: 'whisk-bronze', silver: 'whisk-silver', whisk: 'whisk-gold' };
 export default function IdleTycoon() {
   const back = useBack();
-  const { settingsPanel, ask, element, pay, student, rounds } = useAsk('Bakery Tycoon', '🧁', 'idleTycoon', { rounds: { min: 1, max: 20, def: 5 }, roundsLabel: 'Questions before closing time', perLabel: 'Questions each time (1 at a time is the default)', startCard: false });
+  const { settingsPanel, ask, element, pay, student, rounds, asking } = useAsk('Bakery Tycoon', '🧁', 'idleTycoon', { rounds: { min: 1, max: 20, def: GAME_STANDARD.bakeryClosingAfter }, roundsLabel: 'Questions before closing time', perLabel: 'Questions each time', startCard: false });
   const visit = useVisitScore('idleTycoon');
   const styleLooks = useStore((s) => s.styleLooks);
   const mergeStyleRow = useStore((s) => s.mergeStyleRow);
@@ -181,7 +181,8 @@ export default function IdleTycoon() {
   const [phase, setPhase] = useState<'menu' | 'play'>('menu');
   const [confirmNew, setConfirmNew] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [unlimited, setUnlimited] = useState(() => lsGet('ty-unlimited', 1) === 1);
+  // V2: closing time always comes after the fixed number of questions (no Unlimited choice).
+  const unlimited = false;
   const [sfxVol, setSfxVol] = useState(() => lsGet('ty-sfx', 4));
   const [musicVol, setMusicVol] = useState(() => lsGet('ty-music', 3));
   const [roundsDone, setRoundsDone] = useState(0);
@@ -253,25 +254,11 @@ export default function IdleTycoon() {
     if (savedTotal > shopRef.current.total) setS(load());
   }, [savedTotal]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Bakers keep selling while away (up to 10 minutes): one tray every half a bake time.
-  useEffect(() => {
-    if (!savedShop.savedAt || !savedShop.lines) return;
-    const secs = Math.min(AWAY_MAX_S, Math.max(0, (Date.now() - savedShop.savedAt) / 1000));
-    const openCount = LINES.filter((l) => savedShop.lines?.[l.id]).length;
-    let got = 0;
-    for (const l of LINES) {
-      const o = savedShop.lines?.[l.id]; if (!o?.baker) continue;
-      const n = Math.floor(secs / (l.time / 2));
-      const flavors = Math.max(1, Math.min(MENU_MAX, savedShop.menu?.[l.id]?.length ?? 1));
-      got += Math.round(boostMult(savedShop.boost) * n * unitPrice(l, o) * o.ovens * (1 + groupBonus(o.ovens) + (openCount >= 5 ? 0.1 : 0) + (flavors - 1) * 0.05));
-    }
-    if (got > 0) { earn(got, 'away'); setAway(got); window.setTimeout(() => clip('earnings'), 300); }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // V2 (her plan section 6): bakers do not earn while the student is away; the bakery runs only while it is open.
 
   useEffect(() => { preloadClips(Object.values(SND)); }, []);
   useEffect(() => { setCafeMusicVolume(musicVol); lsSet('ty-music', musicVol); }, [musicVol]);
   useEffect(() => { lsSet('ty-sfx', sfxVol); setCafeSfxVolume(sfxVol); }, [sfxVol]);
-  useEffect(() => { lsSet('ty-unlimited', unlimited ? 1 : 0); }, [unlimited]);
   useEffect(() => { startCafeMusic(); return () => stopCafeMusic(); }, []);
   const amb = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
@@ -337,6 +324,19 @@ export default function IdleTycoon() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
 
+  // V2 (her plan section 6): one question every minute while the bakery is open (time on the menu, in a question or
+  // at closing time does not count).
+  const timedAsk = useRef<() => void>(() => {});
+  const openSecs = useRef(0);
+  const paused = phase !== 'play' || asking || closing || leaving;
+  useEffect(() => {
+    if (paused) return;
+    const t = window.setInterval(() => {
+      openSecs.current += 1;
+      if (openSecs.current >= GAME_STANDARD.bakeryEverySec) { openSecs.current = 0; timedAsk.current(); }
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [paused]);
   if (!student) return null;
   const stars = STAR_AT.filter((x) => shop.total >= x).length;
   const nextStar = STAR_AT.find((x) => shop.total < x);
@@ -350,6 +350,7 @@ export default function IdleTycoon() {
     const d = roundsDone + 1; setRoundsDone(d);
     if (!unlimited && d >= rounds) window.setTimeout(() => { setClosing(true); clip('close'); }, 1500);
   }); };
+  timedAsk.current = () => askQ('🧁 Bakery question time!', () => {});
   // The clicker: a tap puts one tray on the belt.
   const tap = (l: Line) => {
     const trays = beltRef.current[l.id] ?? [];
@@ -659,7 +660,6 @@ export default function IdleTycoon() {
             <MyBest game="idleTycoon" unit="coins earned" />
             <h3>Settings</h3>
             {settingsPanel}
-            <label className="ty3-check"><input type="checkbox" checked={unlimited} onChange={(e) => { click(); setUnlimited(e.target.checked); }} /> Unlimited questions (no closing time)</label>
             <label className="ty3-slider"><Px src="ic-speaker" /> Sound effects <input type="range" min={0} max={5} step={1} value={sfxVol} onChange={(e) => setSfxVol(Number(e.target.value))} onPointerUp={() => clip('click')} /> <b>{sfxVol}</b></label>
             <label className="ty3-slider"><Px src="ic-play" /> Music and kitchen sounds <input type="range" min={0} max={5} step={1} value={musicVol} onChange={(e) => setMusicVol(Number(e.target.value))} /> <b>{musicVol}</b></label>
             <p className="ty3-small">Sounds: Cozy Cafe SFX by Bramble &amp; Byte; Cozy Game UI SFX by lolurio (CC BY 4.0). Art: Little Factory, Pastel UI and her bakery packs.</p>

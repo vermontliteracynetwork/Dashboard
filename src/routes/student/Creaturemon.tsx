@@ -60,7 +60,7 @@ export default function Creaturemon() {
     speak(`${form(formId).name} is your partner! Turn on Creaturemon and walk around Town Square to catch more.`, student?.ttsSettings);
   };
   const menu = useMemo(() => [{ id: 'cm-help', icon: '❓', label: 'How to play', bg: '#3a4fb0', order: 5, onSelect: () => setPanel('help') }], []);
-  const howTo = 'Tap Explore to walk around the Creaturemon world with the move pad (or the W A S D keys), and drag the screen to turn. Walk up to a wild creature: tap Throw orb to catch it, or Battle it first. A creature tired out from a battle is easy to catch, and sneaking up behind one helps too. Battles are live: both creatures move at the same time. Before a battle, pick 2 power ups. In the battle, hold the arrows to walk, get close to Tackle, tap Jump when the other creature flashes !, and tap a power up when you want it. Grab the power up orbs that drop on the island. In Learn mode answer a question to charge your special move. Battles and training give XP. At the right level your creature evolves, and every evolution is a new card!';
+  const howTo = 'Tap Explore to walk around the Creaturemon world with the move pad (or the W A S D keys), and drag the screen to turn. Walk up to a wild creature: tap Throw orb to catch it, or Battle it first. A creature tired out from a battle is easy to catch, and sneaking up behind one helps too. Battles are live: both creatures move at the same time. Before a battle, pick 2 power ups. In the battle, hold the arrows to walk, get close to Tackle, tap Jump when the other creature flashes !, and tap a power up when you want it. Grab the power up orbs that drop on the island. In Learn mode a question pops up every 90 seconds while you explore. Battles and training give XP. At the right level your creature evolves, and every evolution is a new card!';
   if (!student) return null;
   const leave = () => { pay(); back.go(); };
   const gfx: 'low' | 'medium' | 'high' = S.gfx ?? 'medium';
@@ -115,7 +115,7 @@ export default function Creaturemon() {
         {toast && <div className="cm-toast" role="status">{toast}</div>}
       </div>
 
-      {panel === 'battle' && <div className="cmb-host"><Battle cm={cm} ask={ask} learn={learn} onClose={() => setPanel('')} /></div>}
+      {panel === 'battle' && <div className="cmb-host"><Battle cm={cm} onClose={() => setPanel('')} /></div>}
       {explore && <div className="cmb-host"><Explore cm={cm} ask={ask} gfx={gfx} learn={learn} onClose={() => setExplore(false)} /></div>}
 
       {trainRun && (

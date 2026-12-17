@@ -13,4 +13,13 @@ export const GAME_STANDARD = {
   /** Alchemy: one question after this many combinations. */
   alchemyEveryCombos: 3,
   alchemyPer: 1,
+  /** Alchemy: a question at least this often, even with few mixes. */
+  alchemyMaxGapSec: 90,
+  /** Bakery Tycoon: seconds open between questions, and closing time after this many questions. */
+  bakeryEverySec: 60,
+  bakeryClosingAfter: 15,
+  /** Restaurant: seconds open between questions. */
+  restaurantEverySec: 90,
+  /** Creaturemon: seconds exploring between questions. */
+  creaturemonEverySec: 90,
 } as const;

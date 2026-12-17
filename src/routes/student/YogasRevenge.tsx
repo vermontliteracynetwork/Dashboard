@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLearnPlay } from '../../lib/learnPlay';
+import { useGameQuestions } from '../../games/mini/useAsk';
+import { payForAnswers } from '../../lib/gameEarnings';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import QuestionScreen from '../../components/QuestionScreen';
-import { drawQuestion } from '../../lib/questionPick';
-import { generateAutoQuestion } from '../../lib/autoQuestions';
 import { sfx, sfxOn, playClip, preloadClips, SfxToggle } from '../../lib/miniSfx';
 import { speak } from '../../components/ReadAloud';
 import type { MCQuestion } from '../../types';
@@ -259,10 +258,16 @@ export default function YogasRevenge() {
   useEffect(() => { preloadClips(Object.values(SND)); }, []);
   const navigate = useNavigate();
   const studentId = useStore((s) => s.currentStudentId) ?? 'guest';
-  const questionSets = useStore((s) => s.questionSets);
   // V2 Phase 2 (Build Queue 986): the shared Learn/Play rules (Learn in school hours by the server's clock, Play only
   // by her switch or after hours), instead of this game's own toggle.
-  const lp = useLearnPlay();
+  // V2 (her plan section 6): Yoga's Revenge joins the standard helper, so an open assignment's questions come first
+  // (and keep Learn on), every right answer counts for it, and right answers pay Fur Tokens like every other game.
+  const gq = useGameQuestions('yogasRevenge');
+  const lp = gq.lp;
+  const rightCount = useRef(0);
+  const payNow = useRef(() => {});
+  payNow.current = () => { if (studentId !== 'guest' && rightCount.current > 0) payForAnswers(studentId, rightCount.current, "Yoga's Revenge", '🐕'); rightCount.current = 0; };
+  useEffect(() => () => payNow.current(), []);
   const playMode = !lp.learn;
   const setPlayMode = (play: boolean) => lp.setLearn(!play);
   const playOpen = !lp.locked;
@@ -363,9 +368,9 @@ export default function YogasRevenge() {
     // Build Queue 659 (her words: "remove mini game"): Play mode has no tap tap clicker any more; the fight just starts.
     if (playRef.current) { then(); return; }
     paused.current = true;
-    setQ(drawQuestion(questionSets) ?? generateAutoQuestion());
+    setQ(gq.next());
     setGate({ why, then });
-  }, [questionSets]);
+  }, [gq.next]); // eslint-disable-line react-hooks/exhaustive-deps
   const gateRef = useRef<Gate>(null);
   gateRef.current = gate;
   const passGate = useCallback(() => { const g = gateRef.current; gateRef.current = null; setGate(null); setQ(null); paused.current = false; g?.then(); }, []);
@@ -1296,11 +1301,11 @@ export default function YogasRevenge() {
 
       {gate && !playMode && q && (
         <QuestionScreen prompt={q.prompt} choices={q.choices} correctIndex={q.correctIndex} imageUrl={q.imageUrl} imageAlt={q.imageAlt} done={0} total={1}
-          whoLabel={GATE_TITLE[gate.why]} onCorrectAnswer={() => { passGate(); api.current.xp?.(25); }}
+          whoLabel={GATE_TITLE[gate.why]} onCorrectAnswer={() => { rightCount.current += 1; gq.right(q); passGate(); api.current.xp?.(25); }}
           // Build Queue 705 (her words: "if they answer incorrectly, they are prompted to go to the main game menu. this should
           // never happen"): with no onSkip the "Next question" button after a wrong answer left the level. Now a wrong answer
           // always brings another question (by itself after a moment, or straight away with the button).
-          onSkip={() => setQ(drawQuestion(questionSets, q.id) ?? generateAutoQuestion())}
+          onSkip={() => setQ(gq.next(q.id))}
           onExit={() => { setGate(null); setQ(null); setScreen('title'); }} />
       )}
     </div>
