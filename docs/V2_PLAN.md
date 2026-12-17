@@ -1,6 +1,6 @@
-# Homeplot V2 Plan (version 2): her answers, Fur Tokens, the math pathway, question integrity
+# Homeplot V2 Plan (version 3): her answers, Fur Tokens, the math pathway, question integrity, Report, Style
 
-**Status: PLAN ONLY (Build Queue 976, 977, 978; updated 2026-12-17 with her answers).**
+**Status: PLAN ONLY (Build Queue 976 to 981; version 3, 2026-12-17, with her second round of answers).**
 
 - Nothing here is built yet.
 - Each phase (section 11) starts only after she says go. It ships to the preview link first, and goes to main only with her approval.
@@ -13,6 +13,8 @@
 - Rebuilds the math adaptive engine around each student's **individual learning pathway** to 6th grade equivalency by June 2027.
 - Sets one fixed question standard for every arcade game. Students cannot change it.
 - Closes every way to avoid, skip or game a question.
+- **Priority:** a much simpler Report, so students can ask for things, report bugs and message her easily (section 13).
+- Adds a **Style** app and a **3D character spot** on the Computer, with the same character used in games (section 14).
 
 **Not in V2 for now (her words):**
 
@@ -43,7 +45,7 @@
 
 **4. Do games still pay?**
 
-- Her answer: "See previous answer". Games pay 1 Fur Token per question through the same question rule. There is no separate game pay.
+- Her answer: "See previous answer". Games pay through the same question rule (now 10 Fur Tokens per right answer, see 1b). There is no separate game pay.
 
 **5. Who decides when questions appear?**
 
@@ -70,6 +72,25 @@
 **10. Pilot game and removals.**
 
 - Her words: "sky slap is good, but first lets really finalize what the engine will be \-\-\- take all my answers, present the new v2 pdf. Also, Remove grammar gus (engine and app entirely), library, and buff doge gym. Make sure pet finder is updated so students no their pets will just live on their dashboard now. \-\-\- in V2 a serious priority is that we need to Prevention from leaving questions, skipping questions, answering too quickly, answering numerous times incorrectly, and any way that they can hack/break/crack/bug the system to avoid answering question (audit and evaluate this)"
+
+**1b. Her second round (2026-12-17, verbatim):** "1. lets change it to one question equals .10 only correct answers earn money 2. keep current balances as is 3. bought items change the look, give access, or be a stronger power up/ability 4. no play mode unless i explicitly turn it on or its after school hours. 5. they can as many days later as they want. streak freezes cost $100. if they have streak freezes in their inventory, they should auto apply on missed days. 6. yes delete as i dont use it"
+
+What it decides (open question numbers from version 2):
+
+- **Q1, earning:** each **right** answer earns **F$0.10 (10 Fur Tokens)**. Wrong answers earn nothing.
+- **Q2, balances:** current balances stay exactly as they are.
+- **Q4, bought items:** a bought item can change the look, give access, or be a stronger power-up or ability.
+- **Q6, Play mode:** no Play in school hours unless she turns it on. Play turns on by itself after school hours.
+- **Q5, freezes:**
+  - A missed day can be frozen any number of days later.
+  - A Streak Freeze costs **F$100**.
+  - Freezes a student already owns are **used automatically** on a missed school day.
+- **Q7, classmate versus modes:** read as "delete". Sky Slap live matches and Creaturemon "Battle a friend" are removed. (To confirm: her answer is numbered 6, but it fits question 7. Question 6 was already answered by her answer 4.)
+- **Still open:**
+  - Q3: the Minecoin rate (the freeze price is now set, and the Skip Pass stays F$25)
+  - Q8: items students already own
+  - Q9: where pets and pet food are bought
+  - Q10: the streak day and milestones
 
 **This replaces earlier rules:**
 
@@ -116,13 +137,15 @@
 
 ### 3.2 Earning
 
-- **1 Fur Token per question, in Learn mode only.** Whether a wrong answer also earns a token is Open Question 1. Skipped questions, left questions and Play mode earn nothing.
+- **10 Fur Tokens (F$0.10) per right answer, in Learn mode only** (her answer). Wrong answers, skipped questions, left questions and Play mode earn nothing.
 - **The token lands the moment the question is answered,** never on "Leave". Today 7 games lose pay if the student leaves any other way.
 - **A finished assignment earns 1 spin, once.** Today a finished task can be paid again from Review mode or by unchecking and re-checking it. That is fixed (section 7).
 - **No other money income.** Task rewards, the assignment completion reward, badge cash, streak chests, world income and the weekend double all end.
 - **What a day looks like:**
-  - A student who answers 100 questions earns F$1.00 a day.
-  - A F$25 Skip Pass is about 2,500 questions, or about 25 school days. (Open Question 3.)
+  - A student who gets 100 questions right earns F$10.00 a day.
+  - A F$25 Skip Pass is 250 right answers.
+  - A F$100 Streak Freeze is 1,000 right answers.
+- **Current balances stay as they are** (her answer).
 
 ### 3.3 The wheel (one spin per finished assignment)
 
@@ -132,19 +155,19 @@
 
 | Wedge | Chance |
 |---|---|
-| 2 Fur Tokens | 25% |
-| 5 Fur Tokens | 20% |
-| 10 Fur Tokens | 15% |
-| 25 Fur Tokens | 10% |
-| 50 Fur Tokens | 5% |
-| F$1.00 (100 tokens) | 2% |
-| F$5.00 (500 tokens) | 0.5% |
+| F$0.20 | 25% |
+| F$0.50 | 20% |
+| F$1.00 | 15% |
+| F$2.50 | 10% |
+| F$5.00 | 5% |
+| F$10.00 | 2% |
+| F$50.00 | 0.5% |
 | Spin again | 7.5% |
 | A power-up for a game the student plays (goes into that game) | 10% |
 | Streak Freeze | 4% |
 | Skip Pass | 1% |
 
-- On average a spin is worth about 13 Fur Tokens plus the item chances.
+- On average a spin is worth about F$1.35 (about 13 right answers) plus the item chances. The amounts went up 10 times with the new F$0.10 rate.
 - The daily free spin ends. The only spins are finished assignments and streak milestones.
 - She can change any wedge or chance later from the teacher side.
 
@@ -158,10 +181,11 @@
   - Saturday and Sunday are frozen for everyone, automatically.
   - They never break a streak and never add to it.
   - The Feelings-wheel weekend save ends.
-- **A missed school day breaks the streak unless the student bought a Streak Freeze for it:**
-  - **ahead of time** (pick the day), or
-  - **afterwards**, within the window in Open Question 5.
-- **Freezes are never used automatically.** No free starting freeze.
+- **A missed school day breaks the streak unless a Streak Freeze covers it** (her answers):
+  - **Owned freezes are used automatically** on a missed school day, one per day.
+  - With none owned, the student can buy one **ahead of time** (pick the day) or **any number of days later** to mend the streak.
+  - A freeze costs **F$100**.
+  - No free starting freeze.
 - **Streak milestones** replace daily chests: 1 bonus spin at 5, 10, 20, 40 and 60 days. Chests end. (Open Question 10.)
 
 ### 3.5 Interest (teaches saving)
@@ -176,7 +200,7 @@
 | 20 or more days | 3% |
 | 40 or more days | 5% |
 
-- **Capped at F$2.00 a week.** It shows in the Piggy Bank with a "how interest works" chart.
+- **Capped at F$20.00 a week.** It shows in the Piggy Bank with a "how interest works" chart.
 
 ---
 
@@ -186,7 +210,7 @@
 
 - **Dashboard tab:**
   - **Skip Question Pass,** F$25, buy as many as you want.
-  - **Streak Freeze,** bought for a coming day or for a missed day (section 3.4). Price: Open Question 3.
+  - **Streak Freeze,** F$100, bought ahead, kept in the inventory (used automatically on a missed school day) or bought later to mend a missed day (section 3.4).
 - **Prizes tab:** Minecoins. The Fur Dollar to real-dollar rate needs her number: Open Question 3.
 - **One tab per arcade game.** Each shows that game's shop. Anything bought there goes straight into the game.
 - **Removed:** all other tabs (style, emotes, fonts and colors, voices, pets, pet food, power-ups as they are now). What happens to items students already own is Open Question 8.
@@ -210,7 +234,8 @@
   - Sky Slap: special gloves.
   - Restaurant: a completely new restaurant.
 - **Bought items are kept by the game,** in the student's own saved data (not on the iPad), so nothing is lost on another iPad.
-- **No bought item can win against a classmate.** There are no class boards. Whether bought items can be stronger against bots is Open Question 4. Classmate versus modes are Open Question 7.
+- **What bought items can do (her answer):** change the look, give access, or be a stronger power-up or ability.
+- **No bought item can win against a classmate:** there are no class boards, and classmate versus modes are deleted (Sky Slap live matches, Creaturemon "Battle a friend").
 
 ### 4.4 Game currencies inside games
 **Earned money that is the game itself stays in the game.** Spending it is how these games are played:
@@ -278,8 +303,8 @@
 | Yoga's Revenge | Yes (waves) | 1 per wave; no assignments, no pay | **1 question before each wave, mini battle and boss, 1 to revive.** Joins assignments and tokens. |
 | Merge 'Em | No | Every 10 to 60 s (student picks); answer for a power-up | **1 question every 60 s.** No answer-for-power-up (answer 6). Rescue question when the board is full. |
 | Rocket Chickens | Yes (each launch) | 1 to 5 per launch | **1 question before every launch** |
-| Creaturemon | Partly (battles) | Free in school hours; answer to train, make orbs, charge moves | **1 question every 90 s while exploring, 1 before training, 1 per orb batch.** Special moves no longer cost a question (answer 6). Leaving a question gives nothing. |
-| Sky Slap | No (continuous) | Every 30 to 120 s (student picks); none in live matches | **1 question every 60 s, and 1 before each new round.** Live matches: Open Question 7. |
+| Creaturemon | Partly (battles) | Free in school hours; answer to train, make orbs, charge moves | **1 question every 90 s while exploring, 1 before training, 1 per orb batch.** Special moves no longer cost a question (answer 6). Leaving a question gives nothing. "Battle a friend" is deleted (her answer). |
+| Sky Slap | No (continuous) | Every 30 to 120 s (student picks); none in live matches | **1 question every 60 s, and 1 before each new round.** Live matches against classmates are deleted (her answer). |
 | Castle Defense | Yes (waves) | 1 to 10 per wave, 3 to 10 waves | **3 questions before each wave; 5 waves.** |
 | Quiz Mode | Yes | 5 to 30 per quiz | **10 questions per quiz** |
 
@@ -384,7 +409,7 @@ The audit found **30 ways** to avoid, skip or game questions in V1. These are th
 ## 9. How academics and the bank fit together (the V2 loop)
 
 1. In Learn hours, every game asks questions from the student's own pathway, at the game's fixed rate.
-2. Each answered question earns 1 Fur Token, straight into the Piggy Bank.
+2. Each right answer earns F$0.10 (10 Fur Tokens), straight into the Piggy Bank.
 3. Finishing an assignment earns 1 spin. The streak and the weekly interest reward coming back every school day and saving.
 4. Fur Tokens buy special things in each game's shop, plus Skip Question Passes and Streak Freezes.
 5. After 3:00 PM and on weekends, Play mode lets students enjoy what they bought, with no questions and no earning.
@@ -393,23 +418,14 @@ The audit found **30 ways** to avoid, skip or game questions in V1. These are th
 
 ## 10. Open questions (she decides; suggestions in brackets)
 
-1. **Does a wrong answer earn a Fur Token, or only a right one?** [Right answers only. Otherwise random tapping earns money.]
-2. **Current balances:** students have money from the $1-a-question days. Reset to F$0, divide by 100 to match the new rate, or keep as is? [Divide by 100.]
-3. **Prices:**
-   - A F$25 Skip Pass is about 2,500 questions (about 25 school days at 100 a day). Is that right?
-   - What does a Streak Freeze cost? [F$5]
-   - What are Minecoins worth in Fur Dollars? [F$1 = US$0.10, as now]
-4. **Bought power:** can a bought item be stronger inside a game against bots (for example a special glove), as long as no classmate is ever beaten by it? [Yes, against bots only.]
-5. **Buying a freeze after a missed day:** how long is the window? [Until the end of the next school day.]
-6. **Play mode in school hours:** all V1 unlocks end and only her switch turns Play on. Confirm. [Yes.]
-7. **Classmate versus modes** (Sky Slap live matches, Creaturemon "Battle a friend"): keep them with questions every 60 s, keep them as Play-mode only, or remove them? [Play mode only.]
-8. **Items students already own** from the removed Marketplace tabs (their character style, fonts, colors, voices; emotes are deleted with the world): keep using them, or delete? [Keep what they own; just stop selling.]
-9. **Pets:**
-   - Adopting cost $300 in V1, and pet food was sold in the Marketplace. Where are pets and food bought now? [In Pet Finder itself.]
-   - Do pets need care on the dashboard? [Not for now.]
-10. **The streak day:**
-    - Is "finished the day's assignment, or 20 right answers on a day with no assignment" right?
-    - Are bonus spins at 5, 10, 20, 40 and 60 days right?
+Answered 2026-12-17: Q1 (right answers only, F$0.10 each), Q2 (balances stay), Q4 (looks, access, or stronger power-ups and abilities), Q5 (freezes any days later, F$100, owned freezes used automatically), Q6 (no Play in school hours unless she turns it on), Q7 (classmate versus modes deleted; to confirm, see 1b). Still open:
+
+1. **Minecoins:** what are they worth in Fur Dollars? [Keep today's rate: F$10 in the game = US$1.]
+2. **Items students already own** from the removed Marketplace tabs (fonts, colors, voices, character clothes; emotes go with the world): keep using them, or delete? [Keep them, since the new Style app (section 14) uses the clothes.]
+3. **Pets:** where are pets and pet food bought now that the Marketplace pet tabs go? [In Pet Finder itself.] Do pets need care on the dashboard? [Not for now.]
+4. **The streak day:** is "finished the day's assignment, or 20 right answers on a day with no assignment" right? Are bonus spins at 5, 10, 20, 40 and 60 days right?
+5. **New clothes:** the Style room already has its own clothes shop (locked items bought with money). Keep it, priced in Fur Tokens and also shown as a Marketplace tab like the game shops, or make all clothes free? [Keep the shop, in Fur Tokens, with a Marketplace tab.]
+6. **Report replies:** should students see your replies on their Computer (a "Your messages" app), read aloud? [Yes.]
 
 ---
 
@@ -417,12 +433,14 @@ The audit found **30 ways** to avoid, skip or game questions in V1. These are th
 | Phase | What | Waits on |
 |---|---|---|
 | 1 | **Removals:** the 12 games, the live world, Grammar Gus, the Library, Buff Doge Gym (kept pieces moved first); Pet Finder and Pet Journal updated; pets shown on the Computer automatically | Her go |
-| 2 | **Question integrity:** section 7 rules 1 to 7 in the shared question screen, quiz assignments and the pay paths (double pay, pay on Leave, Merge 'Em double streak) | Her go, Open Question 1 |
-| 3 | **Learn/Play and the game standard:** sections 5 and 6, every game on the one helper, server clock, no student settings | Open Questions 6, 7 |
-| 4 | **Math engine V2:** the pathway, nightly re-plan, mastery with speed, monthly checkpoints, the pace meter, bank coverage to grade 6 | Her go |
-| 5 | **Fur Tokens:** the currency, earning, the wheel, the streak, interest, balance conversion | Open Questions 1, 2, 3, 5, 10 |
-| 6 | **Marketplace V2 and game shops:** the Dashboard and Prizes tabs, Skip Question Pass on the question screen, game tabs; Sky Slap's shop finalized first, then each game | Open Questions 3, 4, 8, 9 |
-| 7 | **Server checks:** tokens, spins, purchases, streak and interest through checked server functions; open database writes tightened; her integrity panel | Her go |
+| 2 | **Report V2 (priority):** section 13 | Open Question 6 |
+| 3 | **Question integrity:** section 7 rules 1 to 7 in the shared question screen, quiz assignments and the pay paths (double pay, pay on Leave, Merge 'Em double streak) | Her go |
+| 4 | **Learn/Play and the game standard:** sections 5 and 6, every game on the one helper, server clock, no student settings; classmate versus modes deleted | Her go |
+| 5 | **Math engine V2:** the pathway, nightly re-plan, mastery with speed, monthly checkpoints, the pace meter, bank coverage to grade 6 | Her go |
+| 6 | **Fur Tokens:** the currency, F$0.10 per right answer, the wheel, the streak with automatic freezes, interest | Open Question 4 |
+| 7 | **Marketplace V2 and game shops:** the Dashboard and Prizes tabs, Skip Question Pass on the question screen, game tabs; Sky Slap's shop finalized first, then each game | Open Questions 1, 2, 3 |
+| 8 | **Style app and the 3D character spot:** section 14 | Open Questions 2, 5 |
+| 9 | **Server checks:** tokens, spins, purchases, streak and interest through checked server functions; open database writes tightened; her integrity panel | Her go |
 | Later | ELA strand; the V1 teacher-side audit | Her |
 
 ## 12. Watch-outs
@@ -430,4 +448,104 @@ The audit found **30 ways** to avoid, skip or game questions in V1. These are th
 - **Old data names removed things:** tasks, register rows, saved buildings and pets "at home". Every one must fall back to the Computer or the Arcade, never an error.
 - **Math adaptivity must stay right while it is rebuilt.** Tests compare the old and new pickers before switching.
 - **Phase 1 is large** (the world alone is about 14,000 lines). It ships in its own push and is checked on an iPad before anything else rides with it.
-- **The 1-token-a-question rate makes every price about 100 times smaller than V1.** All prices are re-set together in Phase 5, so nothing is accidentally free or impossible.
+- **The F$0.10 rate is 10 times smaller than V1's $1, but balances stay as they are.** Some students start V2 with large savings, so all prices are re-set together in Phase 5, so nothing is accidentally free or impossible.
+
+---
+
+## 13. Report V2: one simple way to tell the teacher anything (her priority)
+**Her words (verbatim, 2026-12-17):** "in v2, we need to prioritize improving the report feature (how students request updates, report bugs, and message me in any way on things they want) it needs to be simpler and easier for kids."
+
+**V1 today (audit):**
+
+- **Report (Azalea)** opens from the main menu, or from the Tools panel through a second, different signal.
+- **It only knows "bug" or "idea."** There is no way to ask for something or just message her.
+- **Step 3 shows about 12 things at once:**
+  - a model sentence and 3 starters
+  - a text box
+  - two mic buttons that do almost the same thing (Talk and Voice memo)
+  - Photo, Clear, Back, Hear it and Send
+  - an "About" picker of every game
+- **The common path is about 5 taps plus reading.**
+- **Students never hear back.** Her "Mark fixed" only changes her own list.
+- **Chatting with her is hidden behind Help / Break.** A student must "ping for help" on a calm-down screen first. The chat is typing only.
+- **Other problems:**
+  - 4 different Azalea screens look alike (Report, Tools, the feelings talk, Game Builder).
+  - An old report tool (`FeedbackTool.tsx`) is dead code.
+  - Photos come from the camera, not a picture of the screen.
+
+**V2 design:**
+
+1. **One door.** "Tell my teacher" in the main menu, and a **Messages** app on the Computer. Everything else that opened Report goes there.
+2. **One question, four big picture buttons, read aloud:**
+
+| Button | Lands as |
+|---|---|
+| 🛠️ Something is broken | Bug |
+| 🎁 I want something | Request or wish (an update, a game, an item) |
+| 💡 I have an idea | Idea |
+| 💬 I want to tell my teacher something | Message |
+
+3. **One big talk button.**
+   - Tap to talk, tap to stop. It records the voice and writes it out.
+   - "Type instead" is a small link under it.
+   - **A picture of the screen they were on is added automatically.** They can remove it.
+   - The place (game or app) is filled in automatically. It is only shown to change if it is wrong.
+   - No starters, no second mic, no Clear.
+4. **Send.** Azalea says "Sent! I'll tell you when your teacher answers."
+   - The shortest path is 4 taps: menu, button, talk/stop, Send.
+5. **Messages app (two-way):**
+   - Every report and message the student sent, with a picture sticker for where it is: **Sent**, **Teacher saw it**, **Working on it**, **Done**.
+   - Her replies, read aloud in a human voice. The student replies by talking or typing.
+   - A dot on the app and on the menu shows a new reply.
+   - Her chats and class messages land here too.
+6. **Help / Break stays** for calming down and for an urgent "I need my teacher" ping, but it is no longer the only way to message her.
+7. **Her side:**
+   - One Inbox list with the four kinds, a status button on each item (Saw it, Working on it, Done), and a reply box (type or record).
+   - The status and reply show up in the student's Messages app.
+   - Kept from V1: CSV export and the transcript.
+8. **Integrity:**
+   - Opening "Tell my teacher" during a question pauses the game, and the question waits (section 7, rule 1).
+   - Reports cannot be used to leave a question.
+   - A student can send up to 10 messages a day, so it is not used to stall. She can change that number.
+9. **Removed:**
+   - the dead `FeedbackTool.tsx`
+   - the second open signal
+   - the model sentences
+   - the duplicate mic
+   - the About picker as a first step
+
+---
+
+## 14. Style app and the 3D character on the Computer
+**Her words (verbatim, 2026-12-17):** "also, add the style thing as an app to their dashboards so they can change their character's clothes. they should have a spot on their dashboard so they can see their 3d character and this character may be in other future games like it is in creaturemon"
+
+**V1 today (audit):**
+
+- **Style ("The Seamstress", `/student/style`) can only be reached through the world:**
+  - Town Square's menu
+  - the Seamstress building
+  - Bawk's walkthrough
+  - a Marketplace link
+- **It is not a Computer app.** If Style is not open to students, it sends them to Town Square, which V2 removes.
+- **The Computer never shows the 3D character.** 2D portraits show at login, in the Passport and in the Diary.
+- **Creaturemon already shows the student's own 3D character** (`StyleAvatar`). Restaurant builds it from the student's look too.
+
+**V2 design:**
+
+1. **A Style app on the Computer** (👕 Style). It opens the same wardrobe:
+   - slots: hair, hat, face, gear, top, bottom, shoes, back, costume
+   - species and colors
+   - Save my look
+
+   Back goes to the Computer. Bawk's world walkthrough is replaced by a short first-visit tip from Azalea, read aloud.
+2. **A "My character" spot on the Computer:**
+   - The student's 3D character stands and idles, and waves when tapped.
+   - Tapping it opens Style.
+   - Students can move it like other widgets.
+   - It pauses when off screen, and stays still in calm mode and reduced motion, so iPads stay fast.
+3. **One character everywhere:**
+   - Every game that shows the player uses the shared `StyleAvatar` (Creaturemon already does). Future games use it too.
+   - Restaurant moves onto it.
+4. **Clothes shop:** Style keeps its shop, priced in Fur Tokens and also shown as a Marketplace tab (Open Question 5).
+5. **Kept from V1:** saved looks carry over, so every student keeps their current character.
+
