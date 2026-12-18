@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useStore } from '../store/store';
 import { formatMoney } from '../lib/money';
 import PiggyBankCharts from './PiggyBankCharts';
-import FocusBanner from './FocusBanner';
 import WebpageFrame from './WebpageFrame';
 
 // Homeplot's Bank standard: saving is concept-only (no interest math), just
@@ -100,7 +99,6 @@ export default function PiggyBank() {
       <WebpageFrame url="bank" />
       <h2 style={{ margin: 0 }}>Piggy Bank</h2>
 
-      <FocusBanner subjects={['math']} />
 
       <div className="chrome-frame stack" style={{ padding: 24, maxWidth: 480, alignSelf: 'center', width: '100%' }}>
         <div

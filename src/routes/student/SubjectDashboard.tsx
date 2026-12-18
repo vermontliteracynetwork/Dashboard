@@ -24,7 +24,6 @@ import AvatarWithEmote from '../../components/AvatarWithEmote';
 import ArticleReader from '../../components/ArticleReader';
 import SentenceBuilder from '../../components/SentenceBuilder';
 import LinkChoiceTask from './LinkChoiceTask';
-import FocusBanner from '../../components/FocusBanner';
 import { taskDisplayTitle } from '../../lib/taskOrder';
 import { todayISO } from '../../lib/dates';
 import { Icon } from '../../components/Icon';
@@ -336,7 +335,6 @@ export default function SubjectDashboard() {
         </div>
       )}
 
-      {subj === 'math' && <FocusBanner subjects={['math']} />}
 
       {subj === 'literacy' && (() => {
         const today = todayISO();

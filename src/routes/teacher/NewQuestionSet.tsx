@@ -5,7 +5,6 @@ import { useStore } from '../../store/store';
 import TeacherNav from '../../components/TeacherNav';
 import { blankMC, sanitizeQuizQuestions, validateQuizQuestions } from './QuizEditor';
 import McTableEditor from './McTableEditor';
-import SettingsList, { type SettingItem } from '../../components/SettingsList';
 import type { QuizQuestion, Subject } from '../../types';
 
 // A brand new question set, built one question at a time (Build Queue 173, teacher 2026-10-14: "give me a
@@ -38,20 +37,15 @@ function NewQuestionSet() {
   const [subject, setSubject] = useState<Subject>(existing?.subject ?? 'math');
   const [name, setName] = useState(existing?.name ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
-  const [isFocus, setIsFocus] = useState(!!existing?.isFocus);
   const [tags, setTags] = useState<string[]>(existing?.tags ?? []);
   const [tagInput, setTagInput] = useState('');
   const [questions, setQuestions] = useState<QuizQuestion[]>(existing?.questions ?? [blankMC()]);
   // What was last saved, to tell the teacher whether there are unsaved changes.
-  const [savedSnap, setSavedSnap] = useState(() => (existing ? JSON.stringify([existing.name, existing.subject, existing.description ?? '', !!existing.isFocus, existing.tags ?? [], existing.questions]) : ''));
-  const snap = JSON.stringify([name.trim(), subject, description.trim(), isFocus, tags, questions]);
+  const [savedSnap, setSavedSnap] = useState(() => (existing ? JSON.stringify([existing.name, existing.subject, existing.description ?? '', existing.tags ?? [], existing.questions]) : ''));
+  const snap = JSON.stringify([name.trim(), subject, description.trim(), tags, questions]);
   const dirty = existing ? snap !== savedSnap : false;
   const [tried, setTried] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(true);
-  // Build Queue 501: every setting in one Settings section (open to start), the same words and ⓘ explanations everywhere.
-  const settingItems: SettingItem[] = [
-    { key: 'focus', icon: 'Daily', label: 'Focus set', desc: `Makes this the class theme for ${subject === 'math' ? 'math' : 'literacy'} around the games.`, help: 'A starred set is the focus set for its subject: games and the Town Square use it first. Starring a new set takes over from the last one.', checked: isFocus, onChange: setIsFocus },
-  ];
 
   const issues = validateQuizQuestions(questions);
   const problems = [...(name.trim() ? [] : ['Give the set a name.']), ...(questions.length ? [] : ['Add at least one question.']), ...issues];
@@ -71,16 +65,15 @@ function NewQuestionSet() {
       const qs = sanitizeQuizQuestions(questions);
       updateQuestionSet(existing.id, {
         name: name.trim(), subject: subject, questions: qs, tags, description: description.trim() || undefined,
-        isFocus: isFocus || undefined, focusedAt: isFocus ? (existing.isFocus ? existing.focusedAt : new Date().toISOString()) : undefined,
       });
       setQuestions(qs);
-      setSavedSnap(JSON.stringify([name.trim(), subject, description.trim(), isFocus, tags, qs]));
+      setSavedSnap(JSON.stringify([name.trim(), subject, description.trim(), tags, qs]));
       setTried(false);
       return;
     }
     const id = addQuestionSet({
       name: name.trim(), subject: subject, kind: 'quiz', questions: sanitizeQuizQuestions(questions), cards: [], tags,
-      description: description.trim() || undefined, isFocus: isFocus || undefined, focusedAt: isFocus ? new Date().toISOString() : undefined,
+      description: description.trim() || undefined,
     });
     navigate(`/teacher/question-sets/${id}`, { replace: true });
   };
@@ -151,13 +144,8 @@ function NewQuestionSet() {
           )}
         </section>
 
-        <section id="nqs-s3" className="nqs-step nqs-settings">
-          <SettingsList lead={<span className="nqs-num">2</span>} title="Settings" items={settingItems}
-            />
-        </section>
-
         <section id="nqs-s4" className="nqs-step">
-          <div className="nqs-step-head static"><span className="nqs-num">3</span><span className="nqs-step-title">Questions</span></div>
+          <div className="nqs-step-head static"><span className="nqs-num">2</span><span className="nqs-step-title">Questions</span></div>
           <McTableEditor subject={subject} questions={questions} onChange={setQuestions} />
         </section>
 

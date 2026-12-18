@@ -41,7 +41,7 @@ export function PracticeSkillGrid({ bank, studentId, name }: { bank: PlacementBa
   const focus = look?.back?.topic ?? look?.focus;
   return (
     <div className="mp-over-time">
-      <h3 title={`From the questions in the games while no question set is starred, and from adaptive assignments. Each skill has its own level. ${MASTERY_RULE} A mastered skill comes back for review about 1 question in 5.`}>Practice skills in the games</h3>
+      <h3 title={`From the questions in the games and from adaptive assignments. Each skill has its own level. ${MASTERY_RULE} A mastered skill comes back for review about 1 question in 5.`}>Practice skills in the games</h3>
       <PracticeControls studentId={studentId} ctrl={look?.ctrl} />
       <p className="mc-meta">
         {look?.answered ? `${look.answered} answered, overall about ${Number(look.theta).toFixed(1)}. ` : `${name} has not practiced in the games yet. `}

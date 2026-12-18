@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store/store';
 import type { Subject } from '../../types';
 import QuestionSetImport from './QuestionSetImport';
-import FocusMenu from '../../components/FocusMenu';
-import { useFocusStudents } from '../../lib/questionFocus';
 
 // Every saved question/drill set in one place, independent of which
 // activity (or activities) inserted a copy of it. Each set is a card
@@ -12,8 +10,6 @@ import { useFocusStudents } from '../../lib/questionFocus';
 // editor (QuestionSetDetail) where it can be edited, duplicated, or deleted.
 export default function QuestionSetsManager() {
   const questionSets = useStore((s) => s.questionSets);
-  const [focusMenu, setFocusMenu] = useState<string | null>(null);
-  const { map: focusMap } = useFocusStudents();
   const navigate = useNavigate();
   const [subjectFilter, setSubjectFilter] = useState<Subject | 'all'>('all');
   const [tagFilter, setTagFilter] = useState<string | null>(null);
@@ -36,10 +32,7 @@ export default function QuestionSetsManager() {
     if (q && !s.name.toLowerCase().includes(q) && !(s.tags ?? []).some((t) => t.toLowerCase().includes(q))) return false;
     return true;
   })
-    // Focus sets first, in the top row (teacher 2026-10-14: "put focus sets in top row."); otherwise the saved order.
-    .map((s, i) => ({ s, i }))
-    .sort((a, b) => Number(!!b.s.isFocus) - Number(!!a.s.isFocus) || a.i - b.i)
-    .map((x) => x.s);
+;
 
   return (
     <div className="chrome-frame stack" style={{ padding: 14 }}>
@@ -104,10 +97,9 @@ export default function QuestionSetsManager() {
               {sets.map((set) => (
                 <div key={set.id} className="set-card" style={{ position: 'relative', padding: 0 }}>
                   {/* No cover image — direct teacher instruction: "remove
-                      cover images entirely." Type (quiz vs. drill) and
-                      starred-as-focus are shown as two small corner badges
-                      instead, same size/position pattern on opposite
-                      corners, so the card leads with real content
+                      cover images entirely." Type (quiz vs. drill) is
+                      a small corner badge instead (Build Queue 1003 removed
+                      the focus star), so the card leads with real content
                       (title/description) rather than a decorative banner. */}
                   <span
                     className="tag-pill"
@@ -117,30 +109,12 @@ export default function QuestionSetsManager() {
                   >
                     
                   </span>
-                  {/* Starring is the new Focus system, direct teacher
-                      instruction: "allow me to star/favorite certain
-                      question sets to become the focus question sets that
-                      should be embedded everywhere within the game" — see
-                      FocusBanner.tsx/getFocusQuestionSet. A separate button
-                      (not nested inside the card's own open-button) so
-                      starring never also navigates into the set. */}
-                  <button
-                    className="btn btn-sm"
-                    onClick={(e) => { e.stopPropagation(); setFocusMenu(set.id); }}
-                    aria-label={set.isFocus ? `Unstar ${set.name} as a focus set` : `Star ${set.name} as a focus set`}
-                    title={set.isFocus ? 'Focus set: tap to choose the students' : 'Star as a focus set'}
-                    style={{ position: 'absolute', top: 6, right: 6, zIndex: 1, minHeight: 36, minWidth: 36, padding: 0, borderRadius: '50%' }}
-                  >
-                    {set.isFocus ? 'Daily' : ''}
-                  </button>
-                  {focusMenu === set.id && <FocusMenu set={set} onClose={() => setFocusMenu(null)} />}
                   <button
                     style={{ all: 'unset', display: 'contents', cursor: 'pointer' }}
                     onClick={() => navigate(`/teacher/question-sets/${set.id}`)}
                   >
                     <div className="set-card-body" style={{ paddingTop: 34 }}>
                       <span className="tag-pill">{set.subject === 'math' ? 'Math' : 'Literacy'}</span>
-                      {set.isFocus && <span className="tag-pill" style={{ background: 'var(--purple)', color: '#fff' }}>Focus{focusMap[set.id]?.length ? `: ${focusMap[set.id].length} student${focusMap[set.id].length === 1 ? '' : 's'}` : ''}</span>}
                       <div className="set-card-title">{set.name}</div>
                       {set.description && <div className="set-card-meta">{set.description}</div>}
                       <div className="set-card-meta">

@@ -4,8 +4,6 @@ import { useStore } from '../../store/store';
 import TeacherNav from '../../components/TeacherNav';
 import QuizEditor from './QuizEditor';
 import DrillEditor from './DrillEditor';
-import FocusMenu from '../../components/FocusMenu';
-import { useFocusStudents } from '../../lib/questionFocus';
 
 // Full-page editor for one saved question/drill set, opened by clicking
 // its card on the Activities tab's Question Sets list. Editing here only
@@ -19,8 +17,6 @@ export default function QuestionSetDetail() {
   const duplicateQuestionSet = useStore((s) => s.duplicateQuestionSet);
   const deleteQuestionSet = useStore((s) => s.deleteQuestionSet);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [focusOpen, setFocusOpen] = useState(false);
-  const { map: focusMap } = useFocusStudents();
 
   const set = questionSets.find((qs) => qs.id === setId);
 
@@ -127,12 +123,6 @@ export default function QuestionSetDetail() {
                 onBlur={() => { if (nameDraft.trim() && nameDraft !== set.name) { updateQuestionSet(set.id, { name: nameDraft.trim() }); setJustSaved(true); } }}
                 onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
             </label>
-            <div className="qsd-focus">
-              <button type="button" className={`btn btn-sm ${set.isFocus ? 'btn-primary' : ''}`} onClick={() => setFocusOpen((v) => !v)} aria-expanded={focusOpen}>
-                {set.isFocus ? `Focus${focusMap[set.id]?.length ? `: ${focusMap[set.id].length} student${focusMap[set.id].length === 1 ? '' : 's'}` : ': all students'}` : 'Not a focus'}
-              </button>
-              {focusOpen && <FocusMenu set={set} onClose={() => setFocusOpen(false)} />}
-            </div>
             {(justSaved || justSavedDescription) && <span className="qsd-saved">Saved</span>}
           </div>
           <label className="qsd-field"><span>Description</span>
