@@ -9,6 +9,8 @@ import { recordBestGame } from '../../lib/personalBoard';
 import { MenuItems } from '../../lib/mainMenu';
 import GameStartCard from '../../components/GameStartCard';
 import { useStore } from '../../store/store';
+import { bankCents, spendBank, useBankCents } from '../../lib/gameBank';
+import { formatMoney } from '../../lib/money';
 
 // Rocket Chickens (Build Queue 642, 2026-11-17, her spec): launch a chicken from a farm cannon. Tap to aim, tap again
 // to fire. In the air, tap above the chicken for a rocket boost up, below it to dive (rockets use fuel). Farther,
@@ -20,6 +22,8 @@ import { useStore } from '../../store/store';
 // Inspired lightly by gamedev-ariel/angrybirds (aim, launch, break the towers). Art: her Chicken Game Assets,
 // the Breakable Physics Wall blocks and the rural parallax layers (public/games/rocket-chickens/).
 // Nothing gets hurt: crates and stones break, the chicken bounces and is always fine.
+// Build Queue 1002 (2026-12-18): the shop takes bank money (1 old coin = 1 cent, so a 300 coin cannon is $3.00).
+// Flights no longer pay coins: the round report shows points, and right answers are the only way to earn.
 
 const A = '/games/rocket-chickens/';
 const G = 32; // gravity, feet per second squared
@@ -199,6 +203,7 @@ export default function RocketChickens() {
   const serverSave = useStore((s) => s.styleLooks.find((r) => r.ownerId === owner)?.look as Save | undefined);
   const mergeStyleRow = useStore((s) => s.mergeStyleRow);
   const calm = !!student?.worldReduceMotion;
+  const bank = useBankCents(studentId);
 
   const [S, setS] = useState<Save>(() => {
     try { const v = JSON.parse(localStorage.getItem(localKey) ?? 'null') as Save | null; if (v && typeof v.coins === 'number') return { ...fresh(), ...v }; } catch { /* fresh */ }
@@ -276,7 +281,7 @@ export default function RocketChickens() {
     const total = coins.dist + coins.alt + coins.mph + coins.broke + coins.gems;
     const dayEnd = false; // 660: no days any more, every round is the next world
     if (dist > s.best && studentId) recordBestGame(studentId, 'rocketChickens', dist, `${alt} ft high, ${mph} MPH`);
-    put({ coins: s.coins + total, best: Math.max(s.best, dist), round: s.round + 1 });
+    put({ best: Math.max(s.best, dist), round: s.round + 1 });
     setReport({ round: s.round, day: s.day, dist, alt, mph, broke: w.broke + w.targets, targets: w.targets, gems: w.gemN + w.bonusN, coins, total, dayEnd });
     setPhase('report'); sfx.coin();
     if (timeUpRef.current) { timeUpRef.current = false; setLaunchMsg('What a flight! Flights end after 15 minutes in the air.'); window.setTimeout(() => setLaunchMsg(''), 6000); }
@@ -411,7 +416,7 @@ export default function RocketChickens() {
           // barrels, pots, pallets, chests and rocks on the ground
           const hard = o.k === 'rocks' ? 130 : 22;
           if (w.smash > 0 || w.shield > 0 || sp * helmet > hard) {
-            o.alive = false; w.broke += 1; if (o.coins) { w.bonus += o.coins; w.bonusN += 1; sfx.chime(); toast(`Treasure chest! ${o.coins} coins`); } else sfx.bonk();
+            o.alive = false; w.broke += 1; if (o.coins) { w.bonus += o.coins; w.bonusN += 1; sfx.chime(); toast(`Treasure chest! ${o.coins} points`); } else sfx.bonk();
             if (w.shield > 0 && w.smash <= 0) { w.shield -= 1; if (w.shield === 0) toast('The bubble popped!'); }
             poofBits(mid, midY, 14, o.k === 'rocks' ? ['#8a8f98', '#5a5f68'] : o.k === 'chest' ? ['#ffd23f', '#c07a3a', '#fff3a8'] : ['#c07a3a', '#8f5a2a', '#a8b0d8']);
             const keep = w.smash > 0 || w.shield > 0 ? 0.98 : o.k === 'rocks' ? 0.55 : 0.85; w.vx *= keep; w.vy *= keep; w.shake = calm ? 0 : Math.max(w.shake, 4);
@@ -638,21 +643,23 @@ export default function RocketChickens() {
     }
   };
 
+  // 1002: every buy is paid from the bank, with a register row
+  const pays = (cents: number, what: string) => bankCents(studentId) >= cents && spendBank(studentId, cents, 'Rocket Chickens', what, '🐔') === 'ok';
   const buy = (kind: 'up' | 'cannon' | 'chicken' | 'jet' | 'paint' | 'glider', id: string) => {
     const s = sRef.current;
     if (kind === 'paint') { put({ paint: id }); sfx.click(); return; }
-    if (kind === 'jet') { if (s.jets.includes(id)) { put({ jet: id }); sfx.click(); return; } const j = JETPACKS.find((x) => x.id === id)!; if (s.coins < j.cost) return; put({ coins: s.coins - j.cost, jets: [...s.jets, id], jet: id }); sfx.coin(); return; }
-    if (kind === 'glider') { if (s.gliders.includes(id)) { put({ glider: id, gear: 'glider' }); sfx.click(); return; } const g = GLIDERS.find((x) => x.id === id)!; if (s.coins < g.cost) return; put({ coins: s.coins - g.cost, gliders: [...s.gliders, id], glider: id, gear: 'glider' }); sfx.coin(); return; }
-    if (kind === 'up') { const u = id as UpId; const lvl = s.up[u]; const c = upCost(u, lvl); if (lvl >= UPS.find((x) => x.id === u)!.max || s.coins < c) return; put({ coins: s.coins - c, up: { ...s.up, [u]: lvl + 1 } }); sfx.coin(); return; }
-    if (kind === 'cannon') { if (s.cannons.includes(id)) { put({ cannon: id }); sfx.click(); return; } const c = CANNONS.find((x) => x.id === id)!; if (s.coins < c.cost) return; put({ coins: s.coins - c.cost, cannons: [...s.cannons, id], cannon: id }); sfx.coin(); return; }
+    if (kind === 'jet') { if (s.jets.includes(id)) { put({ jet: id }); sfx.click(); return; } const j = JETPACKS.find((x) => x.id === id)!; if (!pays(j.cost, j.name)) return; put({ jets: [...s.jets, id], jet: id }); sfx.coin(); return; }
+    if (kind === 'glider') { if (s.gliders.includes(id)) { put({ glider: id, gear: 'glider' }); sfx.click(); return; } const g = GLIDERS.find((x) => x.id === id)!; if (!pays(g.cost, g.name)) return; put({ gliders: [...s.gliders, id], glider: id, gear: 'glider' }); sfx.coin(); return; }
+    if (kind === 'up') { const u = id as UpId; const lvl = s.up[u]; const c = upCost(u, lvl); const def = UPS.find((x) => x.id === u)!; if (lvl >= def.max || !pays(c, `${def.name} level ${lvl + 1}`)) return; put({ up: { ...s.up, [u]: lvl + 1 } }); sfx.coin(); return; }
+    if (kind === 'cannon') { if (s.cannons.includes(id)) { put({ cannon: id }); sfx.click(); return; } const c = CANNONS.find((x) => x.id === id)!; if (!pays(c.cost, c.name)) return; put({ cannons: [...s.cannons, id], cannon: id }); sfx.coin(); return; }
     if (s.chickens.includes(id)) { put({ chicken: id }); sfx.click(); return; }
-    const c = CHICKENS.find((x) => x.id === id)!; if (s.coins < c.cost) return; put({ coins: s.coins - c.cost, chickens: [...s.chickens, id], chicken: id }); sfx.coin();
+    const c = CHICKENS.find((x) => x.id === id)!; if (!pays(c.cost, c.name)) return; put({ chickens: [...s.chickens, id], chicken: id }); sfx.coin();
   };
-  const canAfford = useMemo(() => UPS.some((u) => S.up[u.id] < u.max && S.coins >= upCost(u.id, S.up[u.id])) || CANNONS.some((c) => !S.cannons.includes(c.id) && S.coins >= c.cost) || JETPACKS.some((j) => !S.jets.includes(j.id) && S.coins >= j.cost) || GLIDERS.some((g) => !S.gliders.includes(g.id) && S.coins >= g.cost), [S]);
+  const canAfford = useMemo(() => UPS.some((u) => S.up[u.id] < u.max && bank >= upCost(u.id, S.up[u.id])) || CANNONS.some((c) => !S.cannons.includes(c.id) && bank >= c.cost) || JETPACKS.some((j) => !S.jets.includes(j.id) && bank >= j.cost) || GLIDERS.some((g) => !S.gliders.includes(g.id) && bank >= g.cost), [S, bank]);
 
-  const reportWords = (r: Report) => `Round ${r.round}, ${worldOf(r.round).name}. Distance ${r.dist} feet, ${r.coins.dist} coins. Altitude ${r.alt} feet, ${r.coins.alt} coins. Speed ${r.mph} miles per hour, ${r.coins.mph} coins. Destruction ${r.broke} blocks, ${r.coins.broke} coins.${r.gems ? ` Gems and coins ${r.gems}, ${r.coins.gems} coins.` : ''} Total ${r.total} coins.`;
+  const reportWords = (r: Report) => `Round ${r.round}, ${worldOf(r.round).name}. Distance ${r.dist} feet, ${r.coins.dist} points. Altitude ${r.alt} feet, ${r.coins.alt} points. Speed ${r.mph} miles per hour, ${r.coins.mph} points. Destruction ${r.broke} blocks, ${r.coins.broke} points.${r.gems ? ` Gems and coins ${r.gems}, ${r.coins.gems} points.` : ''} Total ${r.total} points.`;
   const menu = useMemo(() => [{ id: 'rc-help', icon: '❓', label: 'How to play', bg: '#3a4fb0', order: 5, onSelect: () => setHelp(true) }], []);
-  const howTo = 'In Learn mode, answer a question to load the cannon. Touch the sky and slide to aim: the white dots show where the chicken will fly. Tap FIRE to launch. In the air, push the blue stick up to fly up with the jetpack (with a glider on too, the stick swoops with no fuel: dive for speed, pull up to climb, and hold the Jetpack button for a push), or down to dive (or tap above or below the chicken). The jetpack uses fuel. On a computer: move the mouse to aim and click to fire (or use the up and down arrows and Space). In the air, hold the mouse button above the chicken to fly up or below it to dive (or hold the up or down arrow; Space is the jetpack). Catch gems and coins for bonus coins. Grab power ups in the sky: Fuel Tank fills the jetpack, Wings float for 5 seconds, Bubble Shield crashes through 3 things at full speed, Bunny Bounce makes 3 sky high bounces, Turbo Rockets push you forward, and the Mega Potion makes a giant chicken that smashes everything. Bounce on springs, jump off ramps and half pipes, blow up TNT for a big blast forward, and smash barrels, pots and treasure chests. Spike balls bonk you back and clouds slow you down a little. Fly far, fly high, go fast and break crates and stones to earn coins, then spend them in the shop.';
+  const howTo = 'In Learn mode, answer a question to load the cannon. Touch the sky and slide to aim: the white dots show where the chicken will fly. Tap FIRE to launch. In the air, push the blue stick up to fly up with the jetpack (with a glider on too, the stick swoops with no fuel: dive for speed, pull up to climb, and hold the Jetpack button for a push), or down to dive (or tap above or below the chicken). The jetpack uses fuel. On a computer: move the mouse to aim and click to fire (or use the up and down arrows and Space). In the air, hold the mouse button above the chicken to fly up or below it to dive (or hold the up or down arrow; Space is the jetpack). Catch gems and coins for bonus points. Grab power ups in the sky: Fuel Tank fills the jetpack, Wings float for 5 seconds, Bubble Shield crashes through 3 things at full speed, Bunny Bounce makes 3 sky high bounces, Turbo Rockets push you forward, and the Mega Potion makes a giant chicken that smashes everything. Bounce on springs, jump off ramps and half pipes, blow up TNT for a big blast forward, and smash barrels, pots and treasure chests. Spike balls bonk you back and clouds slow you down a little. Fly far, fly high, go fast and break crates and stones for points. Right answers earn bank money, and the shop takes bank money.';
 
   if (!student) return null;
   const leave = () => { pay(); back.go(); };
@@ -661,12 +668,12 @@ export default function RocketChickens() {
     <div className="rc">
       <MenuItems items={menu} />
       <header className="fd-head rc-head">
-        <LeaveButton onLeave={leave} note="Your coins and upgrades are kept on this iPad (tap Save to keep them everywhere), and your right answers are paid." />
+        <LeaveButton onLeave={leave} note="Your upgrades are kept on this iPad (tap Save to keep them everywhere), and your right answers are paid." />
         <strong className="rc-title">Rocket Chickens</strong>
         <span className="rc-pill">Round {S.round} · {worldOf(phase === 'report' && report ? report.round : S.round).name}</span>
         <button type="button" className="btn" disabled={phase === 'fly'} onClick={() => put({ gear: S.gear === 'glider' ? 'jet' : 'glider' })} aria-label={S.gear === 'glider' ? 'Glider on with the jetpack. Tap to take the glider off.' : 'Jetpack only. Tap to add your glider.'}>{S.gear === 'glider' ? `Jetpack + ${(GLIDERS.find((g) => g.id === S.glider) ?? GLIDERS[0]).name}` : 'Jetpack only'}</button>
         <span className={`rc-pill${learn ? ' rc-learn' : ''}`}>{learn ? 'Learn mode' : 'Play mode'}</span>
-        <span className="rc-pill rc-coins"><i className="rc-coin" aria-hidden />{S.coins.toLocaleString()} coins</span>
+        <span className="rc-pill rc-coins" aria-label={`Bank: ${formatMoney(bank)}`}>Bank {formatMoney(bank)}</span>
         <SfxToggle />
         <button type="button" className="btn" onClick={() => setShop(true)}>Shop{canAfford ? <span className="rc-bang" aria-label="You can buy something">!</span> : null}</button>
         <button type="button" className="btn game-settings-btn" onClick={() => setGear(true)} aria-label="Settings">⚙️</button>
@@ -712,7 +719,7 @@ export default function RocketChickens() {
             <div className="rc-row spd"><span>Speed</span><b>{report.mph} MPH</b><em>{report.coins.mph}</em></div>
             <div className="rc-row dst"><span>Destruction</span><b>{report.broke}</b><em>{report.coins.broke}</em></div>
             {report.gems > 0 && <div className="rc-row gem"><span>Gems and coins</span><b>{report.gems}</b><em>{report.coins.gems}</em></div>}
-            <div className="rc-row last"><span className="rc-day">{`Round ${report.round}`}<small className="rc-world">{worldOf(report.round).name}{` · next: ${worldOf(report.round + 1).name}`}</small></span><span className="rc-total">Total <i className="rc-coin" aria-hidden />{report.total}</span></div>
+            <div className="rc-row last"><span className="rc-day">{`Round ${report.round}`}<small className="rc-world">{worldOf(report.round).name}{` · next: ${worldOf(report.round + 1).name}`}</small></span><span className="rc-total">Total {report.total} points</span></div>
             <button type="button" className="btn rc-say" onClick={() => speak(reportWords(report), student.ttsSettings)} aria-label="Read the report aloud">🔊</button>
           </div>
           <div className="rc-report-btns">
@@ -732,24 +739,24 @@ export default function RocketChickens() {
       {shop && (
         <div className="pf-overlay" onClick={() => setShop(false)}>
           <div className="pf-panel rc-shop" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Shop">
-            <h2 style={{ marginTop: 0 }}>Shop <span className="rc-pill rc-coins"><i className="rc-coin" aria-hidden />{S.coins.toLocaleString()} coins</span></h2>
+            <h2 style={{ marginTop: 0 }}>Shop <span className="rc-pill rc-coins">Bank {formatMoney(bank)}</span></h2>
             <h3>Upgrades</h3>
             <div className="rc-shop-grid">
               {UPS.map((u) => { const lvl = S.up[u.id]; const maxed = lvl >= u.max; const c = upCost(u.id, lvl); return (
-                <button key={u.id} type="button" className="rc-item" disabled={maxed || S.coins < c} onClick={() => buy('up', u.id)}>
+                <button key={u.id} type="button" className="rc-item" disabled={maxed || bank < c} onClick={() => buy('up', u.id)}>
                   <b>{u.name}</b><small>{u.how}</small>
                   <span className="rc-lvl">{Array.from({ length: u.max }, (_, i) => <i key={i} className={i < lvl ? 'on' : ''} />)}</span>
-                  <span className="rc-cost">{maxed ? 'Maxed out' : <><i className="rc-coin" aria-hidden />{c}</>}</span>
+                  <span className="rc-cost">{maxed ? 'Maxed out' : formatMoney(c)}</span>
                 </button>
               ); })}
             </div>
             <h3>Jetpacks</h3>
             <div className="rc-shop-grid">
               {JETPACKS.map((j) => { const own = S.jets.includes(j.id); return (
-                <button key={j.id} type="button" className={`rc-item${S.jet === j.id ? ' sel' : ''}`} disabled={!own && S.coins < j.cost} onClick={() => buy('jet', j.id)}>
+                <button key={j.id} type="button" className={`rc-item${S.jet === j.id ? ' sel' : ''}`} disabled={!own && bank < j.cost} onClick={() => buy('jet', j.id)}>
                   <span className="rc-jet-pic" aria-hidden><img src={`${A}${jetImg(j.id, S.paint)}.webp`} alt="" /><img src={`${A}${jetImg(j.id, S.paint)}.webp`} alt="" /></span>
                   <b>{j.name}</b><small>{j.fuel} seconds of fuel, {Math.round(j.push * 100)}% push</small>
-                  <span className="rc-cost">{S.jet === j.id ? 'Wearing' : own ? 'Wear' : <><i className="rc-coin" aria-hidden />{j.cost}</>}</span>
+                  <span className="rc-cost">{S.jet === j.id ? 'Wearing' : own ? 'Wear' : formatMoney(j.cost)}</span>
                 </button>
               ); })}
             </div>
@@ -760,28 +767,28 @@ export default function RocketChickens() {
             <h3>Gliders <small className="rc-sub">Worn with your jetpack, no fuel needed</small></h3>
             <div className="rc-shop-grid">
               {GLIDERS.map((g) => { const own = S.gliders.includes(g.id); const on = S.gear === 'glider' && S.glider === g.id; return (
-                <button key={g.id} type="button" className={`rc-item${on ? ' sel' : ''}`} disabled={!own && S.coins < g.cost} onClick={() => buy('glider', g.id)}>
+                <button key={g.id} type="button" className={`rc-item${on ? ' sel' : ''}`} disabled={!own && bank < g.cost} onClick={() => buy('glider', g.id)}>
                   <GliderPic id={g.id} />
                   <b>{g.name}</b><small>{g.how}</small>
-                  <span className="rc-cost">{on ? 'Flying' : own ? 'Use' : <><i className="rc-coin" aria-hidden />{g.cost}</>}</span>
+                  <span className="rc-cost">{on ? 'Flying' : own ? 'Use' : formatMoney(g.cost)}</span>
                 </button>
               ); })}
             </div>
             <h3>Cannons</h3>
             <div className="rc-shop-grid">
               {CANNONS.map((c) => { const own = S.cannons.includes(c.id); return (
-                <button key={c.id} type="button" className={`rc-item${S.cannon === c.id ? ' sel' : ''}`} disabled={!own && S.coins < c.cost} onClick={() => buy('cannon', c.id)}>
+                <button key={c.id} type="button" className={`rc-item${S.cannon === c.id ? ' sel' : ''}`} disabled={!own && bank < c.cost} onClick={() => buy('cannon', c.id)}>
                   <span className="rc-swatch" style={{ background: c.color }} aria-hidden /><b>{c.name}</b><small>{Math.round(c.mult * 100)}% launch power</small>
-                  <span className="rc-cost">{S.cannon === c.id ? 'Using' : own ? 'Use' : <><i className="rc-coin" aria-hidden />{c.cost}</>}</span>
+                  <span className="rc-cost">{S.cannon === c.id ? 'Using' : own ? 'Use' : formatMoney(c.cost)}</span>
                 </button>
               ); })}
             </div>
             <h3>Chickens</h3>
             <div className="rc-shop-grid">
               {CHICKENS.map((c) => { const own = S.chickens.includes(c.id); return (
-                <button key={c.id} type="button" className={`rc-item${S.chicken === c.id ? ' sel' : ''}`} disabled={!own && S.coins < c.cost} onClick={() => buy('chicken', c.id)}>
+                <button key={c.id} type="button" className={`rc-item${S.chicken === c.id ? ' sel' : ''}`} disabled={!own && bank < c.cost} onClick={() => buy('chicken', c.id)}>
                   <img src={`${A}${c.id}.webp`} alt="" className="rc-chick" /><b>{c.name}</b>
-                  <span className="rc-cost">{S.chicken === c.id ? 'Flying' : own ? 'Use' : <><i className="rc-coin" aria-hidden />{c.cost}</>}</span>
+                  <span className="rc-cost">{S.chicken === c.id ? 'Flying' : own ? 'Use' : formatMoney(c.cost)}</span>
                 </button>
               ); })}
             </div>

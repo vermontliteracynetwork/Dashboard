@@ -11,13 +11,19 @@ import World, { SKY_OF, type Target, type Wild, type WorldCtl } from './World';
 import Battle, { type BattleEnd } from './Battle';
 import { Sprite } from './Card';
 import { CatchScene, Fx, RevealScene, uiSound, type CmApi } from './shared';
-import { HABITAT_NAME, TYPE_COLOR, catchChance, form, line, type Habitat } from './data';
+import { HABITAT_NAME, ORB_CENTS, TYPE_COLOR, catchChance, form, line, type Habitat } from './data';
+import { spendBank, useBankCents } from '../../lib/gameBank';
+import { formatMoney } from '../../lib/money';
 
 type Gfx = 'low' | 'medium' | 'high';
 const PIXEL: Record<Gfx, number> = { low: 0.35, medium: 0.5, high: 0.7 };
 
 export default function Explore({ cm, ask, gfx, onClose, learn = true }: { cm: CmApi; ask: (label: string, onRight: () => void, onCancel?: () => void) => void; gfx: Gfx; onClose: () => void; learn?: boolean }) {
   const tts = cm.student?.ttsSettings; const S = cm.S;
+  // 1002: each orb is bought from the bank as it is thrown
+  const sid = cm.student?.id ?? '';
+  const bank = useBankCents(sid);
+  const payOrb = () => { const r = spendBank(sid, ORB_CENTS, 'Creaturemon', 'an orb', '🔮'); if (r !== 'ok') { say(`An orb costs ${formatMoney(ORB_CENTS)} from your bank. Answer questions to earn more.`); uiSound('error-1'); } return r === 'ok'; };
   const ctl = useRef<WorldCtl>({ throwOrb: () => {}, catchResult: () => {}, removeWild: () => {}, input: { mx: 0, mz: 0, yawV: 0, run: false } });
   const wilds = useRef<Wild[]>([]);
   const [target, setTarget] = useState<Target | null>(null);
@@ -34,8 +40,8 @@ export default function Explore({ cm, ask, gfx, onClose, learn = true }: { cm: C
 
   const throwOrb = () => {
     if (!target) return;
-    if (cm.sRef.current.orbs <= 0) { say('Out of orbs! Tap Make orbs in the menu.'); uiSound('error-1'); return; }
-    cm.put({ orbs: cm.sRef.current.orbs - 1 }); sfx.whoosh(); uiSound('select-1'); ctl.current.throwOrb();
+    if (!payOrb()) return;
+    sfx.whoosh(); uiSound('select-1'); ctl.current.throwOrb();
   };
   const sneaky = useRef(false); sneaky.current = !!target?.sneaky;
   useEffect(() => {
@@ -58,8 +64,7 @@ export default function Explore({ cm, ask, gfx, onClose, learn = true }: { cm: C
   const endBattle = (r: BattleEnd) => {
     const b = battle; setBattle(null); if (!r?.won || !b) return;
     // a creature tired out from a battle is easy to catch
-    if (cm.sRef.current.orbs <= 0) { say('Out of orbs! Tap Make orbs in the menu.'); return; }
-    cm.put({ orbs: cm.sRef.current.orbs - 1 });
+    if (!payOrb()) return;
     const w = wilds.current.find((q) => q.id === b.id); if (w) { w.gone = true; w.t = 0; }
     setCatching({ id: b.id, formId: b.formId, level: b.level, ok: Math.random() < catchChance(form(b.formId), b.level, true, false), shakes: 3 });
   };
@@ -97,7 +102,7 @@ export default function Explore({ cm, ask, gfx, onClose, learn = true }: { cm: C
       <div className="cmx-head">
         <button type="button" className="btn" onClick={() => { uiSound('popup-close-1'); onClose(); }}>Back to the menu</button>
         <b className="cm-title">{HABITAT_NAME[habitat]}</b>
-        <span className="rc-pill cm-orbs"><i className="cm-orb-i" aria-hidden />{S.orbs} orbs</span>
+        <span className="rc-pill cm-orbs"><i className="cm-orb-i" aria-hidden />Bank {formatMoney(bank)} · orb {formatMoney(ORB_CENTS)}</span>
         <span className="rc-pill">{S.caught.length} cards</span>
       </div>
       <div className="cmx-stage">

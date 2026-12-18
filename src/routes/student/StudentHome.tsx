@@ -14,6 +14,7 @@ import { hasUnseenChangelog } from '../../lib/changelog';
 import MusicPicker from '../../components/MusicPicker';
 import Desktop from '../../components/desktop/Desktop';
 import GiftCelebration from '../../components/GiftCelebration';
+import { refundArcadeCoins } from '../../lib/arcadeCoins';
 
 export default function StudentHome() {
   const navigate = useNavigate();
@@ -30,6 +31,9 @@ export default function StudentHome() {
   const [, setTick] = useState(0);
 
   const student = students.find((s) => s.id === currentStudentId);
+  // Build Queue 1002: Arcade Coins are retired; any left are changed back into bank money once
+  const arcadeLeft = useStore((s) => ((s.styleLooks.find((r) => r.ownerId === `arcade:${currentStudentId}`)?.look as { coins?: number } | undefined)?.coins ?? 0));
+  useEffect(() => { if (currentStudentId && arcadeLeft > 0) refundArcadeCoins(currentStudentId); }, [currentStudentId, arcadeLeft]);
 
   useEffect(() => {
     if (!currentStudentId) navigate('/student/login');

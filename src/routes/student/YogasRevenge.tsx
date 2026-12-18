@@ -3,6 +3,8 @@ import { useGameQuestions } from '../../games/mini/useAsk';
 import { payForAnswers } from '../../lib/gameEarnings';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store/store';
+import { bankCents, spendBank, useBankCents } from '../../lib/gameBank';
+import { formatMoney } from '../../lib/money';
 import QuestionScreen from '../../components/QuestionScreen';
 import { sfx, sfxOn, playClip, preloadClips, SfxToggle } from '../../lib/miniSfx';
 import { speak } from '../../components/ReadAloud';
@@ -391,7 +393,7 @@ export default function YogasRevenge() {
     const bigBark = () => saveRef.current.collar || dog === 'luna' || dl() >= 10;
 
     const addFx = (f: Omit<Fx, 't'>) => g.fx.push({ ...f, t: 0 });
-    const gainXp = (n: number) => { g.runXp += n; const s = saveRef.current, before = s.xp ?? 0, coins = n; patch({ xp: before + n, points: s.points + coins }); if (coins > 0) addFx({ x: g.p.x - 18, y: sy(g.p.d) - 62, ttl: 0.9, kind: 'text', text: `+${coins}`, color: '#ffd23f', vy: -30 }); setHud((h) => h + 1); };
+    const gainXp = (n: number) => { g.runXp += n; const s = saveRef.current, before = s.xp ?? 0, coins = n; patch({ xp: before + n }); if (coins > 0) addFx({ x: g.p.x - 18, y: sy(g.p.d) - 62, ttl: 0.9, kind: 'text', text: `+${coins}`, color: '#ffd23f', vy: -30 }); setHud((h) => h + 1); };
     api.current.xp = (n: number) => { gainXp(n); g.banner = `Right answer! +${n} XP`; g.bannerT = 1.8; };
     const bump = (k: keyof DogStats, n = 1, max = false) => { const s = saveRef.current, cur = { ...NO_STATS, ...s.stats?.[dog] }; const v = max ? Math.max(cur[k], n) : cur[k] + n; if (v !== cur[k]) patch({ stats: { ...s.stats, [dog]: { ...cur, [k]: v } } }); };
     const confetti = (n = 24) => { for (let i = 0; i < n; i++) addFx({ x: Math.random() * W, y: 30, ttl: 1.8, kind: 'confetti', screen: true, color: ['#ff5d8f', '#ffd23f', '#3bceac', '#5b8cff'][i % 4], vx: (Math.random() - 0.5) * 60, vy: 30 + Math.random() * 60 }); };
@@ -688,11 +690,11 @@ export default function YogasRevenge() {
         if (Math.abs(k.x - p.x) < 30 && (k.z ? Math.abs(p.z + 20 - k.z) < 26 : Math.abs(k.d - p.d) < 0.16 && p.z < 24)) {
           k.t = -99;
           if (k.kind === 'bone') { p.hp = Math.min(p.max, p.hp + 2); addFx({ x: p.x, y: sy(p.d) - 24, ttl: 0.9, kind: 'heal' }); sfx.chime(); }
-          else if (k.kind === 'treat') { patch({ points: saveRef.current.points + 1 }); bump('treats'); if (g.dash) g.dashPts += 1; addFx({ x: p.x, y: sy(p.d) - 44, ttl: 0.7, kind: 'text', text: '+1', color: '#ffd23f', vy: -40 }); sfx.coin(); }
+          else if (k.kind === 'treat') { bump('treats'); if (g.dash) g.dashPts += 1; addFx({ x: p.x, y: sy(p.d) - 44, ttl: 0.7, kind: 'text', text: '+1', color: '#ffd23f', vy: -40 }); sfx.coin(); }
           else if (k.kind === 'weapon' && k.wpn) toBag(`w_${k.wpn}` as ItemId, WEAPONS[k.wpn].name);
           else if (k.kind === 'loot' && k.loot) {
             const lt = LOOT[k.loot];
-            if (lt.pts) { patch({ points: saveRef.current.points + lt.pts }); bump('treats', lt.pts); }
+            if (lt.pts) bump('treats', lt.pts);
             if (k.loot === 'crystal') p.superM = 100;
             if (k.loot.startsWith('sock')) patch({ socks: (saveRef.current.socks ?? 0) + 1 });
             if (k.loot === 'chest') for (let i = 0; i < 12; i++) g.picks.push({ x: p.x + (Math.random() - 0.5) * 180, d: Math.random(), kind: 'treat', t: 0 });
@@ -1010,7 +1012,7 @@ export default function YogasRevenge() {
       outline('Zoomies', 12, 33, 9, p.superM >= 100 ? '#7fd7ff' : '#b8b0d8'); R(58, 28, 92, 6, '#000'); R(59, 29, 90 * (p.superM / 100), 4, p.superM >= 100 ? (Math.floor(g.time * 8) % 2 ? '#7fd7ff' : '#ffffff') : '#5b8cff');
       outline(lv >= 10 ? 'Master' : `Lv ${lv}`, 12, 46, 9, lv >= 10 ? '#ffd23f' : '#ffe9a8'); R(58, 41, 92, 5, '#000'); R(59, 42, 90 * (lv >= 10 ? 1 : (secs % DOG_LEVEL_SECS) / DOG_LEVEL_SECS), 3, '#ffd23f');
       { const best = s.records?.[lvl]?.[0]?.xp ?? 0; outline(`XP ${g.runXp}`, 12, 60, 10, g.runXp > best && best > 0 ? '#7dff6a' : '#9cf6ff'); if (best > 0) outline(`Best ${best}`, 80, 60, 9, '#ffe9a8'); }
-      { const coin = bg.current['loot/coins']; ctx.save(); ctx.globalAlpha = 0.72; R(W - 128, 8, 76, 22, '#120c24'); ctx.restore(); if (coin?.width) ctx.drawImage(coin, W - 128, 5, 26, 26); outline(`${s.points}`, W - 98, 24, 12, '#ffd23f'); }
+      { const coin = bg.current['loot/coins']; ctx.save(); ctx.globalAlpha = 0.72; R(W - 128, 8, 76, 22, '#120c24'); ctx.restore(); if (coin?.width) ctx.drawImage(coin, W - 128, 5, 26, 26); outline(formatMoney(studentId === 'guest' ? 0 : bankCents(studentId)), W - 98, 24, 12, '#ffd23f'); }
       let hx2 = W - 74;
       const badge = (id: PuId, label: string) => { const im = bg.current[`pu/${id}`]; R(hx2, 32, 22, 22, '#120c24cc'); if (im?.width) { if (id.startsWith('potion')) ctx.drawImage(im, 0, 0, 22, 37, hx2 + 5, 33, 12, 20); else ctx.drawImage(im, hx2 + 1, 33, 20, 20); } outline(label, hx2 + 11, 62, 9, '#ffffff', 'center'); hx2 -= 26; };
       (Object.keys(g.pw) as PuId[]).forEach((id) => badge(id, `${Math.ceil(g.pw[id] ?? 0)}`));
@@ -1101,10 +1103,14 @@ export default function YogasRevenge() {
   };
   const stickUp = () => { stick.current = { ...stick.current, on: false, x: 0, y: 0 }; setHud((n) => n + 1); };
   const unlocked = (id: DogId) => save.cleared >= DOGS[id].from;
+  // Build Queue 1002 (2026-12-18): the Store takes bank money (1 old coin = 1 cent, so a 25 coin Snack is $0.25).
+  // Playing no longer pays coins: right answers are the only way to earn.
+  const bank = useBankCents(studentId === 'guest' ? null : studentId);
+  const payBank = (cents: number, what: string) => studentId !== 'guest' && bankCents(studentId) >= cents && spendBank(studentId, cents, "Yoga's Revenge", what, '🐕') === 'ok';
   const buy = (k: keyof Save['up']) => {
     const item = SHOP.find((s) => s.k === k)!, s = saveRef.current;
-    if (s.points < item.cost || s.up[k] >= item.max) return;
-    patch({ points: s.points - item.cost, up: { ...s.up, [k]: s.up[k] + 1 } }); sfx.coin();
+    if (s.up[k] >= item.max || !payBank(item.cost, `${item.name} level ${s.up[k] + 1}`)) return;
+    patch({ up: { ...s.up, [k]: s.up[k] + 1 } }); sfx.coin();
   };
   const openPicker = (lvl: number) => { setPickFor(lvl); setScreen('pick'); };
   // Mock up page only (her theme previews): #/yoga?lvl2 opens Level 2, which stays locked for students.
@@ -1262,16 +1268,16 @@ export default function YogasRevenge() {
             {panel === 'shop' && (
               <>
                 <h3 className="yr-ribbon">Store</h3>
-                <div className="yr-coinbig" aria-label={`${save.points} coins`}><img src="/games/yoga/loot/coins.png" alt="" />{save.points}</div>
+                <div className="yr-coinbig" aria-label={`Bank: ${formatMoney(bank)}`}><img src="/games/yoga/loot/coins.png" alt="" />{formatMoney(bank)}</div>
                 <div className="yr-store">
                   {STORE.map((it) => (
-                    <button key={it.id} type="button" className="yr-item" disabled={save.points < it.cost} onClick={() => { const s = saveRef.current; if (s.points < it.cost) return; patch({ points: s.points - it.cost, inv: { ...s.inv, [it.id]: (s.inv?.[it.id] ?? 0) + 1 } }); sfx.coin(); }}>
-                      <ItemIcon id={it.id} /><b>{it.name}</b><span className="yr-cost">{it.cost}</span>{(save.inv?.[it.id] ?? 0) > 0 && <small>x{save.inv?.[it.id]}</small>}
+                    <button key={it.id} type="button" className="yr-item" disabled={bank < it.cost} onClick={() => { const s = saveRef.current; if (!payBank(it.cost, it.name)) return; patch({ inv: { ...s.inv, [it.id]: (s.inv?.[it.id] ?? 0) + 1 } }); sfx.coin(); }}>
+                      <ItemIcon id={it.id} /><b>{it.name}</b><span className="yr-cost">{formatMoney(it.cost)}</span>{(save.inv?.[it.id] ?? 0) > 0 && <small>x{save.inv?.[it.id]}</small>}
                     </button>
                   ))}
                   {SHOP.map((it) => (
-                    <button key={it.k} type="button" className="yr-item" disabled={save.points < it.cost || save.up[it.k] >= it.max} onClick={() => buy(it.k)}>
-                      <b className="yr-up">UP</b><b>{it.name}</b><span className="yr-cost">{save.up[it.k] >= it.max ? 'Max' : it.cost}</span><small>{save.up[it.k]}/{it.max}</small>
+                    <button key={it.k} type="button" className="yr-item" disabled={bank < it.cost || save.up[it.k] >= it.max} onClick={() => buy(it.k)}>
+                      <b className="yr-up">UP</b><b>{it.name}</b><span className="yr-cost">{save.up[it.k] >= it.max ? 'Max' : formatMoney(it.cost)}</span><small>{save.up[it.k]}/{it.max}</small>
                     </button>
                   ))}
                 </div>
@@ -1366,7 +1372,7 @@ const HELP_PAGES: { title: string; img: string; text: (dog: string) => string }[
   { title: 'Bark and Zoomies', img: '/games/yoga/pu/potion_orange.png', text: () => 'Tap BARK to push monsters back. Win battles to fill the Zoomies bar, then tap ZOOM to run super fast!' },
   { title: 'Your bag', img: '/games/yoga/loot/bag.png', text: () => 'Tap a power up in your bag to use it. Drag the Giggle Potion onto monsters to make them laugh and freeze!' },
   { title: 'Hearts', img: '/games/yoga/pu/heart_container.png', text: () => 'Your hearts are in the top corner. A hit takes one heart. Snacks and hearts fill them back up.' },
-  { title: 'XP and coins', img: '/games/yoga/loot/coins.png', text: () => 'Win mini battles and the main battle to earn XP. XP turns into coins. Spend coins in the Store.' },
+  { title: 'XP and the Store', img: '/games/yoga/loot/coins.png', text: () => 'Win mini battles and the main battle to earn XP. Right answers earn bank money, and the Store takes bank money.' },
   { title: 'Settings', img: '/games/yoga/pu/key.png', text: () => 'The gear pauses the game. In Settings: Learn or Play mode, the Store, My dogs and sound.' },
 ];
 function HelpBook({ dog, onClose }: { dog: string; onClose: () => void }) {

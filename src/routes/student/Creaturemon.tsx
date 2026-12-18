@@ -6,11 +6,13 @@ import { speak } from '../../components/ReadAloud';
 import { sfx, SfxToggle } from '../../lib/miniSfx';
 import { MyBest } from '../../components/MyBest';
 import { MenuItems } from '../../lib/mainMenu';
+import { useBankCents } from '../../lib/gameBank';
+import { formatMoney } from '../../lib/money';
 import Battle from '../../games/creaturemon/Battle';
 import Explore from '../../games/creaturemon/Explore';
 import Deck from '../../games/creaturemon/Deck';
 import { CreatureCard, Sprite } from '../../games/creaturemon/Card';
-import { AbilityScene, EvoScene, FruitTap, RevealScene, XpBar, uiSound, useCmSave } from '../../games/creaturemon/shared';
+import { AbilityScene, EvoScene, RevealScene, XpBar, uiSound, useCmSave } from '../../games/creaturemon/shared';
 import { ABILITIES, FORMS, abName, IMG, STARTERS, TYPE_COLOR, displayName, form, line, nextForm, xpToNext, type Mon } from '../../games/creaturemon/data';
 
 // Creaturemon on the Computer (Build Queue 710 to 712, then 725 to 730, 2026-11-19). Her 725 words: "instead of
@@ -25,6 +27,7 @@ const UI = `${IMG}ui/`;
 export default function Creaturemon() {
   const back = useBack();
   const cm = useCmSave(); const S = cm.S; const team = cm.team; const student = cm.student;
+  const bank = useBankCents(student?.id);
   const { ask, element, pay, settingsPanel, learn } = useAsk('Creaturemon', '🐉', 'creaturemon', { startCard: false, perLabel: 'Questions for each move, orb or training' });
   const [panel, setPanel] = useState<'' | 'team' | 'cards' | 'train' | 'help' | 'gear' | 'battle'>('');
   const [cardOpen, setCardOpen] = useState<string | null>(null);
@@ -51,16 +54,13 @@ export default function Creaturemon() {
     const xp = Math.round(xpToNext(m.level) * (0.35 + n.hits * 0.09));
     const r = cm.train(m.uid, xp); cm.stat(m.uid, (st) => ({ ...st, trainings: st.trainings + 1 })); say(`${displayName(m)} got ${xp} XP${r?.levels ? ` and grew ${r.levels} level${r.levels > 1 ? 's' : ''}` : ''}!`);
   };
-  // 747: in Play mode the fruit game makes the orbs (1 orb, plus 1 for every 2 fruit tapped)
-  const [orbFruit, setOrbFruit] = useState(false);
-  const makeOrbs = () => { if (!learn) { setOrbFruit(true); return; } ask('Creaturemon: answer to make 3 orbs', () => { cm.put({ orbs: cm.sRef.current.orbs + 3 }); sfx.coin(); say('3 new orbs!'); }); };
   const pickStarter = (formId: string) => {
     const r = cm.addMon(formId, 5, 'starter'); cm.put({ starterPicked: true, team: [r.mon.uid] });
     setReveal({ formId, isNew: true, title: `${form(formId).name} is your partner!` });
     speak(`${form(formId).name} is your partner! Turn on Creaturemon and walk around Town Square to catch more.`, student?.ttsSettings);
   };
   const menu = useMemo(() => [{ id: 'cm-help', icon: '❓', label: 'How to play', bg: '#3a4fb0', order: 5, onSelect: () => setPanel('help') }], []);
-  const howTo = 'Tap Explore to walk around the Creaturemon world with the move pad (or the W A S D keys), and drag the screen to turn. Walk up to a wild creature: tap Throw orb to catch it, or Battle it first. A creature tired out from a battle is easy to catch, and sneaking up behind one helps too. Battles are live: both creatures move at the same time. Before a battle, pick 2 power ups. In the battle, hold the arrows to walk, get close to Tackle, tap Jump when the other creature flashes !, and tap a power up when you want it. Grab the power up orbs that drop on the island. In Learn mode a question pops up every 90 seconds while you explore. Battles and training give XP. At the right level your creature evolves, and every evolution is a new card!';
+  const howTo = 'Tap Explore to walk around the Creaturemon world with the move pad (or the W A S D keys), and drag the screen to turn. Walk up to a wild creature: tap Throw orb to catch it (each orb costs 25 cents from your bank), or Battle it first. A creature tired out from a battle is easy to catch, and sneaking up behind one helps too. Battles are live: both creatures move at the same time. Before a battle, pick 2 power ups. In the battle, hold the arrows to walk, get close to Tackle, tap Jump when the other creature flashes !, and tap a power up when you want it. Grab the power up orbs that drop on the island. In Learn mode a question pops up every 90 seconds while you explore. Battles and training give XP. At the right level your creature evolves, and every evolution is a new card!';
   if (!student) return null;
   const leave = () => { pay(); back.go(); };
   const gfx: 'low' | 'medium' | 'high' = S.gfx ?? 'medium';
@@ -69,7 +69,6 @@ export default function Creaturemon() {
     { id: 'team', icon: 'bag', label: 'My team', sub: `${team.length} on the team`, on: () => setPanel('team') },
     { id: 'battle', icon: 'sword', label: 'Battle', sub: 'One creature or a team', on: () => setPanel('battle'), off: !team.length },
     { id: 'train', icon: 'trophy', label: 'Train', sub: 'Tap berries for XP', on: () => setPanel('train'), off: !team.length },
-    { id: 'orbs', icon: 'coin', label: 'Make orbs', sub: `${S.orbs} orbs now`, on: makeOrbs },
     { id: 'help', icon: 'magnifier', label: 'How to play', sub: 'Read or listen', on: () => setPanel('help') },
   ];
 
@@ -79,7 +78,7 @@ export default function Creaturemon() {
       <header className="rc-head cm-head">
         <LeaveButton onLeave={leave} note="Your creatures and cards are saved, and your right answers are paid." />
         <strong className="cm-title">Creaturemon</strong>
-        <span className="rc-pill cm-orbs"><i className="cm-orb-i" aria-hidden />{S.orbs} orbs</span>
+        <span className="rc-pill cm-orbs"><i className="cm-orb-i" aria-hidden />Bank {formatMoney(bank)}</span>
         <span className={`rc-pill${learn ? ' rc-learn' : ''}`}>{learn ? 'Learn mode' : 'Play mode'}</span>
         <SfxToggle />
         <button type="button" className="btn game-settings-btn" onClick={() => setPanel('gear')} aria-label="Settings">⚙️</button>
@@ -205,7 +204,6 @@ export default function Creaturemon() {
         </div>
       )}
       {reveal && <RevealScene formId={reveal.formId} isNew={reveal.isNew} title={reveal.title} onClose={() => setReveal(null)} tts={student.ttsSettings} />}
-      {orbFruit && <FruitTap count={6} calm={cm.calm} title="Tap the fruit to make orbs!" onDone={(h) => { setOrbFruit(false); const n = 1 + Math.floor(h / 2); cm.put({ orbs: cm.sRef.current.orbs + n }); sfx.coin(); say(`${n} new orb${n > 1 ? 's' : ''}!`); }} />}
       <EvoScene cm={cm} />
       <AbilityScene cm={cm} />
       {/* Build Queue 803, 2026-12-01 fix (her words: "In battle, questions can't be answered"): the question screen sits above the

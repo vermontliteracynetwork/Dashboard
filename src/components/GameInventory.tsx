@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store/store';
-import { useArcadeCoins } from '../lib/arcadeCoins';
+import { useBankCents } from '../lib/gameBank';
+import { formatMoney } from '../lib/money';
 import { GAME_BOOSTS, useBoostCounts } from '../lib/gamePowerups';
 import { GLOVES } from '../games/skySlap/data';
 import { displayName, type Save as CmSave } from '../games/creaturemon/data';
@@ -43,7 +44,7 @@ const GAMES: { id: string; name: string; icon: string; view: (sid: string, looks
       const s = Array.isArray(srv.mons) && srv.mons.length ? srv : local<CmSave>(`creaturemon:${sid}`);
       const mons = Array.isArray(s.mons) ? s.mons : [];
       return {
-        lines: [{ label: 'Creatures', value: String(mons.length) }, { label: 'Orbs', value: String(s.orbs ?? 10) }, { label: 'Berries', value: String(s.berries ?? 0) }, { label: 'Wins', value: String(s.wins ?? 0) }],
+        lines: [{ label: 'Creatures', value: String(mons.length) }, { label: 'Berries', value: String(s.berries ?? 0) }, { label: 'Wins', value: String(s.wins ?? 0) }],
         groups: [{ title: 'Your creatures', items: mons.map((m) => { try { return `${displayName(m)} (level ${m.level})`; } catch { return pretty(m.formId); } }) }],
       };
     },
@@ -54,7 +55,7 @@ const GAMES: { id: string; name: string; icon: string; view: (sid: string, looks
       const srv = rowOf<{ coins: number; cannons: string[]; chickens: string[]; jets: string[]; gliders: string[]; best: number }>(looks, `rocketchickens:${sid}`);
       const s = srv.cannons ? srv : local<typeof srv>(`rocketchickens:${sid}`);
       return {
-        lines: [{ label: 'Coins', value: String(s.coins ?? 0) }, { label: 'Best launch', value: String(s.best ?? 0) }],
+        lines: [{ label: 'Best launch', value: String(s.best ?? 0) }],
         groups: [
           { title: 'Cannons', items: (s.cannons ?? ['farm']).map(pretty) },
           { title: 'Chickens', items: (s.chickens ?? ['rooster']).map(pretty) },
@@ -95,7 +96,7 @@ const GAMES: { id: string; name: string; icon: string; view: (sid: string, looks
       const s = local<{ points: number; inv: Record<string, number>; dogs: Record<string, number>; socks: number; harness: boolean; collar: boolean }>(`yoga.save3.${sid}`);
       const inv = Object.entries(s.inv ?? {}).filter(([, n]) => (n ?? 0) > 0);
       return {
-        lines: [{ label: 'Coins', value: String(s.points ?? 50) }, { label: 'Socks', value: String(s.socks ?? 0) }, { label: 'Dogs', value: String(Object.keys(s.dogs ?? {}).length) }],
+        lines: [{ label: 'Socks', value: String(s.socks ?? 0) }, { label: 'Dogs', value: String(Object.keys(s.dogs ?? {}).length) }],
         groups: [
           { title: 'Items', items: inv.map(([id, n]) => `${pretty(id)} x${n}`) },
           { title: 'Gear', items: [s.harness ? 'Harness' : '', s.collar ? 'Collar' : ''].filter(Boolean) },
@@ -123,7 +124,7 @@ const GAMES: { id: string; name: string; icon: string; view: (sid: string, looks
 export default function GameInventory({ sid }: { sid: string }) {
   const [game, setGame] = useState(GAMES[0].id);
   const looks = useStore((s) => s.styleLooks) as Looks;
-  const coins = useArcadeCoins(sid);
+  const bank = useBankCents(sid);
   const boosts = useBoostCounts(sid);
   const g = GAMES.find((x) => x.id === game) ?? GAMES[0];
   const v = g.view(sid, looks);
@@ -131,8 +132,8 @@ export default function GameInventory({ sid }: { sid: string }) {
   return (
     <div className="stack" style={{ gap: 12 }}>
       <div className="content-well row space-between" style={{ alignItems: 'center' }}>
-        <strong style={{ fontSize: '0.9rem' }}>🪙 Arcade Coins: {coins}</strong>
-        <span style={{ fontSize: '0.75rem', opacity: 0.8 }}>One coin wallet for every arcade game</span>
+        <strong style={{ fontSize: '0.9rem' }}>Bank: {formatMoney(bank)}</strong>
+        <span style={{ fontSize: '0.75rem', opacity: 0.8 }}>Every arcade game shop takes your bank money</span>
       </div>
       <div className="row-wrap" style={{ gap: 8 }} role="tablist">
         {GAMES.map((x) => (

@@ -84,6 +84,8 @@ export interface Mon { uid: string; formId: string; level: number; xp: number; n
 export interface Save {
   v: 1; mons: Mon[]; team: string[]; seen: string[]; caught: string[]; orbs: number; berries: number; wins: number; at?: string; starterPicked: boolean;
 }
+// Build Queue 1002 (2026-12-18): an orb throw is paid from the bank (the old orbs are no longer earned or used).
+export const ORB_CENTS = 25;
 export const freshSave = (): Save => ({ v: 1, mons: [], team: [], seen: [], caught: [], orbs: 10, berries: 0, wins: 0, starterPicked: false });
 
 export const xpToNext = (level: number) => 12 + level * 6;

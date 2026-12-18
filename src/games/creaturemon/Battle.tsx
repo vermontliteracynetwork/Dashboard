@@ -272,7 +272,7 @@ export default function Battle({ cm, wildFoe, onClose }: {
     });
     // a win sometimes teaches a new ability (732)
     const last = all[all.length - 1]; if (iWon && last && Math.random() < 0.3) window.setTimeout(() => cm.learn(last.uid, 'in battle'), 2500);
-    cm.put({ wins: cm.sRef.current.wins + (iWon ? 1 : 0), orbs: cm.sRef.current.orbs + (iWon ? 2 : 0) });
+    cm.put({ wins: cm.sRef.current.wins + (iWon ? 1 : 0) });
     sfx.chime();
     say(iWon ? `${b.name} taps out. ${a.name} wins! High fives! ${a.name} gets ${gain} XP.${wildFoe ? ' It is tired now. Throw an orb!' : ''}` : `${a.name} taps out. ${b.name} wins this time. That is okay, every battle is practice. ${a.name} still gets ${gain} XP.`);
   };
@@ -688,7 +688,7 @@ export default function Battle({ cm, wildFoe, onClose }: {
           {phase === 'done' && (
             <div className="cmb-done">
               <div className="cmb-banner" style={{ backgroundImage: `url(${UI}${won ? 'wing_blue' : 'wing_silver'}.png)` }}><h2>{won ? 'You won!' : 'Good try!'}</h2></div>
-              <p>{me.name} got <b>{xp} XP</b>{won ? <> and you found <b>2 orbs</b></> : null}.</p>
+              <p>{me.name} got <b>{xp} XP</b>.</p>
               <div className="cm-row">
                 {won && wildFoe ? <button type="button" className="cm-big orb" onClick={() => onClose({ won: true, foe: foePick! })}>Throw orb</button>
                   : <button type="button" className="cm-big fight" onClick={again}>Battle again</button>}
