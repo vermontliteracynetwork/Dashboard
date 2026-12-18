@@ -1,23 +1,17 @@
-// The Symbolic Grammar Engine (her request 2026-11-13: "use the same grammar engine for all my ongoing projects for
-// symbolic grammar and literacy manipulatives"). This file used to hold the dashboard's own copy of the word type
-// engine (Build Queue 597). Now every word's type comes from the one shared engine,
-// github.com/vermontliteracynetwork/symbolic-grammar-engine (pinned in package.json), so a word gets the same symbol in
-// every project. Its rules are in the engine's RULES.md, and its checks run before every build here
-// (scripts/engine-check.mjs).
-// Her rule (2026-11-18): the dashboard's own engine is completely different from Literacy Manipulatives; the only thing
-// they share is the Symbolic Grammar Engine (her curriculum). Games, the Dictionary and Thesaurus, pictures and every
-// other part of the dashboard are the dashboard's own; never copy code from Literacy Manipulatives.
+// The dashboard's word type engine: reads what job a word does (noun, verb, adjective...). Build Queue 1004
+// (2026-12-17, her words: "the simple sentences needs to be completely deleted out of the shared grammar engine. The
+// shared grammar engine in and of itself needs to be deleted"): the shared Symbolic Grammar Engine package is gone
+// from the dashboard. The word reading parts the Dictionary, Thesaurus and Word Tools use now live here, in
+// src/lib/grammar (the dashboard's own code, symbol sentences removed), with the word lists in public/writer.
 //
-// The names below stay the same, so the screens that use them (symbol sentences, Word Tools, the Symbol Set editor)
-// did not change:
 //   typesOf(word)        what a word can be: { all, common } (WordNet's rare uses are left out of common)
-//   fitsType(word, pos)  does a student's word fit this symbol ('yes', 'no', 'unknown')
-//   readSentence(words)  each word's symbol, read in context with its neighbors
+//   fitsType(word, pos)  does a student's word fit this job ('yes', 'no', 'unknown')
+//   readSentence(words)  each word's job, read in context with its neighbors
 // The dashboard keeps its live dictionary lookups (Build Queue 597/598) and its own symbol pictures.
-import {
-  configureEngine, fitsJob, isKnown, jobsDetail, loadEngine, readWords,
-  lookUpWords, onWordTypes, rememberTypes, typeOfPart, type SymbolWordClass,
-} from 'symbolic-grammar-engine';
+import { configureEngine } from './grammar/config';
+import { fitsJob, isKnown, jobsDetail, loadEngine, readWords } from './grammar/grammarEngine';
+import { lookUpWords, onWordTypes, rememberTypes, typeOfPart } from './grammar/wordTypes';
+import type { SymbolWordClass } from './grammar/grammarSymbols';
 
 configureEngine({ dataUrl: '/writer', liveLookups: true });
 

@@ -30,7 +30,7 @@ Students open both tools from the main menu's tools. Both now open big, like the
 | Opposites (the roots) | Antonyms show under the tree as root chips. | On preview 2026-11-11 |
 | Grow its tree | Tap a leaf, then "Grow its tree" to start a new tree from that word. | On preview 2026-11-11 |
 | Easter egg: the chicken riding the pig | Tap the same word three times, in either tool, and a chicken riding a pig trots across the bottom of the screen with an "Oink! Bawk bawk!" bubble and little oink and cluck sounds. It happens once a day per student. | On preview 2026-11-11 |
-| Same logic as the question sets | Both tools use the word type engine that grades the symbol sentence questions (`src/lib/wordTypes.ts`, Build Queue 597). A word looked up in the Dictionary teaches that engine its parts of speech, so the grammar checks know it right away. | On preview 2026-11-11 |
+| Same logic as the question sets | Both tools use the word type engine (`src/lib/wordTypes.ts`, Build Queue 597; symbol sentence questions were removed in 988). A word looked up in the Dictionary teaches that engine its parts of speech, so the grammar checks know it right away. | On preview 2026-11-11 |
 | Gilbert's Picture Dictionary (608) | A second tab in the Dictionary, "Picture pages", next to "Look up a word". Six themed pages, each with a big colored cover: The Kitchen (18 pictures), At Home (18), The Classroom (16), Food (20), The Farm (18) and The Park (18), 108 pictures in all. Tap a picture: it wiggles, Gilbert says the word and what kind of word it is ("Sink. It is a noun. It can also be a verb."), and a side card shows the picture, the word, a part of speech badge in her grammar symbol color, a plain line about that part of speech, the first dictionary meaning (with its own 🔊) and an "Open in the dictionary" button for the full entry. Each page also has "Things you do here": four action words (cook, wash, stir, pour...) that Gilbert reads as verbs, "something you do". A 🔊 on the page title reads every word on the page. Tapping a picture three times counts for the chicken and pig easter egg too. | On preview 2026-11-11 |
 
 ### Silly ideas and easter eggs (not built yet: pick the ones you like)
@@ -60,7 +60,7 @@ Students open both tools from the main menu's tools. Both now open big, like the
 
 ## Part 2. Notes for Literacy Manipulatives (her site)
 
-- **Only the curriculum is shared (her rule, 2026-11-18).** The dashboard and Literacy Manipulatives share only the Symbolic Grammar Engine: her symbols, formulas and the rules for a word's job. This silly dashboard Dictionary and Thesaurus, its easter eggs and pictures stay the dashboard's own; Literacy Manipulatives builds its own professional dictionary tools on the same engine.
+- **Nothing is shared with Literacy Manipulatives any more (Build Queue 1004, 2026-12-18).** Her words (2026-12-17): "the simple sentences needs to be completely deleted out of the shared grammar engine. The shared grammar engine in and of itself needs to be deleted." The shared Symbolic Grammar Engine package is gone from the dashboard. The word reading parts it gave the Dictionary and Thesaurus are now the dashboard's own code (`src/lib/grammar`), with symbol sentences removed. Earlier rule (2026-11-18), now replaced: only the engine was shared.
 - **Look it up panel.**
   - A side panel in her board style, with no mascots, or with an optional "friendly mode".
   - The part of speech drop downs use her real symbol shapes, not just colors.
@@ -106,7 +106,7 @@ Each source's license needs a final check before any public launch.
 
 | Piece | What we use now | Commercial status (verify before launch) | Plan for the public version |
 |---|---|---|---|
-| Word type engine | The Symbolic Grammar Engine (its own repository, github.com/vermontliteracynetwork/symbolic-grammar-engine), her curriculum, the only thing the dashboard and Literacy Manipulatives share; `wordTypes.ts` here is a thin layer over it | Ours | Keep. It is the core of every app. Its rules are in its `RULES.md`; its checks run before every build. |
+| Word type engine | The dashboard's own word reader in `src/lib/grammar` (it came from the Symbolic Grammar Engine package, which was removed from the dashboard in Build Queue 1004), with the word lists in `public/writer` (WordNet 3.0 and her word banks); `wordTypes.ts` is the thin layer the screens use | Ours | Keep. It is the core of every app.  |
 | Part of speech dictionary | WordNet 3.0 (Princeton), about 42,000 everyday words, `pos.json` | WordNet's license allows commercial use with its copyright notice kept (`WORDNET-LICENSE.txt`) | Keep, and ship the notice. |
 | Spelling word list | SCOWL-based list (Literacy Manipulatives) and `public/words/english.txt` (dashboard) | Permissive licenses kept beside each file | Keep, with the notices. |
 | Definitions | dictionaryapi.dev (free, no key; its text comes from Wiktionary) | Wiktionary text is CC BY-SA (needs attribution and share-alike). The API is a free hobby service with no uptime promise. | Self-host a Wiktionary extract with attribution, or license a dictionary (Merriam-Webster or Oxford APIs are paid). Kid-safe definitions may need our own edited set. |
@@ -149,6 +149,7 @@ Gilbert the Fish, Thesaurus Rex and the chicken riding the pig are original draw
 
 ## Change log of this doc
 
+- **2026-12-18:** Build Queue 1004: the shared Symbolic Grammar Engine package is deleted from the dashboard, with its symbol sentences. The word reading the Dictionary and Thesaurus use moved into the dashboard's own `src/lib/grammar`, and its word lists are committed in `public/writer`. Lookups, word types and sentence reading work the same (checked: "dog" is a noun, "the big dog runs fast" reads article, adjective, noun, verb, adverb).
 - **2026-11-13:** The word type engine moved into its own repository, the Symbolic Grammar Engine, shared by the dashboard and Literacy Manipulatives at one pinned version (638). The dashboard's `wordTypes.ts` keeps its names but now asks the shared engine, so a word gets the same symbol in every project; the engine's checks run before every build.
 - **2026-11-18:** Her rule: only the Symbolic Grammar Engine (the curriculum) is shared with Literacy Manipulatives (657). The engine became curriculum only (1.4.0); the dashboard's Dictionary and Thesaurus stay its own, and the symbol sentence deck now comes from the engine instead of a copy of Literacy Manipulatives' file.
 
